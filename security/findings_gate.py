@@ -168,15 +168,17 @@ def _extract_security_severity_from_rule(rule: dict) -> Any:
 
 
 def _resolve_rule_in_run(
-    run: dict, rule_id: str, rule_index: Optional[int]
+    run: dict,
+    rule_id: str,
+    rule_index: Optional[int],
+    tool_component_index: Optional[int] = None,
+    tool_component_name: Optional[str] = None,
 ) -> Optional[dict]:
     """Resolve a SARIF rule definition within a SINGLE run.
 
-    CodeQL SARIF defines rules in `run.tool.driver.rules[]` and may also
-    provide them in `run.tool.extensions[].rules[]`. We look up the rule
-    definition to extract security-severity metadata within the SAME run.
-
-    FIX: Only match rule_index when it is not None to avoid None == None bug.
+    Handles standard SARIF rule lookup: ruleId, ruleIndex, and optional
+    toolComponent (driver/extensions). Unresolved/ambiguous metadata must not
+    be guessed across unrelated components.
     """
     tool = run.get("tool", {})
     if not isinstance(tool, dict):
@@ -185,27 +187,44 @@ def _resolve_rule_in_run(
     if not isinstance(driver, dict):
         return None
 
-    rule_sources: list[list[Any]] = []
-    rules = driver.get("rules", [])
-    if isinstance(rules, list):
-        rule_sources.append(rules)
-    for ext in tool.get("extensions", []) or []:
+    components: list[tuple[Optional[int], Optional[str], Any]] = []
+    components.append((None, driver.get("name") if isinstance(driver.get("name"), str) else None, driver.get("rules", [])))
+    for idx, ext in enumerate(tool.get("extensions", []) or []):
         if isinstance(ext, dict):
-            ext_rules = ext.get("rules", [])
-            if isinstance(ext_rules, list):
-                rule_sources.append(ext_rules)
+            components.append((idx, ext.get("name") if isinstance(ext.get("name"), str) else None, ext.get("rules", [])))
 
-    for rules in rule_sources:
-        for rule in rules:
+    def _component_matches(idx: Optional[int], name: Optional[str]) -> bool:
+        if tool_component_index is None and tool_component_name is None:
+            return True
+        if tool_component_index is not None and idx == tool_component_index:
+            return True
+        if tool_component_name is not None and name == tool_component_name:
+            return True
+        return False
+
+    # If ruleIndex is provided, prefer index lookup within the specified component (or driver by default).
+    if rule_index is not None:
+        for idx, name, rules in components:
+            if not _component_matches(idx, name):
+                continue
+            if not isinstance(rules, list) or rule_index < 0 or rule_index >= len(rules):
+                continue
+            rule = rules[rule_index]
             if not isinstance(rule, dict):
                 continue
-            # Match by rule id
-            if rule_id and rule.get("id") == rule_id:
-                return rule
-            # Match by rule index (ONLY if rule_index is not None)
-            # FIX: Avoid None == None bug - only match index when both values exist
-            if rule_index is not None and rule.get("index") == rule_index:
-                return rule
+            # ruleIndex is authoritative within component; ruleId may be absent/conflicting.
+            return rule
+
+    # Fallback to ruleId lookup.
+    if rule_id:
+        for idx, name, rules in components:
+            if not _component_matches(idx, name):
+                continue
+            if not isinstance(rules, list):
+                continue
+            for rule in rules:
+                if isinstance(rule, dict) and rule.get("id") == rule_id:
+                    return rule
     return None
 
 
@@ -246,18 +265,25 @@ def _extract_security_severity(
         # Normal case: single run dict
         runs = [runs_or_run]
 
-    # Fall back to run.tool.driver.rules lookup within the same run
-    rule_id = result.get("ruleId", "")
-    rule_index = None
-    if isinstance(result.get("rule"), dict):
-        rule_index = result["rule"].get("index")
+    # Fall back to run.tool.driver.rules/extensions lookup within the same run
+    rule_id = result.get("ruleId", "") if isinstance(result.get("ruleId"), str) else ""
+    rule_obj = result.get("rule", {}) if isinstance(result.get("rule"), dict) else {}
+    rule_index = rule_obj.get("index") if isinstance(rule_obj.get("index"), int) else None
+    if rule_index is None and isinstance(result.get("ruleIndex"), int):
+        rule_index = result.get("ruleIndex")
+    tc = rule_obj.get("toolComponent") if isinstance(rule_obj.get("toolComponent"), dict) else {}
+    if not tc and isinstance(result.get("toolComponent"), dict):
+        tc = result.get("toolComponent")
+    tool_component_index = tc.get("index") if isinstance(tc.get("index"), int) else None
+    tool_component_name = tc.get("name") if isinstance(tc.get("name"), str) else None
 
     # FIX: Resolve rule within the same run, not across all runs
-    # Try each run in order until we find a matching rule
     for run in runs:
         if not isinstance(run, dict):
             continue
-        resolved_rule = _resolve_rule_in_run(run, rule_id, rule_index)
+        resolved_rule = _resolve_rule_in_run(
+            run, rule_id, rule_index, tool_component_index, tool_component_name
+        )
         if resolved_rule:
             sev = _extract_security_severity_from_rule(resolved_rule)
             if isinstance(sev, float):
@@ -297,7 +323,14 @@ def _is_security_rule(result: dict, run: dict) -> bool:
     rule_index = rule.get("index") if isinstance(rule.get("index"), int) else None
     if rule_index is None and isinstance(result.get("ruleIndex"), int):
         rule_index = result.get("ruleIndex")
-    resolved = _resolve_rule_in_run(run, rule_id, rule_index)
+    tc = rule.get("toolComponent") if isinstance(rule.get("toolComponent"), dict) else {}
+    if not tc and isinstance(result.get("toolComponent"), dict):
+        tc = result.get("toolComponent")
+    tool_component_index = tc.get("index") if isinstance(tc.get("index"), int) else None
+    tool_component_name = tc.get("name") if isinstance(tc.get("name"), str) else None
+    resolved = _resolve_rule_in_run(
+        run, rule_id, rule_index, tool_component_index, tool_component_name
+    )
     if isinstance(resolved, dict):
         rprops = resolved.get("properties", {}) if isinstance(resolved.get("properties"), dict) else {}
         if _tags_indicate_security(rprops.get("tags", [])):
@@ -305,6 +338,27 @@ def _is_security_rule(result: dict, run: dict) -> bool:
         if "security-severity" in rprops:
             return True
     return False
+
+
+def _has_resolvable_rule_metadata(result: dict, run: dict) -> bool:
+    """True when we can resolve rule metadata (tags/properties/rule definition)."""
+    rule = result.get("rule", {}) if isinstance(result.get("rule"), dict) else {}
+    props = rule.get("properties", {}) if isinstance(rule.get("properties"), dict) else {}
+    if props:
+        return True
+    if isinstance(rule.get("id"), str) and rule.get("id"):
+        return True
+    rule_id = result.get("ruleId", "") if isinstance(result.get("ruleId"), str) else ""
+    rule_index = rule.get("index") if isinstance(rule.get("index"), int) else None
+    if rule_index is None and isinstance(result.get("ruleIndex"), int):
+        rule_index = result.get("ruleIndex")
+    tc = rule.get("toolComponent") if isinstance(rule.get("toolComponent"), dict) else {}
+    if not tc and isinstance(result.get("toolComponent"), dict):
+        tc = result.get("toolComponent")
+    tool_component_index = tc.get("index") if isinstance(tc.get("index"), int) else None
+    tool_component_name = tc.get("name") if isinstance(tc.get("name"), str) else None
+    resolved = _resolve_rule_in_run(run, rule_id, rule_index, tool_component_index, tool_component_name)
+    return isinstance(resolved, dict)
 
 
 def _is_dependency_finding(rule_id: str) -> bool:
@@ -621,6 +675,12 @@ def evaluate_scan(
                 if _is_security_rule(res, run):
                     blocked_reasons.append(
                         f"{rule_id}: security finding missing security-severity metadata"
+                    )
+                    continue
+                has_metadata = _has_resolvable_rule_metadata(res, run)
+                if not has_metadata:
+                    blocked_reasons.append(
+                        f"{rule_id}: unresolved rule metadata (fail-closed)"
                     )
                     continue
                 # Quality findings (e.g. CodeQL quality rules) without security-severity

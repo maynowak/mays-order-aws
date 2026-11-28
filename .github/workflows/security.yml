@@ -121,56 +121,60 @@ jobs:
         if: always()
         run: |
           rm -rf .github/workflow-sarif
-          mkdir -p .github/workflow-sarif
+          mkdir -p .github/workflow-sarif/codeql .github/workflow-sarif/dependency
 
       - name: Download CodeQL SARIF artifact
-        if: ${{ needs.codeql.result == 'success' || needs.codeql.result == 'neutral' }}
+        if: ${{ always() && (needs.codeql.result == 'success' || needs.codeql.result == 'neutral') }}
         uses: actions/download-artifact@v4
         with:
           name: codeql-sarif
-          path: .github/workflow-sarif
+          path: .github/workflow-sarif/codeql
 
       - name: Normalize CodeQL SARIF filename
-        if: ${{ needs.codeql.result == 'success' || needs.codeql.result == 'neutral' }}
+        if: ${{ always() && (needs.codeql.result == 'success' || needs.codeql.result == 'neutral') }}
         run: |
           set -euo pipefail
-          ls -la .github/workflow-sarif/ || true
-          if [ ! -f .github/workflow-sarif/codeql-results.sarif ]; then
-            candidate="$(find .github/workflow-sarif -maxdepth 2 -type f -name '*.sarif' ! -name 'dependency-results.sarif' | head -n 1)"
-            if [ -n "$candidate" ]; then
-              mv "$candidate" .github/workflow-sarif/codeql-results.sarif
-            fi
+          dir=".github/workflow-sarif/codeql"
+          ls -la "$dir" || true
+          mapfile -t candidates < <(find "$dir" -maxdepth 3 -type f -name '*.sarif' | sort)
+          if [ "${#candidates[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one CodeQL SARIF candidate, found ${#candidates[@]}"
+            printf '%s\n' "${candidates[@]:-}"
+            exit 1
           fi
-          test -f .github/workflow-sarif/codeql-results.sarif
+          mv "${candidates[0]}" "$dir/codeql-results.sarif"
+          sha256sum "$dir/codeql-results.sarif"
 
       - name: Download Dependency SARIF artifact
-        if: ${{ needs.dependency-check.result == 'success' || needs.dependency-check.result == 'neutral' }}
+        if: ${{ always() && (needs.dependency-check.result == 'success' || needs.dependency-check.result == 'neutral') }}
         uses: actions/download-artifact@v4
         with:
           name: dependency-sarif
-          path: .github/workflow-sarif
+          path: .github/workflow-sarif/dependency
 
       - name: Normalize Dependency SARIF filename
-        if: ${{ needs.dependency-check.result == 'success' || needs.dependency-check.result == 'neutral' }}
+        if: ${{ always() && (needs.dependency-check.result == 'success' || needs.dependency-check.result == 'neutral') }}
         run: |
           set -euo pipefail
-          if [ ! -f .github/workflow-sarif/dependency-results.sarif ]; then
-            candidate="$(find .github/workflow-sarif -maxdepth 2 -type f -name 'dependency_result.sarif' | head -n 1)"
-            if [ -z "$candidate" ]; then
-              candidate="$(find .github/workflow-sarif -maxdepth 2 -type f -name '*.sarif' ! -name 'codeql-results.sarif' | head -n 1)"
-            fi
-            if [ -n "$candidate" ]; then
-              mv "$candidate" .github/workflow-sarif/dependency-results.sarif
-            fi
+          dir=".github/workflow-sarif/dependency"
+          ls -la "$dir" || true
+          mapfile -t candidates < <(find "$dir" -maxdepth 3 -type f -name '*.sarif' | sort)
+          if [ "${#candidates[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one Dependency SARIF candidate, found ${#candidates[@]}"
+            printf '%s\n' "${candidates[@]:-}"
+            exit 1
           fi
-          test -f .github/workflow-sarif/dependency-results.sarif
+          mv "${candidates[0]}" "$dir/dependency-results.sarif"
+          sha256sum "$dir/dependency-results.sarif"
 
       - name: Run Findings Gate (CodeQL)
-        if: ${{ needs.codeql.result == 'success' || needs.codeql.result == 'neutral' }}
+        id: gate_codeql
+        if: ${{ always() && (needs.codeql.result == 'success' || needs.codeql.result == 'neutral') }}
+        continue-on-error: true
         run: |
           CODEQL_SELECTED="${{ needs.codeql.result != 'skipped' && needs.codeql.result != '' }}"
           bash security/run_findings_gate.sh \
-            ".github/workflow-sarif/codeql-results.sarif" \
+            ".github/workflow-sarif/codeql/codeql-results.sarif" \
             "$CODEQL_SELECTED" \
             "codeql" \
             "${{ github.sha }}" \
@@ -178,16 +182,30 @@ jobs:
             "${{ github.run_attempt }}"
 
       - name: Run Findings Gate (Dependency)
-        if: ${{ needs.dependency-check.result == 'success' || needs.dependency-check.result == 'neutral' }}
+        id: gate_dependency
+        if: ${{ always() && (needs.dependency-check.result == 'success' || needs.dependency-check.result == 'neutral') }}
+        continue-on-error: true
         run: |
           DEP_SELECTED="${{ needs.dependency-check.result != 'skipped' && needs.dependency-check.result != '' }}"
           bash security/run_findings_gate.sh \
-            ".github/workflow-sarif/dependency-results.sarif" \
+            ".github/workflow-sarif/dependency/dependency-results.sarif" \
             "$DEP_SELECTED" \
             "dependency" \
             "${{ github.sha }}" \
             "${{ github.ref }}" \
             "${{ github.run_attempt }}"
+
+      - name: Enforce Findings Gate outcomes
+        if: always()
+        run: |
+          codeql_outcome="${{ steps.gate_codeql.outcome }}"
+          dep_outcome="${{ steps.gate_dependency.outcome }}"
+          echo "codeql_gate_outcome=${codeql_outcome}"
+          echo "dependency_gate_outcome=${dep_outcome}"
+          if [ "$codeql_outcome" = "failure" ] || [ "$dep_outcome" = "failure" ]; then
+            echo "::error::One or more findings gates failed (fail-closed)"
+            exit 1
+          fi
 
       - name: Report scanner status
         if: always()
@@ -206,7 +224,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: findings-report
-          path: ".github/workflow-sarif/*.gate-report.json"
+          path: ".github/workflow-sarif/**/*.gate-report.json"
           retention-days: 30
           if-no-files-found: error
 

@@ -292,7 +292,7 @@ class TestEvaluateScanFailClosed(unittest.TestCase):
             os.unlink(path)
 
     def test_missing_security_severity_quality_finding(self):
-        """Missing security-severity for non-dependency → quality finding (REPORT), not BLOCKED."""
+        """Unresolvable rule metadata (no tags/properties/rule def) → BLOCKED (fail-closed)."""
         sarif = {
             "version": "2.1.0",
             "runs": [{
@@ -310,9 +310,8 @@ class TestEvaluateScanFailClosed(unittest.TestCase):
             path = f.name
         try:
             result = evaluate_scan(path, selected=True)
-            # Quality finding without security-severity → REPORT (not BLOCKED)
-            self.assertEqual(result.classification, Classification.REPORT)
-            self.assertTrue(any(f.is_quality_finding for f in result.findings))
+            # No resolvable metadata → fail-closed BLOCKED (no silent downgrade)
+            self.assertEqual(result.classification, Classification.BLOCKED)
         finally:
             os.unlink(path)
 
@@ -775,7 +774,7 @@ class TestUnresolvedSecurityRules(unittest.TestCase):
     """
 
     def test_unresolved_security_rule_missing_sev_blocked(self):
-        """Security rule in driver.rules but result doesn't reference it → BLOCKED."""
+        """Unresolvable rule metadata for non-quality-resolved finding → BLOCKED (fail-closed)."""
         sarif = {
             "version": "2.1.0",
             "runs": [{
@@ -798,11 +797,8 @@ class TestUnresolvedSecurityRules(unittest.TestCase):
             json.dump(sarif, f)
             path = f.name
         try:
-            # Security rule without security-severity should be BLOCKED
             result = evaluate_scan(path, selected=True)
-            # Since the rule is not found in driver.rules, it's treated as quality finding
-            self.assertEqual(result.classification, Classification.REPORT)
-            self.assertTrue(any(f.is_quality_finding for f in result.findings))
+            self.assertEqual(result.classification, Classification.BLOCKED)
         finally:
             os.unlink(path)
 
