@@ -177,11 +177,11 @@ No alert dismissals. No dependency version updates.
 
 - Run 46187089571 (9807a0e): Security Gate FAIL, CodeQL 2 HIGH (expected baseline).
 - Run 46195526923 (5814eac): Dependency Change Detection SUCCESS, CodeQL Analysis SUCCESS, Security Gate job FAILURE due normalization same-file bug (not security finding). Artifacts: codeql-sarif 15283347950, dependency-sarif 15283301908, findings-report 15282884827 (CodeQL REPORT 229 results, 0 HIGH/CRITICAL, sha256 `86403a8bcbabfb015...`; Dependency REPORT 1 LOW quality). Fix `bd61c6b` pushed.
-- Run 46195950220 (bd61c6b): **in progress at report update time**; final verification required on latest remote HEAD before independent review.
+- Run 46195950220 (bd61c6b, code fix): **SUCCESS** (CodeQL Analysis SUCCESS, Dependency Change Detection SUCCESS, Security Gate SUCCESS). Findings report 15283552135: CodeQL REPORT 229/229, 0 HIGH/CRITICAL, sha256 `39ae70a80588eae507b1e5120890f219c21e9cf8fc727d5aa9c7e4f4117c0a13`; Dependency REPORT 1/1 LOW quality, sha256 `cb5dd9d59ecb00702f39509ef9ec547dad0475dc590e251d6c67ce9525b7d72e`.
+- Run 46196084741 (f7c168e, final remote HEAD, docs-only): **SUCCESS**. Jobs: CodeQL Analysis / Analyze (python) SUCCESS, Dependency Change Detection / Dependency Change Detection SUCCESS, Security Gate SUCCESS. Artifacts: codeql-sarif 15284035960, dependency-sarif 15283172975, findings-report 15284085861, dependency-report 15283646831. CodeQL gate: REPORT, 229/229, 0 HIGH/CRITICAL, sha256 `8bad0c7aa186e1454567ab1d7bc104b9d8fd29fafbbe5e47e6dc13839ea9038f`, no test-rule2 contamination. Dependency gate: REPORT, 1/1 LOW quality.
 
 ## Remaining Blockers / Pending
 
-- Verify CI run 46195950220 (head `bd61c6b`) is green on PR #2: CodeQL Analysis / Analyze (python), Dependency Change Detection, **Security Gate**, CodeQL check. Inspect codeql-sarif, dependency-sarif, findings-report artifacts for provenance/SHA256/counts and no fixture contamination.
-- If new HIGH/CRITICAL/blocking findings appear, remediate root cause (max 2 targeted correction attempts/blocker), commit/push, update report/auditlog.
-- Historical default-branch alerts #1/#145/#146 remain open pending controlled main integration/next successful scan; no dismissals performed.
-- PR #2 remains draft; no main merge.
+- **No blocking PR findings identified on final verified head.** CI run 46196084741 (f7c168e) green; gate reports show 0 HIGH/CRITICAL.
+- Historical default-branch alerts #1/#145/#146 remain open pending controlled main integration/next successful default-branch scan; no dismissals performed. Reported separately.
+- PR #2 remains draft; no main merge. **READY FOR INDEPENDENT REVIEW.**
