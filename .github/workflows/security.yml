@@ -142,8 +142,12 @@ jobs:
             printf '%s\n' "${candidates[@]:-}"
             exit 1
           fi
-          mv "${candidates[0]}" "$dir/codeql-results.sarif"
-          sha256sum "$dir/codeql-results.sarif"
+          target="$dir/codeql-results.sarif"
+          if [ "${candidates[0]}" != "$target" ]; then
+            mv "${candidates[0]}" "$target"
+          fi
+          test -f "$target"
+          sha256sum "$target"
 
       - name: Download Dependency SARIF artifact
         if: ${{ always() && (needs.dependency-check.result == 'success' || needs.dependency-check.result == 'neutral') }}
@@ -164,8 +168,12 @@ jobs:
             printf '%s\n' "${candidates[@]:-}"
             exit 1
           fi
-          mv "${candidates[0]}" "$dir/dependency-results.sarif"
-          sha256sum "$dir/dependency-results.sarif"
+          target="$dir/dependency-results.sarif"
+          if [ "${candidates[0]}" != "$target" ]; then
+            mv "${candidates[0]}" "$target"
+          fi
+          test -f "$target"
+          sha256sum "$target"
 
       - name: Run Findings Gate (CodeQL)
         id: gate_codeql
