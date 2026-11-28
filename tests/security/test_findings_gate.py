@@ -529,7 +529,8 @@ class TestWriteReport(unittest.TestCase):
             json.dump(sarif, f)
             sarif_path = f.name
 
-        report_path = tempfile.mktemp(suffix=".json")
+        fd, report_path = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
         try:
             result = evaluate_scan(sarif_path, selected=True)
             write_report(result, report_path)
@@ -560,7 +561,8 @@ class TestWriteReport(unittest.TestCase):
             json.dump(sarif, f)
             sarif_path = f.name
 
-        report_path = tempfile.mktemp(suffix=".json")
+        fd, report_path = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
         try:
             result = evaluate_scan(sarif_path, selected=True)
             write_report(result, report_path)
@@ -584,7 +586,8 @@ class TestWriteReport(unittest.TestCase):
             json.dump(sarif, f)
             sarif_path = f.name
 
-        report_path = tempfile.mktemp(suffix=".json")
+        fd, report_path = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
         try:
             result = evaluate_scan(sarif_path, selected=True)
             write_report(result, report_path)
@@ -821,7 +824,8 @@ class TestReportMetadata(unittest.TestCase):
         with tempfile.NamedTemporaryFile(mode="w", suffix=".sarif", delete=False) as f:
             json.dump(sarif, f)
             sarif_path = f.name
-        report_path = tempfile.mktemp(suffix=".json")
+        fd, report_path = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
         try:
             result = evaluate_scan(
                 sarif_path,
@@ -861,7 +865,8 @@ class TestReportMetadata(unittest.TestCase):
         with tempfile.NamedTemporaryFile(mode="w", suffix=".sarif", delete=False) as f:
             json.dump(sarif, f)
             sarif_path = f.name
-        report_path = tempfile.mktemp(suffix=".json")
+        fd, report_path = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
         try:
             result = evaluate_scan(sarif_path, selected=True)
             write_report(result, report_path)

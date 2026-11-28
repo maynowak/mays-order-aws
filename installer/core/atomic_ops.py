@@ -380,7 +380,7 @@ class FileLock:
         
         self.lock_file.parent.mkdir(parents=True, exist_ok=True)
         
-        self._fd = os.open(self.lock_file, os.O_CREAT | os.O_WRONLY, 0o644)
+        self._fd = os.open(self.lock_file, os.O_CREAT | os.O_WRONLY, 0o600)
         
         try:
             if blocking:

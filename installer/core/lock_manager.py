@@ -119,7 +119,7 @@ class RunLock:
         self._check_stale_lock()
         
         # Open lock file
-        self._lock_fd = os.open(self.lock_file, os.O_CREAT | os.O_WRONLY, 0o644)
+        self._lock_fd = os.open(self.lock_file, os.O_CREAT | os.O_WRONLY, 0o600)
         
         try:
             if blocking:
