@@ -50,11 +50,45 @@ No alert dismissals. No dependency version updates.
 
 ## CI / External Evidence
 
-- PR #2 checks on `3418564`: CodeQL Analysis / Analyze (python) SUCCESS; Dependency Change Detection SUCCESS; Security Gate (findings evaluation) SUCCESS; Mays-Orders-AWS Security Dependency Detector SUCCESS; **CodeQL check FAILURE** (check run 141094330112) due 5 high `py/insecure-temporary-file` in `tests/security/test_findings_gate.py` + 1 warning/7 notes. These 5 highs are fixed in `b638285`; post-push CI verification pending.
-- Post-`b638285` CI: pending at report time.
+- PR #2 checks on `3418564`: CodeQL Analysis / Analyze (python) SUCCESS; Dependency Change Detection SUCCESS; Security Gate (findings evaluation) SUCCESS; Mays-Orders-AWS Security Dependency Detector SUCCESS; **CodeQL check FAILURE** (check run 141094330112) due 5 high `py/insecure-temporary-file` in `tests/security/test_findings_gate.py` + 1 warning/7 notes. These 5 highs fixed in `b638285`.
+- PR #2 checks on `8a5bd2e` (run 46182889553, Security & Dependency Analysis, SUCCESS): CodeQL Analysis / Analyze (python) SUCCESS; Dependency Change Detection / Dependency Change Detection SUCCESS; Security Gate (findings evaluation) SUCCESS. **CodeQL check FAILURE** (check run 141096499615): 1 HIGH `py/clear-text-logging-sensitive-data` `terraform/policy/validate-plan.py:480`, 1 warning `py/multiple-definition` `security/findings_gate.py:556`, 7 notes (unused imports/vars in findings_gate.py, sarif_adapter.py, tests/security/test_findings_gate.py).
+
+## MO-GH-SEC-ORCHESTRATOR-02A Follow-up
+
+### Task 4 — Gate SUCCESS despite HIGH alert (run 46182889553)
+
+- Inspected artifacts from run 46182889553 (`codeql-sarif`, `dependency-sarif`, `findings-report`).
+- Real `codeql-results.sarif`: 238 results, 0 driver.rules, 4 extensions; `py/clear-text-logging-sensitive-data` present at `terraform/policy/validate-plan.py:480` with `security-severity 7.5` in `tool.extensions["codeql/python-queries"].rules`; result-level rule properties empty.
+- `findings-report/codeql-results.sarif.gate-report.json` showed `REPORT` with 1 LOW `test-rule2` (SHA `3ab490e962a0131e56681b2273caf7dd1a43bf4f`, ref `refs/pull/2/merge`) — inconsistent with real codeql-sarif content; recorded as evidence anomaly.
+- Root cause: `security/findings_gate.py` resolved security-severity only from `result.rule.properties` and `run.tool.driver.rules`; missing extension lookup caused missing severity to be classified as LOW quality finding (fail-open), allowing gate REPORT/SUCCESS.
+- Fix: `_resolve_rule_in_run` now also searches `run.tool.extensions[].rules`. Regression test added. Local re-evaluation of the real SARIF now returns `FAIL` with HIGH `py/clear-text-logging-sensitive-data` (7.5).
+
+### 02A Remediations
+
+- **CodeQL HIGH (141096499615):** removed policy-gate violation details from log output (`terraform/policy/validate-plan.py` now logs `details omitted from log output`) to prevent arbitrary sensitive Terraform plan value exposure; added `tests/security/test_policy_gate_logging.py`.
+- **Gate bypass:** extension rule security-severity lookup in `security/findings_gate.py`; added `TestExtensionRuleResolution`.
+- **Required check name:** preserved `Security Gate` job name in `.github/workflows/security.yml`.
+- **Lock permissions (existing files):** `os.fchmod(..., 0o600)` in `installer/core/lock_manager.py` and `installer/core/atomic_ops.py`; added `tests/security/test_lock_file_permissions.py`.
+- **CodeQL warning/notes:** removed unused assignment/imports/vars in `security/findings_gate.py`, `security/sarif_adapter.py`, `tests/security/test_findings_gate.py`.
+- **Terraform lock metadata (task 8):** `terraform/.terraform.lock.hcl` aws constraints reconciled `~> 6.0` -> `>= 6.0` in `b638285`; provider version `6.65.0` and hashes unchanged; no dependency version update.
+
+## Tests / Verification (02A)
+
+- `python3 -m py_compile security/findings_gate.py security/sarif_adapter.py terraform/policy/validate-plan.py installer/core/lock_manager.py installer/core/atomic_ops.py tests/security/test_findings_gate.py` — PASS.
+- `python3 -m unittest discover -s tests/security` — **62 tests, OK**.
+- `python3 -m unittest installer.tests.test_installer` — **98 tests, OK**.
+- `git diff --check` — PASS.
+- Secret scan on diff — no real secrets.
+
+## Commits (authorized branch)
+
+- `3418564` — `chore: merge origin/main into feature/mo-github-security-cleanup-01` (pushed).
+- `b638285` — `fix(security): remediate HIGH code-scanning findings` (pushed).
+- `8a5bd2e` — `docs: record MO-GH-SEC-ORCHESTRATOR-02 remediation` (pushed).
+- `f09ac6f` — `fix(security): harden findings gate and remediate remaining PR #2 CodeQL alerts` (pushed).
 
 ## Remaining Blockers / Pending
 
-- GitHub CodeQL/Dependency scan on `b638285` must complete and be verified.
-- Alerts #1, #145, #146, #296, #297 external reconciliation pending next successful scan/artifact evidence; no dismissals performed.
+- Post-`f09ac6f` GitHub CI (CodeQL Analysis, Dependency Change Detection, Security Gate, CodeQL check) must be verified green on latest PR head.
+- Alerts #1/#145/#146/#296/#297 external reconciliation pending next successful scan/artifact evidence; no dismissals performed.
 - PR #2 remains draft; no main merge.
