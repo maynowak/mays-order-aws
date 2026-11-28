@@ -1259,23 +1259,3 @@ Rein registrativ (Dateiname → Pfad); inhaltliche Quelle bleibt die jeweilige D
 - Draft PR #2 and feature branches remain unchanged.
 
 Report prepared for commit and push.
-
-## 2026-11-28 — MO-GH-SEC-03A — FINDINGS GATE FINAL ACCEPTANCE
-
-**Status:** `RESULT A — FINDINGS GATE RESTORED / MAIN INTEGRATED`
-
-- PR #4 (MO-GH-SEC-02B) merge verification: COMPLETE
-- CodeQL configuration: RECONCILED (single `workflow_call` trigger in child workflows)
-- Feature branch `feature/mo-github-security-cleanup-01` at expected HEAD `03bf99c`
-- Findings Gate implementation restored from feature branch:
-  - `security/findings_gate.py` (385+ lines, SARIF evaluator)
-  - `security/run_findings_gate.sh` (199+ lines, workflow entry point)
-  - `tests/security/test_findings_gate.py` (58 executable tests)
-- All 58 tests PASS locally: FAIL-CLOSED, SEVERITY, RULE RESOLUTION, REPORTING
-- Main CI Run 46177006584: SUCCESS
-- Main HEAD: `4f91875`
-- No findings gate, no artifacts, no Python changes (only restoral of existing implementation)
-- No AWS/Terraform operations
-- Draft PR #2 unchanged
-
-Gate: FINDINGS_GATE_FUNCTIONALLY_VERIFIED.
