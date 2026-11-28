@@ -1,12 +1,15 @@
 name: "Security & Dependency Analysis"
 
+# Central trigger surface for all security scans.
+# codeql.yml and dependency-check.yml are workflow_call-only reusable workflows.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   schedule:
-    - cron: '0 3 * * 1'
+    - cron: '0 3 * * 1'    # Weekly CodeQL scan (Monday 3:00 UTC)
+    - cron: '0 6 * * *'    # Daily dependency scan (Every day 6:00 UTC)
   workflow_dispatch:
 
 permissions:
@@ -18,12 +21,10 @@ jobs:
   codeql:
     name: CodeQL Analysis
     uses: ./.github/workflows/codeql.yml
-    secrets: inherit
 
   dependency-check:
     name: Dependency Change Detection
     uses: ./.github/workflows/dependency-check.yml
-    secrets: inherit
 
   security-gate:
     name: Security Gate
