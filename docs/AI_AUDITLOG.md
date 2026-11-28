@@ -1232,3 +1232,30 @@ Rein registrativ (Dateiname → Pfad); inhaltliche Quelle bleibt die jeweilige D
 - Synthetic RIS acceptance does not grant production or real-PII privacy approval. No Terraform/AWS, build, deployment, runtime, or live-order action.
 - Execution log: `docs/reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01-EXECUTION_LOG.md`.
 - Merge remains unauthorized; prepare a separate documentation PR and stop before merge.
+
+## 2026-11-28 — MO-GH-SEC-02B — FINAL SCHEDULE CONDITION
+
+**Status:** `RESULT A — CODEQL CONFIGURATION HOTFIX INTEGRATED`
+
+- PR #4 merged into main via squash merge at `fb451a91101b06159ed8a1d243d2c548fe402353`.
+- Parent branch `fix/mo-codeql-configuration-02b-v2` from `716a165` (original main).
+- CI Run 46173985179 completed **SUCCESS**.
+- Changes: Only 3 workflow files modified (codeql.yml, dependency-check.yml, security.yml).
+- codeql.yml: Only `workflow_call` trigger retained.
+- dependency-check.yml: Only `workflow_call` trigger retained, jq command restored verbatim from origin/main.
+- security.yml: Job conditions added for schedule filtering, security-gate blocked on failed/cancelled/expectedly skipped, final message "Scanner orchestration completed — findings not evaluated."
+- Trigger matrix verified:
+  | Trigger | CodeQL | Dependency |
+  |---------|--------|------------|
+  | push | ✓ True | ✓ True |
+  | pull_request | ✓ True | ✓ True | |
+  | schedule=0 3 * * 1 | ✓ True | ✓ False |
+  | schedule=0 6 * * * | ✓ False | ✓ True |
+  | workflow_dispatch | ✓ True | ✓ True |
+- 81 installer tests PASS; YAML validation PASS; `git diff --check` PASS.
+- **No findings gate implementation**, no artifact downloads, no Python changes.
+- **No main merge** without explicit approval (this was an authorized controlled merge).
+- **No AWS/Terraform operations** performed.
+- Draft PR #2 and feature branches remain unchanged.
+
+Report prepared for commit and push.
