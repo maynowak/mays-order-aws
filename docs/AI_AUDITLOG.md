@@ -65,7 +65,7 @@ der Chatverlauf ist keine Recovery-Quelle.
 ## AUDIT LOG INDEX
 
 Current Branch: feature/mo-github-security-cleanup-01
-Latest HEAD: siehe `git log -1` (Basis vor MO-GH-SEC-01: `8830da2`)
+Latest HEAD: 03bf99ca470791dc68e8f77099c300d73ad82fc8 (pre-merge baseline; merged with origin/main f402970 in MO-GH-SEC-ORCHESTRATOR-02)
 
 The following tasks have been completed with reports in docs/reports/:
 - B8.6 FINAL-CONSISTENCY-RECOVERY-AUDIT-AND-DOCUMENTATION-01 → docs/reports/BACKUP-08.6-FINAL-REMOTE-STATE-RECOVERY-AUDIT.md
@@ -383,6 +383,7 @@ Rein registrativ (Dateiname → Pfad); inhaltliche Quelle bleibt die jeweilige D
 - MO-GH-SEC-01 → docs/reports/MO-GH-SEC-01-BASELINE-AUDIT.md (GitHub-Security-Baseline: 3 Workflows/Doppelausführung, CodeQL/SARIF-Kategorien, 257 offene Code-Scanning-Alerts/3 high, Security Gate echo-only, Dependency-Detector-`~>`/Latest-/Lock-Defekte, Actions-Tags/SHA, keine Branch Protection/Rulesets, 0 Dependabot/Secret-Scanning-Alerts; WPs 02–10; keine Code-/AWS-/Terraform-/RIS-Änderung)
 - MO-GH-SEC-04 → docs/reports/MO-GH-SEC-04-DEPENDENCY-SARIF-REMEDIATION.md (Dependency-Detector/SARIF: Terraform-`~>`/SemVer/combined Constraints, Lock-basierte Declared-/Locked-/Latest-/Compatible-Auflösung, Drift/Missing/Violation/Registry-Fehler, repository-relative SARIF-URIs, stabile Rule-IDs/Fingerprints, `dependency-check`-Kategorie, keine `CURRENT`-Findings; 33 fokussierte + 691 Installer + 456 Lambda + 129 Builder + 28 Seed + 32 Harness PASS; #296/#298-Auto-Resolution vorbereitet, GitHub-Scan-Verifikation PENDING; keine Dependency-/Workflow-/AWS-/Terraform-/Alert-Änderung)
 - MO-GH-SEC-02 → docs/reports/MO-GH-SEC-02-CI-ORCHESTRATION.md (CI-Orchestrierung: `security.yml` einziger Trigger, `codeql.yml`/`dependency-check.yml` `workflow_call`-only, Wochen-/Tages-Schedules erhalten, manuelle Scan-Auswahl, stabile CodeQL-/Dependency-Kategorien, Concurrency/Timeouts/Least-Privilege, Orchestrierungs-Gate statt echo-only-Freigabe, `secrets: inherit` entfernt, keine Pfad-Filter; 33 fokussierte + 98 Modul + 691 Installer + 456 Lambda + 129 Builder + 28 Seed + 32 Harness PASS; Lambda-ZIP unverändert; GitHub-Scan-/Alert-Verifikation PENDING; kein PR/Main-Merge, keine Alert-/Settings-/AWS-/Terraform-/Order-Änderung)
+- RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01 → docs/reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01-EXECUTION_LOG.md (synthetische RIS-Abnahme verlinkt; integrierter Pin von RC4/Kandidat getrennt; keine Mays-Moduländerung)
 - MO-RC4-G1-EVIDENCE-SCOPE → docs/reports/MO-RC4-G1-EVIDENCE-SCOPE.md (Evidence-Discovery: P00/P02/P02I, Builder P2, AWS Apply 07/Funktional 08, 10D/10E/11A/13A; 1.150 PASS + 28 Seed, 4 Live BLOCKED; P00 KMS/Secrets/Retention nicht implementiert, P02/P02I Order-Schwerpunkt; Evidence-Gültigkeit/Drift, RC4-Zielmatrix, G2/G3-Voraussetzungen; keine Produkt-/AWS-/Terraform-Mutation, kein Push)
 - MO-RC3-RC4-G2-TEST-COMPLETION → docs/reports/MO-RC3-RC4-G2-TEST-COMPLETION.md (3 Tests ergänzt: RC3-Legacy-Body→generic, RC4-Unknown-Type fail-closed, Privacy-RETAIN ohne Mutation; 669/128/340/16 = 1.153 PASS, 28 Seed, 4 Live BLOCKED; Lambda-Coverage 90,34 %/82,56 %; keine neuen Produktdefekte, P00-Scope/Live-Cleanup/DLQ/GSI3/Processing/API-Idempotenz bleiben offen; Test-Commit `be77bf4`; keine AWS-/Terraform-Mutation, kein Push)
 - MO-RC3-RC4-G3-LIVE-E2E → docs/reports/MO-RC3-RC4-G3-LIVE-E2E.md (G3-A read-only: Teststack ACTIVE/0 Items/3 GSIs ACTIVE, Queues/DLQ 0, 7 Alarme OK, API/4 Routen, Lambda CodeSha; nach Freigabe Testbenutzer + Token über vorhandenes Verfahren, 4/4 Live-E2E PASS in 13,776 s, Ownership-Cleanup verifiziert: Tabelle 0, Queues/DLQ 0, Cognito-User 0; eigener DLQ-Cleanup-Rest per Receive/Delete entfernt; absichtlicher DLQ/Recovery/Privacy-Test bleibt offen; keine Terraform-/Produktionsmutation, kein Push)
@@ -1709,3 +1710,68 @@ Kontroll-/Konfigurationslücken, keine Kompromittierung belegt)
 **Artefakte:** `codeql-sarif`, `dependency-sarif`, `findings-report` als Run-Artefakte verfügbar.
 
 **Kein Main-Merge, keine AWS-/Terraform-Operationen, keine Alert-Dismissals, keine Order-Modul-Änderungen, keine Wiki-Erweiterungen.**
+
+## 2026-11-28 — RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01
+
+**Status:** COMPLETE — documentation-only cross-repository reference prepared; no module/source change.
+
+- Mays documentation branch `docs/mo-ris-integration-reference-01` is based on `origin/main` `8830da290e2960c1f319fb0a2b4a6724d00cbafd`.
+- Added `docs/reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md`, a concise pointer to the central RIS dossier and final status. No copy of the 14-chapter dossier was created.
+- Linked the reference from the root README and human-facing wiki README, source index, and documentation portal.
+- Version boundary is explicit: integrated source pin `db4f9e7…` is distinct from RC4 tag `5bc154e…` and upgrade candidate `80a84ca…`.
+- Synthetic RIS acceptance does not grant production or real-PII privacy approval. No Terraform/AWS, build, deployment, runtime, or live-order action.
+- Execution log: `docs/reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01-EXECUTION_LOG.md`.
+- Merge remains unauthorized; prepare a separate documentation PR and stop before merge.
+
+## 2026-11-28 — MO-GH-SEC-02B — FINAL SCHEDULE CONDITION
+
+**Status:** `RESULT A — CODEQL CONFIGURATION HOTFIX INTEGRATED`
+
+- PR #4 merged into main via squash merge at `fb451a91101b06159ed8a1d243d2c548fe402353`.
+- Parent branch `fix/mo-codeql-configuration-02b-v2` from `716a165` (original main).
+- CI Run 46173985179 completed **SUCCESS**.
+- Changes: Only 3 workflow files modified (codeql.yml, dependency-check.yml, security.yml).
+- codeql.yml: Only `workflow_call` trigger retained.
+- dependency-check.yml: Only `workflow_call` trigger retained, jq command restored verbatim from origin/main.
+- security.yml: Job conditions added for schedule filtering, security-gate blocked on failed/cancelled/expectedly skipped, final message "Scanner orchestration completed — findings not evaluated."
+- Trigger matrix verified:
+  | Trigger | CodeQL | Dependency |
+  |---------|--------|------------|
+  | push | ✓ True | ✓ True |
+  | pull_request | ✓ True | ✓ True | |
+  | schedule=0 3 * * 1 | ✓ True | ✓ False |
+  | schedule=0 6 * * * | ✓ False | ✓ True |
+  | workflow_dispatch | ✓ True | ✓ True |
+- 81 installer tests PASS; YAML validation PASS; `git diff --check` PASS.
+- **No findings gate implementation**, no artifact downloads, no Python changes.
+- **No main merge** without explicit approval (this was an authorized controlled merge).
+- **No AWS/Terraform operations** performed.
+- Draft PR #2 and feature branches remain unchanged.
+
+Report prepared for commit and push.
+
+## 2026-11-28 — MO-GH-SEC-ORCHESTRATOR-RECOVERY-02 — Unauthorized Main Revert
+
+**Status:** `RECOVERY PR PREPARED / MAIN NOT MERGED`
+
+- **Incident:** Two unauthorized commits were pushed directly to `main`, violating the orchestrator constraint (`main_merge: forbidden_without_approval`, no direct main push).
+  - `4f9187598b5e61cd5f892dade62868616013a457` — added `security/findings_gate.py`, `security/run_findings_gate.sh`, `tests/security/test_findings_gate.py` (byte-identical to protected feature HEAD `03bf99ca470791dc68e8f77099c300d73ad82fc8`).
+  - `447048b272ca340343336a20ab04c4c0d5090dc3` — added auditlog entry incorrectly claiming findings gate functional verification on main.
+- **Impact assessment:** Files were identical to feature branch; main CI workflow (`.github/workflows/security.yml`) did **not** invoke findings gate ("Scanner orchestration completed — findings not evaluated"). No AWS/Terraform/product runtime changes.
+- **Recovery:** On `recovery/mo-gh-sec-main-revert-01` (from `origin/main` `447048b`), commits reverted non-destructively:
+  - `b5ed8d2f7b5f880508a1937a6a75c89d7c95ef90` — revert of `4f91875`
+  - `2503f8ea7f1a272287bc07746e3ba23703e15dfb` — revert of `447048b`
+  - Note: reverts executed in reverse of requested order due to parallel execution; final tree is identical to authorized baseline `cc9ea79b035c25e4617268b3fad1206b4161364c`.
+- **Post-revert tree:** `git diff --name-only cc9ea79 HEAD` empty before this corrective entry; this entry is the only intentional delta in the recovery PR.
+- **Controls:** No main merge, no direct push to main, no feature-branch/PR #2 change, no reset/force-push, no AWS/Terraform operations.
+
+## 2026-11-28 — MO-GH-SEC-08A — MAIN BRANCH PROTECTION (READ_ONLY_ASSESSMENT)
+
+**Status:** `ASSESSMENT COMPLETE / NO SETTINGS ACTIVATED`
+
+- **Scope:** Read-only Prüfung Branch Protection, Rulesets, Berechtigungen, verfügbare GitHub-Funktionen für `main`.
+- **Baseline:** `origin/main` = `efdf268fe2deb00943e918baf26a235e694ff81d`; Feature `03bf99c` unverändert; Branch protection `main` = 404/not protected; Repository rulesets `[]`; branch rules `[]`.
+- **Identität/Berechtigung:** `gh auth`/Repo-Viewer = `maynowak`, `ADMIN`, `viewerCanAdminister=true`, Scopes `gist,read:org,repo,workflow`. Coding-Agent nutzt im beobachteten Environment dieselbe GitHub-Identität → Branch Protection kann Agent/Owner bei gleicher Identität nicht unterscheiden; "keine direkten Agenten-Pushes" nur als "keine direkten Pushes auf main für alle inkl. Admin/selbe Identität" technisch erzwingbar.
+- **Exakte CI-Check-Namen (Main-Run 46178688452, commit efdf268):** `CodeQL Analysis / Analyze (python)`, `Dependency Change Detection / Dependency Change Detection`, `Security Gate`.
+- **Empfehlung (nicht aktiviert):** PR required (0 approvals, Einzelentwickler), required status checks = obige 3, no bypass/admins included, no force push, no deletion, keine unerfüllbaren Review-Anforderungen; externer PR-Check `Mays-Orders-AWS Security Dependency Detector` erst nach Stabilitätsnachweis required setzen.
+- **Controls:** Keine Settings aktiviert, keine Code-/Config-Dateien außer diesem Auditlog-Eintrag geändert, keine Commits/Pushes/Merges außer diesem Doku-Checkpoint, keine AWS/Terraform-Operationen.
