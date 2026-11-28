@@ -43,17 +43,24 @@ jobs:
           echo "Dependency result: ${{ needs.dependency-check.result }}"
 
       - name: Block on failed mandatory scanners
-        if: always() && (needs.codeql.result == 'failure' || needs.dependency-check.result == 'failure')
+        if: always() && (needs.codeql.result == 'failure' || needs.codeql.result == 'cancelled' || needs.dependency-check.result == 'failure' || needs.dependency-check.result == 'cancelled')
         run: |
-          echo "::error::Security gate BLOCKED - mandatory scanner failed"
+          echo "::error::Security gate BLOCKED - mandatory scanner failed or cancelled"
+          exit 1
+
+      - name: Block on unexpected skips
+        if: always() && (needs.codeql.result == 'skipped' || needs.dependency-check.result == 'skipped')
+        run: |
+          echo "::error::Security gate BLOCKED - mandatory scanner was skipped unexpectedly"
           exit 1
 
       - name: Report skipped scanners
         if: always() && needs.codeql.result == 'skipped' && needs.dependency-check.result == 'skipped'
         run: |
-          echo "No scanners were triggered"
+          echo "Both scanners skipped - check if triggers were configured"
+          exit 1
 
-      - name: Security gate evaluation
-        if: always() && needs.codeql.result != 'failure' && needs.dependency-check.result != 'failure'
+      - name: Scanner orchestration completed
+        if: always()
         run: |
-          echo "Security gate passed"
+          echo "Scanner orchestration completed — findings not evaluated."

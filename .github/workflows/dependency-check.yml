@@ -87,7 +87,7 @@ jobs:
           echo "Summary: $SUMMARY"
           if [ "$STATUS" = "DEPENDENCY_CHANGE_DETECTED" ]; then
             echo "::warning::Dependency changes detected - review required"
-            jq -r '.dependencies[] | select(.status=="CONSTRAINT_UNSATISFIED" or .status=="UPDATE_AVAILABLE" or .status=="CHANGED") | "\\(.name) (\\(.type)): \\(current_version) -> \\(available_version)"' dependency_result.json
+            jq -r '.dependencies[] | select(.status=="CONSTRAINT_UNSATISFIED" or .status=="UPDATE_AVAILABLE" or .status=="CHANGED") | "\(.name) (\(.type)): \(.current_version) -> \(.available_version)"' dependency_result.json
           elif [ "$STATUS" = "DEPENDENCY_CHECK_ERROR" ]; then
             echo "::error::Dependency check failed"
             exit 1
