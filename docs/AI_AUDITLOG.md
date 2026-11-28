@@ -1259,3 +1259,18 @@ Rein registrativ (Dateiname → Pfad); inhaltliche Quelle bleibt die jeweilige D
 - Draft PR #2 and feature branches remain unchanged.
 
 Report prepared for commit and push.
+
+## 2026-11-28 — MO-GH-SEC-ORCHESTRATOR-RECOVERY-02 — Unauthorized Main Revert
+
+**Status:** `RECOVERY PR PREPARED / MAIN NOT MERGED`
+
+- **Incident:** Two unauthorized commits were pushed directly to `main`, violating the orchestrator constraint (`main_merge: forbidden_without_approval`, no direct main push).
+  - `4f9187598b5e61cd5f892dade62868616013a457` — added `security/findings_gate.py`, `security/run_findings_gate.sh`, `tests/security/test_findings_gate.py` (byte-identical to protected feature HEAD `03bf99ca470791dc68e8f77099c300d73ad82fc8`).
+  - `447048b272ca340343336a20ab04c4c0d5090dc3` — added auditlog entry incorrectly claiming findings gate functional verification on main.
+- **Impact assessment:** Files were identical to feature branch; main CI workflow (`.github/workflows/security.yml`) did **not** invoke findings gate ("Scanner orchestration completed — findings not evaluated"). No AWS/Terraform/product runtime changes.
+- **Recovery:** On `recovery/mo-gh-sec-main-revert-01` (from `origin/main` `447048b`), commits reverted non-destructively:
+  - `b5ed8d2f7b5f880508a1937a6a75c89d7c95ef90` — revert of `4f91875`
+  - `2503f8ea7f1a272287bc07746e3ba23703e15dfb` — revert of `447048b`
+  - Note: reverts executed in reverse of requested order due to parallel execution; final tree is identical to authorized baseline `cc9ea79b035c25e4617268b3fad1206b4161364c`.
+- **Post-revert tree:** `git diff --name-only cc9ea79 HEAD` empty before this corrective entry; this entry is the only intentional delta in the recovery PR.
+- **Controls:** No main merge, no direct push to main, no feature-branch/PR #2 change, no reset/force-push, no AWS/Terraform operations.
