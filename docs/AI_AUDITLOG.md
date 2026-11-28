@@ -1274,3 +1274,14 @@ Report prepared for commit and push.
   - Note: reverts executed in reverse of requested order due to parallel execution; final tree is identical to authorized baseline `cc9ea79b035c25e4617268b3fad1206b4161364c`.
 - **Post-revert tree:** `git diff --name-only cc9ea79 HEAD` empty before this corrective entry; this entry is the only intentional delta in the recovery PR.
 - **Controls:** No main merge, no direct push to main, no feature-branch/PR #2 change, no reset/force-push, no AWS/Terraform operations.
+
+## 2026-11-28 — MO-GH-SEC-08A — MAIN BRANCH PROTECTION (READ_ONLY_ASSESSMENT)
+
+**Status:** `ASSESSMENT COMPLETE / NO SETTINGS ACTIVATED`
+
+- **Scope:** Read-only Prüfung Branch Protection, Rulesets, Berechtigungen, verfügbare GitHub-Funktionen für `main`.
+- **Baseline:** `origin/main` = `efdf268fe2deb00943e918baf26a235e694ff81d`; Feature `03bf99c` unverändert; Branch protection `main` = 404/not protected; Repository rulesets `[]`; branch rules `[]`.
+- **Identität/Berechtigung:** `gh auth`/Repo-Viewer = `maynowak`, `ADMIN`, `viewerCanAdminister=true`, Scopes `gist,read:org,repo,workflow`. Coding-Agent nutzt im beobachteten Environment dieselbe GitHub-Identität → Branch Protection kann Agent/Owner bei gleicher Identität nicht unterscheiden; "keine direkten Agenten-Pushes" nur als "keine direkten Pushes auf main für alle inkl. Admin/selbe Identität" technisch erzwingbar.
+- **Exakte CI-Check-Namen (Main-Run 46178688452, commit efdf268):** `CodeQL Analysis / Analyze (python)`, `Dependency Change Detection / Dependency Change Detection`, `Security Gate`.
+- **Empfehlung (nicht aktiviert):** PR required (0 approvals, Einzelentwickler), required status checks = obige 3, no bypass/admins included, no force push, no deletion, keine unerfüllbaren Review-Anforderungen; externer PR-Check `Mays-Orders-AWS Security Dependency Detector` erst nach Stabilitätsnachweis required setzen.
+- **Controls:** Keine Settings aktiviert, keine Code-/Config-Dateien außer diesem Auditlog-Eintrag geändert, keine Commits/Pushes/Merges außer diesem Doku-Checkpoint, keine AWS/Terraform-Operationen.
