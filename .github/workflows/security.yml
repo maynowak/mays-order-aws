@@ -1,12 +1,15 @@
 name: "Security & Dependency Analysis"
 
+# Central trigger surface for all security scans.
+# codeql.yml and dependency-check.yml are workflow_call-only reusable workflows.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   schedule:
-    - cron: '0 3 * * 1'
+    - cron: '0 3 * * 1'    # Weekly CodeQL scan (Monday 3:00 UTC)
+    - cron: '0 6 * * *'    # Daily dependency scan (Every day 6:00 UTC)
   workflow_dispatch:
 
 permissions:
@@ -17,34 +20,54 @@ permissions:
 jobs:
   codeql:
     name: CodeQL Analysis
+    if: github.event_name != 'schedule' || github.event.schedule == '0 3 * * 1'
     uses: ./.github/workflows/codeql.yml
-    secrets: inherit
 
   dependency-check:
     name: Dependency Change Detection
+    if: github.event_name != 'schedule' || github.event.schedule == '0 6 * * *'
     uses: ./.github/workflows/dependency-check.yml
-    secrets: inherit
 
   security-gate:
     name: Security Gate
     needs: [codeql, dependency-check]
+    if: always()
     runs-on: ubuntu-latest
     permissions:
       security-events: read
     steps:
-      - name: Check CodeQL results
+      - name: Check scanners
+        if: always()
         run: |
-          echo "Checking CodeQL results..."
-          # CodeQL results are uploaded as SARIF - check if any critical findings
-          echo "CodeQL completed"
+          echo "CodeQL result: ${{ needs.codeql.result }}"
+          echo "Dependency result: ${{ needs.dependency-check.result }}"
 
-      - name: Check dependency results
+      - name: Block on failed mandatory scanners
+        if: always() && (needs.codeql.result == 'failure' || needs.codeql.result == 'cancelled' || needs.dependency-check.result == 'failure' || needs.dependency-check.result == 'cancelled')
         run: |
-          echo "Checking dependency results..."
-          # Dependency check runs separately and uploads SARIF
-          echo "Dependency check completed"
+          echo "::error::Security gate BLOCKED - mandatory scanner failed or cancelled"
+          exit 1
 
-      - name: Security Gate Decision
+      - name: Block on unexpected skips
+        if: >-
+          always() &&
+          (
+            (needs.codeql.result == 'skipped' &&
+              (github.event_name != 'schedule' || github.event.schedule == '0 3 * * 1')) ||
+            (needs.dependency-check.result == 'skipped' &&
+              (github.event_name != 'schedule' || github.event.schedule == '0 6 * * *'))
+          )
         run: |
-          echo "Security gate evaluation complete"
-          echo "All security checks passed - ready for deployment"
+          echo "::error::Security gate BLOCKED - mandatory scanner was skipped unexpectedly"
+          exit 1
+
+      - name: Report skipped scanners
+        if: always() && needs.codeql.result == 'skipped' && needs.dependency-check.result == 'skipped'
+        run: |
+          echo "Both scanners skipped - check if triggers were configured"
+          exit 1
+
+      - name: Scanner orchestration completed
+        if: always()
+        run: |
+          echo "Scanner orchestration completed — findings not evaluated."
