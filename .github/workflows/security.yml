@@ -20,32 +20,40 @@ permissions:
 jobs:
   codeql:
     name: CodeQL Analysis
+    if: github.event_name != 'schedule' || github.event.schedule == '0 3 * * 1'
     uses: ./.github/workflows/codeql.yml
 
   dependency-check:
     name: Dependency Change Detection
+    if: github.event_name != 'schedule' || github.event.schedule == '0 6 * * *'
     uses: ./.github/workflows/dependency-check.yml
 
   security-gate:
     name: Security Gate
     needs: [codeql, dependency-check]
+    if: always()
     runs-on: ubuntu-latest
     permissions:
       security-events: read
     steps:
-      - name: Check CodeQL results
+      - name: Check scanners
+        if: always()
         run: |
-          echo "Checking CodeQL results..."
-          # CodeQL results are uploaded as SARIF - check if any critical findings
-          echo "CodeQL completed"
+          echo "CodeQL result: ${{ needs.codeql.result }}"
+          echo "Dependency result: ${{ needs.dependency-check.result }}"
 
-      - name: Check dependency results
+      - name: Block on failed mandatory scanners
+        if: always() && (needs.codeql.result == 'failure' || needs.dependency-check.result == 'failure')
         run: |
-          echo "Checking dependency results..."
-          # Dependency check runs separately and uploads SARIF
-          echo "Dependency check completed"
+          echo "::error::Security gate BLOCKED - mandatory scanner failed"
+          exit 1
 
-      - name: Security Gate Decision
+      - name: Report skipped scanners
+        if: always() && needs.codeql.result == 'skipped' && needs.dependency-check.result == 'skipped'
         run: |
-          echo "Security gate evaluation complete"
-          echo "All security checks passed - ready for deployment"
+          echo "No scanners were triggered"
+
+      - name: Security gate evaluation
+        if: always() && needs.codeql.result != 'failure' && needs.dependency-check.result != 'failure'
+        run: |
+          echo "Security gate passed"
