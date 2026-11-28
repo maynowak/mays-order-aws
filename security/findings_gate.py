@@ -21,6 +21,7 @@ Dependency findings (ruleId prefix "dependency-") are classified separately:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -75,6 +76,9 @@ class ScanResult:
     sha: Optional[str] = None         # Commit SHA
     ref: Optional[str] = None         # Git ref
     attempt: Optional[int] = None     # Workflow attempt number
+    input_sarif_sha256: Optional[str] = None
+    total_results_in_sarif: Optional[int] = None
+    evaluated_result_count: Optional[int] = None
 
     def to_dict(self) -> dict:
         return {
@@ -88,6 +92,9 @@ class ScanResult:
             "sha": self.sha,
             "ref": self.ref,
             "attempt": self.attempt,
+            "input_sarif_sha256": self.input_sarif_sha256,
+            "total_results_in_sarif": self.total_results_in_sarif,
+            "evaluated_result_count": self.evaluated_result_count,
         }
 
 
@@ -261,6 +268,45 @@ def _extract_security_severity(
     return None
 
 
+def _is_security_rule(result: dict, run: dict) -> bool:
+    """Return True when rule metadata indicates a security finding.
+
+    Unresolved security metadata must not silently downgrade to a low-quality
+    finding. If tags/properties indicate security relevance but severity is
+    missing/invalid, the gate should block.
+    """
+    def _tags_indicate_security(tags: Any) -> bool:
+        if not isinstance(tags, list):
+            return False
+        for tag in tags:
+            if not isinstance(tag, str):
+                continue
+            lower = tag.lower()
+            if lower == "security" or lower.startswith("security/"):
+                return True
+        return False
+
+    rule = result.get("rule", {}) if isinstance(result.get("rule"), dict) else {}
+    props = rule.get("properties", {}) if isinstance(rule.get("properties"), dict) else {}
+    if _tags_indicate_security(props.get("tags", [])):
+        return True
+    if "security-severity" in props:
+        return True
+
+    rule_id = result.get("ruleId", "") if isinstance(result.get("ruleId"), str) else ""
+    rule_index = rule.get("index") if isinstance(rule.get("index"), int) else None
+    if rule_index is None and isinstance(result.get("ruleIndex"), int):
+        rule_index = result.get("ruleIndex")
+    resolved = _resolve_rule_in_run(run, rule_id, rule_index)
+    if isinstance(resolved, dict):
+        rprops = resolved.get("properties", {}) if isinstance(resolved.get("properties"), dict) else {}
+        if _tags_indicate_security(rprops.get("tags", [])):
+            return True
+        if "security-severity" in rprops:
+            return True
+    return False
+
+
 def _is_dependency_finding(rule_id: str) -> bool:
     """Check if a finding is a dependency scanner finding."""
     return rule_id.startswith("dependency-") or rule_id.startswith("dep-")
@@ -369,9 +415,12 @@ def evaluate_scan(
         attempt: Workflow attempt number.
     """
     # ---- 1. Load SARIF ---------------------------------------------------
+    input_sarif_sha256: Optional[str] = None
     try:
-        with open(sarif_path, "r", encoding="utf-8") as fh:
-            data = json.load(fh)
+        with open(sarif_path, "rb") as fh:
+            raw = fh.read()
+        input_sarif_sha256 = hashlib.sha256(raw).hexdigest()
+        data = json.loads(raw.decode("utf-8"))
     except FileNotFoundError:
         return ScanResult(
             classification=Classification.BLOCKED,
@@ -383,8 +432,9 @@ def evaluate_scan(
             sha=sha,
             ref=ref,
             attempt=attempt,
+            input_sarif_sha256=input_sarif_sha256,
         )
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         return ScanResult(
             classification=Classification.BLOCKED,
             findings=[],
@@ -395,6 +445,7 @@ def evaluate_scan(
             sha=sha,
             ref=ref,
             attempt=attempt,
+            input_sarif_sha256=input_sarif_sha256,
         )
     except Exception as exc:  # noqa: BLE001 — any read error blocks
         return ScanResult(
@@ -407,6 +458,7 @@ def evaluate_scan(
             sha=sha,
             ref=ref,
             attempt=attempt,
+            input_sarif_sha256=input_sarif_sha256,
         )
 
     # ---- 2. Validate SARIF structure -------------------------------------
@@ -422,7 +474,16 @@ def evaluate_scan(
             sha=sha,
             ref=ref,
             attempt=attempt,
+            input_sarif_sha256=input_sarif_sha256,
         )
+
+    runs_data = data.get("runs", []) if isinstance(data.get("runs"), list) else []
+    total_results_in_sarif = sum(
+        len(r.get("results", []))
+        for r in runs_data
+        if isinstance(r, dict) and isinstance(r.get("results"), list)
+    )
+    evaluated_result_count = 0
 
     # ---- 3. Process each run separately ----------------------------------
     # FIX: Resolve rules within the same run, not across all runs
@@ -440,6 +501,7 @@ def evaluate_scan(
             continue
 
         for res in results:
+            evaluated_result_count += 1
             rule_id = _extract_rule_id(res)
             # FIX: Extract security severity WITHIN the same run
             security_severity = _extract_security_severity(res, run)
@@ -554,8 +616,13 @@ def evaluate_scan(
                 blocked_reasons.append(
                     f"{rule_id}: invalid security-severity value"
                 )
-                severity = FindingSeverity.UNKNOWN
             elif security_severity is None:
+                # Unresolved security metadata must not silently become LOW quality.
+                if _is_security_rule(res, run):
+                    blocked_reasons.append(
+                        f"{rule_id}: security finding missing security-severity metadata"
+                    )
+                    continue
                 # Quality findings (e.g. CodeQL quality rules) without security-severity
                 # are not security vulnerabilities — classify as LOW quality finding
                 findings.append(
@@ -619,6 +686,9 @@ def evaluate_scan(
             sha=sha,
             ref=ref,
             attempt=attempt,
+            input_sarif_sha256=input_sarif_sha256,
+            total_results_in_sarif=total_results_in_sarif,
+            evaluated_result_count=evaluated_result_count,
         )
 
     # ---- 5. Apply policy ------------------------------------------------
@@ -637,6 +707,9 @@ def evaluate_scan(
             sha=sha,
             ref=ref,
             attempt=attempt,
+            input_sarif_sha256=input_sarif_sha256,
+            total_results_in_sarif=total_results_in_sarif,
+            evaluated_result_count=evaluated_result_count,
         )
 
     # Check for CRITICAL/HIGH security findings (non-quality, non-drift)
@@ -671,6 +744,9 @@ def evaluate_scan(
             sha=sha,
             ref=ref,
             attempt=attempt,
+            input_sarif_sha256=input_sarif_sha256,
+            total_results_in_sarif=total_results_in_sarif,
+            evaluated_result_count=evaluated_result_count,
         )
 
     # Check for MEDIUM/LOW findings (report only)
@@ -703,6 +779,9 @@ def evaluate_scan(
             sha=sha,
             ref=ref,
             attempt=attempt,
+            input_sarif_sha256=input_sarif_sha256,
+            total_results_in_sarif=total_results_in_sarif,
+            evaluated_result_count=evaluated_result_count,
         )
 
     summary = "Security gate: no security findings detected – gate passes (MO-GH-SEC-03)"
@@ -747,6 +826,9 @@ def write_report(result: ScanResult, report_path: str) -> None:
         "sha": result.sha,
         "ref": result.ref,
         "attempt": result.attempt,
+        "input_sarif_sha256": result.input_sarif_sha256,
+        "total_results_in_sarif": result.total_results_in_sarif,
+        "evaluated_result_count": result.evaluated_result_count,
     }
     os.makedirs(os.path.dirname(report_path) or ".", exist_ok=True)
     with open(report_path, "w", encoding="utf-8") as fh:

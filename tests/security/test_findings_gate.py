@@ -910,6 +910,32 @@ class TestDependencyVulnerabilitySeverity(unittest.TestCase):
 class TestExtensionRuleResolution(unittest.TestCase):
     """Regression: resolve security-severity from tool.extensions[].rules."""
 
+    def test_security_tagged_missing_severity_is_blocked(self):
+        sarif = {
+            "version": "2.1.0",
+            "runs": [{
+                "tool": {
+                    "driver": {"name": "CodeQL", "rules": []},
+                    "extensions": [{
+                        "name": "codeql/python-queries",
+                        "rules": [{
+                            "id": "py/security-rule-no-severity",
+                            "properties": {"tags": ["security", "external/cwe/cwe-532"]},
+                        }],
+                    }],
+                },
+                "results": [{"ruleId": "py/security-rule-no-severity", "message": {"text": "x"}}],
+            }],
+        }
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".sarif", delete=False) as f:
+            json.dump(sarif, f)
+            path = f.name
+        try:
+            result = evaluate_scan(path, selected=True, scanner_id="codeql")
+            self.assertEqual(result.classification, Classification.BLOCKED)
+        finally:
+            os.unlink(path)
+
     def test_security_severity_resolved_from_extensions(self):
         sarif = {
             "version": "2.1.0",

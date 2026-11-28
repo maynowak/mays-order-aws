@@ -51,6 +51,8 @@ if [ "$SELECTED" != "true" ]; then
 
 Scanner was not selected for this run. No security approval claimed.
 
+Provenance: SARIF_SHA256=${SARIF_SHA256:-unknown} TOTAL_RESULTS=${TOTAL_RESULTS:-unknown} EVALUATED_RESULTS=${EVALUATED_RESULTS:-unknown}
+
 EOF
   exit 0
 fi
@@ -66,6 +68,8 @@ if [ -z "$SARIF_PATH" ] || [ ! -f "$SARIF_PATH" ]; then
 SARIF file not found: \`$SARIF_PATH\`
 
 No security approval claimed.
+
+Provenance: SARIF_SHA256=${SARIF_SHA256:-unknown} TOTAL_RESULTS=${TOTAL_RESULTS:-unknown} EVALUATED_RESULTS=${EVALUATED_RESULTS:-unknown}
 
 EOF
   exit 1
@@ -88,6 +92,9 @@ result = evaluate_scan('${SARIF_PATH}', selected=True, scanner_id=scanner_id, sh
 print(result.summary)
 print('CLASSIFICATION:' + result.classification.name)
 print('DEBUG_NUM_FINDINGS:' + str(len(result.findings)))
+print('SARIF_SHA256:' + str(result.input_sarif_sha256))
+print('TOTAL_RESULTS:' + str(result.total_results_in_sarif))
+print('EVALUATED_RESULTS:' + str(result.evaluated_result_count))
 if result.findings:
     f0 = result.findings[0]
     print('DEBUG_FIRST_SEVERITY:' + f0.severity.name)
@@ -113,6 +120,8 @@ Findings gate evaluator failed with a Python error.
 
 No security approval claimed.
 
+Provenance: SARIF_SHA256=${SARIF_SHA256:-unknown} TOTAL_RESULTS=${TOTAL_RESULTS:-unknown} EVALUATED_RESULTS=${EVALUATED_RESULTS:-unknown}
+
 EOF
   exit 1
 }
@@ -122,10 +131,16 @@ EOF
 CLASSIFICATION=$(echo "$PYTHON_OUTPUT" | sed -n 's/.*CLASSIFICATION:\([A-Za-z]*\).*/\1/p' | tail -n 1)
 CLASSIFICATION="${CLASSIFICATION:-UNKNOWN}"
 REPORT_PATH=$(echo "$PYTHON_OUTPUT" | sed -n 's/.*REPORT_PATH:\([^ ]*\).*/\1/p' | tail -n 1)
+SARIF_SHA256=$(echo "$PYTHON_OUTPUT" | sed -n 's/.*SARIF_SHA256:\([^ ]*\).*/\1/p' | tail -n 1)
+TOTAL_RESULTS=$(echo "$PYTHON_OUTPUT" | sed -n 's/.*TOTAL_RESULTS:\([^ ]*\).*/\1/p' | tail -n 1)
+EVALUATED_RESULTS=$(echo "$PYTHON_OUTPUT" | sed -n 's/.*EVALUATED_RESULTS:\([^ ]*\).*/\1/p' | tail -n 1)
 
 # Debug output (visible in job log)
 echo "::debug::Findings gate Python output: ${PYTHON_OUTPUT}"
 echo "::debug::Classification: ${CLASSIFICATION}"
+echo "SARIF_SHA256=${SARIF_SHA256}"
+echo "TOTAL_RESULTS=${TOTAL_RESULTS}"
+echo "EVALUATED_RESULTS=${EVALUATED_RESULTS}"
 
 # ---- Fail-closed: unknown classification blocks -----------------------
 case "$CLASSIFICATION" in
@@ -142,7 +157,9 @@ EOF
       _write_summary_line "Machine-readable report: \`$REPORT_PATH\`"
       _write_summary_line ""
     fi
-    _write_summary_line "No security approval claimed."
+    _write_summary_line "No security approval claimed.
+
+Provenance: SARIF_SHA256=${SARIF_SHA256:-unknown} TOTAL_RESULTS=${TOTAL_RESULTS:-unknown} EVALUATED_RESULTS=${EVALUATED_RESULTS:-unknown}"
     exit 1
     ;;
   REPORT)
@@ -185,6 +202,8 @@ SARIF validation failed or security-severity is missing/invalid.
 
 No security approval claimed.
 
+Provenance: SARIF_SHA256=${SARIF_SHA256:-unknown} TOTAL_RESULTS=${TOTAL_RESULTS:-unknown} EVALUATED_RESULTS=${EVALUATED_RESULTS:-unknown}
+
 EOF
     if [ -n "$REPORT_PATH" ] && [ -f "$REPORT_PATH" ]; then
       _write_summary_line "Machine-readable report: \`$REPORT_PATH\`"
@@ -201,6 +220,8 @@ EOF
 Scanner not selected for this run.
 
 No security approval claimed.
+
+Provenance: SARIF_SHA256=${SARIF_SHA256:-unknown} TOTAL_RESULTS=${TOTAL_RESULTS:-unknown} EVALUATED_RESULTS=${EVALUATED_RESULTS:-unknown}
 
 EOF
     if [ -n "$REPORT_PATH" ] && [ -f "$REPORT_PATH" ]; then
@@ -219,6 +240,8 @@ No security findings detected.
 
 No security approval claimed.
 
+Provenance: SARIF_SHA256=${SARIF_SHA256:-unknown} TOTAL_RESULTS=${TOTAL_RESULTS:-unknown} EVALUATED_RESULTS=${EVALUATED_RESULTS:-unknown}
+
 EOF
     if [ -n "$REPORT_PATH" ] && [ -f "$REPORT_PATH" ]; then
       _write_summary_line "Machine-readable report: \`$REPORT_PATH\`"
@@ -236,6 +259,8 @@ EOF
 Unknown gate classification: \`$CLASSIFICATION\`
 
 No security approval claimed.
+
+Provenance: SARIF_SHA256=${SARIF_SHA256:-unknown} TOTAL_RESULTS=${TOTAL_RESULTS:-unknown} EVALUATED_RESULTS=${EVALUATED_RESULTS:-unknown}
 
 EOF
     if [ -n "$REPORT_PATH" ] && [ -f "$REPORT_PATH" ]; then

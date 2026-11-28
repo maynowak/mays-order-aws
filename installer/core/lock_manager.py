@@ -123,6 +123,7 @@ class RunLock:
         try:
             os.fchmod(self._lock_fd, 0o600)
         except OSError:
+            # Best-effort hardening: lock acquisition must not fail if chmod is unsupported.
             pass
 
         try:

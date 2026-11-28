@@ -53,3 +53,6 @@ terraform/modules/*/.terraform.lock.hcl
 # SARIF artifacts (generated during CI runs)
 .github/workflow-sarif/
 *.sarif.gate-report.json
+
+# Security gate workflow scratch SARIF artifacts
+.github/workflow-sarif/

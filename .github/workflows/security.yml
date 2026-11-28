@@ -117,6 +117,12 @@ jobs:
           echo "::error::Security gate BLOCKED - mandatory scanner was skipped unexpectedly"
           exit 1
 
+      - name: Prepare SARIF workspace
+        if: always()
+        run: |
+          rm -rf .github/workflow-sarif
+          mkdir -p .github/workflow-sarif
+
       - name: Download CodeQL SARIF artifact
         if: ${{ needs.codeql.result == 'success' || needs.codeql.result == 'neutral' }}
         uses: actions/download-artifact@v4
@@ -127,8 +133,15 @@ jobs:
       - name: Normalize CodeQL SARIF filename
         if: ${{ needs.codeql.result == 'success' || needs.codeql.result == 'neutral' }}
         run: |
+          set -euo pipefail
           ls -la .github/workflow-sarif/ || true
-          find .github/workflow-sarif -name "*.sarif" -exec mv {} .github/workflow-sarif/codeql-results.sarif \;
+          if [ ! -f .github/workflow-sarif/codeql-results.sarif ]; then
+            candidate="$(find .github/workflow-sarif -maxdepth 2 -type f -name '*.sarif' ! -name 'dependency-results.sarif' | head -n 1)"
+            if [ -n "$candidate" ]; then
+              mv "$candidate" .github/workflow-sarif/codeql-results.sarif
+            fi
+          fi
+          test -f .github/workflow-sarif/codeql-results.sarif
 
       - name: Download Dependency SARIF artifact
         if: ${{ needs.dependency-check.result == 'success' || needs.dependency-check.result == 'neutral' }}
@@ -140,7 +153,17 @@ jobs:
       - name: Normalize Dependency SARIF filename
         if: ${{ needs.dependency-check.result == 'success' || needs.dependency-check.result == 'neutral' }}
         run: |
-          find .github/workflow-sarif -name "dependency_result.sarif" -exec mv {} .github/workflow-sarif/dependency-results.sarif \;
+          set -euo pipefail
+          if [ ! -f .github/workflow-sarif/dependency-results.sarif ]; then
+            candidate="$(find .github/workflow-sarif -maxdepth 2 -type f -name 'dependency_result.sarif' | head -n 1)"
+            if [ -z "$candidate" ]; then
+              candidate="$(find .github/workflow-sarif -maxdepth 2 -type f -name '*.sarif' ! -name 'codeql-results.sarif' | head -n 1)"
+            fi
+            if [ -n "$candidate" ]; then
+              mv "$candidate" .github/workflow-sarif/dependency-results.sarif
+            fi
+          fi
+          test -f .github/workflow-sarif/dependency-results.sarif
 
       - name: Run Findings Gate (CodeQL)
         if: ${{ needs.codeql.result == 'success' || needs.codeql.result == 'neutral' }}

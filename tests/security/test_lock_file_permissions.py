@@ -3,6 +3,7 @@ import stat
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from installer.core.atomic_ops import FileLock
 from installer.core.lock_manager import RunLock
@@ -13,7 +14,7 @@ class TestLockFilePermissions(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             lock_path = Path(td) / "lock"
             lock_path.write_text("", encoding="utf-8")
-            os.chmod(lock_path, 0o644)
+            os.chmod(lock_path, 0o640)
             lock = FileLock(lock_path)
             self.assertTrue(lock.acquire())
             try:
@@ -27,12 +28,28 @@ class TestLockFilePermissions(unittest.TestCase):
             lock_dir = Path(td)
             lock = RunLock("acct:proj:dev", "deploy", "run-1", lock_dir=lock_dir)
             lock.lock_file.write_text("", encoding="utf-8")
-            os.chmod(lock.lock_file, 0o644)
+            os.chmod(lock.lock_file, 0o640)
             self.assertTrue(lock.acquire(blocking=False))
             try:
                 mode = stat.S_IMODE(os.stat(lock.lock_file).st_mode)
                 self.assertEqual(mode, 0o600)
             finally:
+                lock.release()
+
+    def test_atomic_ops_fchmod_failure_is_non_fatal(self):
+        with tempfile.TemporaryDirectory() as td:
+            lock_path = Path(td) / "lock"
+            with patch("installer.core.atomic_ops.os.fchmod", side_effect=OSError("denied")):
+                lock = FileLock(lock_path)
+                self.assertTrue(lock.acquire())
+                lock.release()
+
+    def test_run_lock_fchmod_failure_is_non_fatal(self):
+        with tempfile.TemporaryDirectory() as td:
+            lock_dir = Path(td)
+            lock = RunLock("acct:proj:dev", "deploy", "run-1", lock_dir=lock_dir)
+            with patch("installer.core.lock_manager.os.fchmod", side_effect=OSError("denied")):
+                self.assertTrue(lock.acquire(blocking=False))
                 lock.release()
 
 
