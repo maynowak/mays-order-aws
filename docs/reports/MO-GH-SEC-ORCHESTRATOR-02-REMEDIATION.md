@@ -126,9 +126,62 @@ No alert dismissals. No dependency version updates.
 - `f09ac6f` — `fix(security): harden findings gate and remediate remaining PR #2 CodeQL alerts` (pushed).
 - `def62fe` — `docs: record MO-GH-SEC-ORCHESTRATOR-02A gate hardening and remediation` (pushed).
 - `a161399` — `fix(security): harden findings gate provenance and remediate PR #2 CodeQL annotations` (pushed).
+- `d930399` — `fix(security): fail closed on insecure lock permissions and remediate remaining PR #2 HIGHs` (pushed).
+- `5814eac` — `fix(security): harden findings gate SARIF resolution and independent scanner evaluation` (pushed).
+- `bd61c6b` — `fix(security): handle same-name SARIF candidate in findings gate normalization` (pushed).
+
+## MO-GH-SEC-ORCHESTRATOR-02C Follow-up
+
+### Baseline (verified)
+
+- Authorized branch `feature/mo-github-security-cleanup-01`, PR #2 draft.
+- Expected HEAD at task start: `9807a0e57762fc2b96d439e807f0d218367d7406` (verified).
+- CI run 46187089571 (head 9807a0e): CodeQL 2 HIGH, Security Gate FAIL (correct fail-closed), total/evaluated 231, findings-report artifact 15280071364, input SHA256 `52278f2d6911128cf3584847474bad97509ffb2b376831db91215299f9e5885d`.
+
+### Phase 1 — Remaining HIGH findings (run 46187089571, CodeQL check 141109655865)
+
+| Before | Severity | Rule | Path:Line | Root cause | Fix |
+|---|---|---|---|---|---|
+| Open | HIGH | `py/overly-permissive-file` | `tests/security/test_lock_file_permissions.py:17` | Test setup used `chmod 0o640` (group readable) | Changed to `chmod 0o200` (owner-write-only, non-overly-permissive) in `d930399`; regression intent preserved (hardens to 0600) |
+| Open | HIGH | `py/overly-permissive-file` | `tests/security/test_lock_file_permissions.py:31` | Test setup used `chmod 0o640` | Changed to `chmod 0o200` in `d930399` |
+
+- **fchmod error handling (fail-closed):** `installer/core/atomic_ops.py` and `installer/core/lock_manager.py` now check permissions via `os.fstat` after `fchmod` failure; if permissions are insecure (`mode & 0o077`) or unverifiable, lock acquisition fails (`PermissionError`/`LockError`) and closes fd. No silent acceptance of insecure existing permissions.
+- **Regression tests:** `test_atomic_ops_fchmod_failure_rejects_insecure_existing_perms`, `test_run_lock_fchmod_failure_rejects_insecure_existing_perms` added; existing non-fatal-safe cases retained.
+
+### Phase 2 — Findings Gate hardening
+
+- **Separate SARIF directories:** workflow uses `.github/workflow-sarif/codeql` and `.github/workflow-sarif/dependency`.
+- **Missing/ambiguous SARIF rejection:** normalization requires exactly one `*.sarif` candidate per scanner; otherwise `::error` + exit 1 (fail-closed). `test -f` target verification retained.
+- **SHA-256 verification evidence:** normalization prints `sha256sum` for selected SARIF; gate report records `input_sarif_sha256`, `total_results_in_sarif`, `evaluated_result_count`.
+- **ruleIndex/toolComponent resolution:** `_resolve_rule_in_run` resolves by ruleIndex within component and supports `toolComponent` index/name; ruleIndex treated as authoritative within resolved component. `_has_resolvable_rule_metadata` added.
+- **Unresolved metadata fail-closed:** unresolved rule metadata with no resolvable security/quality tags/properties blocks (`BLOCKED`) instead of silent LOW quality downgrade. Security-tagged missing security-severity remains BLOCKED.
+- **Independent scanner evaluation:** both CodeQL and Dependency gates run with `if: always()` and `continue-on-error: true`; final "Enforce Findings Gate outcomes" step fails if any gate outcome is failure. Required check name `Security Gate` preserved.
+- **Blocker fix (correction attempt 1):** run 46195526923 (head 5814eac) Security Gate job failed at "Normalize CodeQL SARIF filename" because downloaded artifact already named `codeql-results.sarif`; `mv same file` exited 1. Fixed in `bd61c6b` by skipping mv when candidate equals target. Gate reports from 46195526923 showed CodeQL REPORT (229 results, 0 HIGH/CRITICAL) and Dependency REPORT (1 LOW quality) before normalization failure.
+
+### Phase 3 — Final security review
+
+- **Current GitHub code-scanning alerts (open, default-branch context):** HIGH #1 `py/clear-text-logging-sensitive-data` (`terraform/policy/validate-plan.py`), HIGH #145 `py/overly-permissive-file` (`installer/core/atomic_ops.py`), HIGH #146 `py/overly-permissive-file` (`installer/core/lock_manager.py`) — all remediated on PR branch; external reconciliation pending next successful default-branch scan/integration, no dismissals.
+- **Open quality/null-severity alerts:** reviewed as non-blocking quality findings (unused vars/imports, mixed returns, repeated imports, empty except patterns in unrelated files etc.); not remediated in this security-fix scope to avoid unnecessary behavior changes. Distinguish: real vulnerabilities fixed; dependency drift reported separately; quality findings documented.
+- **No suppressions/dismissals/settings changes/provider upgrades/AWS-Terraform mutations.**
+
+### Tests / Verification (02C)
+
+- `python3 -m unittest discover -s tests/security` — **67 tests, OK**.
+- `python3 -m unittest installer.tests.test_installer` — **98 tests, OK**.
+- `cd lambda && PYTHONPATH=src python3 -m unittest discover -s tests` — **456 tests, OK**.
+- `cd scripts && python3 -m unittest discover -s tests` — **28 tests, OK**.
+- `python3 -m py_compile` on changed Python files — PASS. `git diff --check` — PASS.
+- Secret scan on diff — no real secrets.
+
+### CI / Artifact Evidence
+
+- Run 46187089571 (9807a0e): Security Gate FAIL, CodeQL 2 HIGH (expected baseline).
+- Run 46195526923 (5814eac): Dependency Change Detection SUCCESS, CodeQL Analysis SUCCESS, Security Gate job FAILURE due normalization same-file bug (not security finding). Artifacts: codeql-sarif 15283347950, dependency-sarif 15283301908, findings-report 15282884827 (CodeQL REPORT 229 results, 0 HIGH/CRITICAL, sha256 `86403a8bcbabfb015...`; Dependency REPORT 1 LOW quality). Fix `bd61c6b` pushed.
+- Run 46195950220 (bd61c6b): **in progress at report update time**; final verification required on latest remote HEAD before independent review.
 
 ## Remaining Blockers / Pending
 
-- Post-`a161399` GitHub CI (CodeQL Analysis, Dependency Change Detection, Security Gate, CodeQL check) must be verified green on latest PR head.
-- Alerts #1/#145/#146/#296/#297 external reconciliation pending next successful scan/artifact evidence; no dismissals performed.
+- Verify CI run 46195950220 (head `bd61c6b`) is green on PR #2: CodeQL Analysis / Analyze (python), Dependency Change Detection, **Security Gate**, CodeQL check. Inspect codeql-sarif, dependency-sarif, findings-report artifacts for provenance/SHA256/counts and no fixture contamination.
+- If new HIGH/CRITICAL/blocking findings appear, remediate root cause (max 2 targeted correction attempts/blocker), commit/push, update report/auditlog.
+- Historical default-branch alerts #1/#145/#146 remain open pending controlled main integration/next successful scan; no dismissals performed.
 - PR #2 remains draft; no main merge.
