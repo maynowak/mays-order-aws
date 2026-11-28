@@ -49,7 +49,14 @@ jobs:
           exit 1
 
       - name: Block on unexpected skips
-        if: always() && (needs.codeql.result == 'skipped' || needs.dependency-check.result == 'skipped')
+        if: >-
+          always() &&
+          (
+            (needs.codeql.result == 'skipped' &&
+              (github.event_name != 'schedule' || github.event.schedule == '0 3 * * 1')) ||
+            (needs.dependency-check.result == 'skipped' &&
+              (github.event_name != 'schedule' || github.event.schedule == '0 6 * * *'))
+          )
         run: |
           echo "::error::Security gate BLOCKED - mandatory scanner was skipped unexpectedly"
           exit 1
