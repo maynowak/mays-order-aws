@@ -87,8 +87,48 @@ No alert dismissals. No dependency version updates.
 - `8a5bd2e` — `docs: record MO-GH-SEC-ORCHESTRATOR-02 remediation` (pushed).
 - `f09ac6f` — `fix(security): harden findings gate and remediate remaining PR #2 CodeQL alerts` (pushed).
 
+## MO-GH-SEC-ORCHESTRATOR-02B Follow-up
+
+### Task 1 — Latest CodeQL check annotations (run 46184780570, check 141102520441, head def62fe)
+
+| Before | Severity | Rule | Path:Line | Root cause | Fix |
+|---|---|---|---|---|---|
+| Open | HIGH | `py/overly-permissive-file` | `tests/security/test_lock_file_permissions.py:16` | Test setup used `chmod 0o644` (world-readable) | Changed to `chmod 0o640` in `a161399` |
+| Open | HIGH | `py/overly-permissive-file` | `tests/security/test_lock_file_permissions.py:30` | Test setup used `chmod 0o644` | Changed to `chmod 0o640` in `a161399` |
+| Open | Warning | `py/multiple-definition` | `security/findings_gate.py:557` | Unused `severity = FindingSeverity.UNKNOWN` assignment | Removed in `a161399` |
+| Open | Note | `py/empty-except` | `installer/core/atomic_ops.py:387` | Empty except after `fchmod` best-effort hardening | Added explanatory comment in `a161399` |
+| Open | Note | `py/empty-except` | `installer/core/lock_manager.py:125` | Empty except after `fchmod` best-effort hardening | Added explanatory comment in `a161399` |
+
+### Task 2 — Findings Gate evidence integrity (run 46184780570)
+
+- Artifacts inspected (by ID): CodeQL SARIF 15278489913, Dependency SARIF 15278947267, Findings Report 15279022265, Dependency Report 15279091946.
+- **CodeQL SARIF:** sha256 `07ad2997f6ba8a09e2bfbc3f86dbb8e91d01a4dfc7f0c922011e198a75fe1c66`, 234 results, 0 driver.rules, 172 extension rules. No `test-rule2`.
+- **Dependency SARIF:** sha256 `cb5dd9d59ecb00702f39509ef9ec547dad0475dc590e251d6c67ce9525b7d72e`, 1 result (`SEC01-TERRAFORM_PROVIDER-UPDATE_AVAILABLE`).
+- **Findings report anomaly confirmed:** `codeql-results.sarif.gate-report.json` reported `REPORT` with single LOW `test-rule2` / "Medium issue" (sha `affd9b8c1b155b93dbc96635b5549426ae2903b9`, refs/pull/2/merge, attempt 1) while real CodeQL SARIF contained 234 results including 2 HIGH `py/overly-permissive-file` (security-severity 7.8).
+- **Root cause:** committed test fixtures `.github/workflow-sarif/dep-results.sarif` and `.github/workflow-sarif/codeql-results.sarif` (added 28d12e9) contaminated CI workspace. Workflow normalization `find .github/workflow-sarif -name "*.sarif" -exec mv {} .github/workflow-sarif/codeql-results.sarif \;` moved the fixture and overwrote the real downloaded CodeQL SARIF before gate evaluation.
+- **Fixes (a161399):** deleted fixtures; added `.github/workflow-sarif/` to `.gitignore`; added `Prepare SARIF workspace` cleanup (`rm -rf .github/workflow-sarif && mkdir -p`); hardened normalization to deterministic single-candidate move with `test -f` fail-closed check; added gate report provenance fields (`input_sarif_sha256`, `total_results_in_sarif`, `evaluated_result_count`) and script log/summary output.
+- **Security metadata handling:** gate now BLOCKS security-tagged findings with missing security-severity metadata (no silent LOW quality downgrade). Quality-tagged rules without security-severity remain LOW/REPORT. Regression test added.
+- **Exit-code propagation:** wrapper already exits 1 for FAIL/BLOCKED/unknown; preserved.
+
+### Task 3 — Focused regression
+
+- `python3 -m unittest discover -s tests/security` — **65 tests, OK** (includes extension resolution, security-tagged missing severity BLOCKED, policy log redaction, lock permission hardening, fchmod-failure non-fatal).
+- `python3 -m unittest installer.tests.test_installer` — **98 tests, OK**.
+- `python3 -m py_compile ...` — PASS. `git diff --check` — PASS. Secret scan — no real secrets.
+- Local gate on real run 46184780570 CodeQL SARIF (sha256 07ad2997...) now returns **FAIL**, 234 total/evaluated, 2 HIGH `py/overly-permissive-file` (7.8). Prior contaminated gate report was REPORT with bogus `test-rule2`.
+- Required check name remains **Security Gate** in workflow.
+
+## Commits (authorized branch)
+
+- `3418564` — `chore: merge origin/main into feature/mo-github-security-cleanup-01` (pushed).
+- `b638285` — `fix(security): remediate HIGH code-scanning findings` (pushed).
+- `8a5bd2e` — `docs: record MO-GH-SEC-ORCHESTRATOR-02 remediation` (pushed).
+- `f09ac6f` — `fix(security): harden findings gate and remediate remaining PR #2 CodeQL alerts` (pushed).
+- `def62fe` — `docs: record MO-GH-SEC-ORCHESTRATOR-02A gate hardening and remediation` (pushed).
+- `a161399` — `fix(security): harden findings gate provenance and remediate PR #2 CodeQL annotations` (pushed).
+
 ## Remaining Blockers / Pending
 
-- Post-`f09ac6f` GitHub CI (CodeQL Analysis, Dependency Change Detection, Security Gate, CodeQL check) must be verified green on latest PR head.
+- Post-`a161399` GitHub CI (CodeQL Analysis, Dependency Change Detection, Security Gate, CodeQL check) must be verified green on latest PR head.
 - Alerts #1/#145/#146/#296/#297 external reconciliation pending next successful scan/artifact evidence; no dismissals performed.
 - PR #2 remains draft; no main merge.
