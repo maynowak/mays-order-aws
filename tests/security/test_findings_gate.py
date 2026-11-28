@@ -13,13 +13,11 @@ Covers all seven QA corrections:
 from __future__ import annotations
 
 import json
-import math
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 # Add security dir to path for import
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "security"))
@@ -905,6 +903,55 @@ class TestDependencyVulnerabilitySeverity(unittest.TestCase):
         try:
             result = evaluate_scan(path, selected=True)
             self.assertEqual(result.classification, Classification.BLOCKED)
+        finally:
+            os.unlink(path)
+
+
+class TestExtensionRuleResolution(unittest.TestCase):
+    """Regression: resolve security-severity from tool.extensions[].rules."""
+
+    def test_security_severity_resolved_from_extensions(self):
+        sarif = {
+            "version": "2.1.0",
+            "runs": [{
+                "tool": {
+                    "driver": {"name": "CodeQL", "rules": []},
+                    "extensions": [{
+                        "name": "codeql/python-queries",
+                        "rules": [{
+                            "id": "py/clear-text-logging-sensitive-data",
+                            "properties": {
+                                "security-severity": "7.5",
+                                "tags": ["security", "external/cwe/cwe-532"],
+                            },
+                        }],
+                    }],
+                },
+                "results": [{
+                    "ruleId": "py/clear-text-logging-sensitive-data",
+                    "level": "warning",
+                    "message": {"text": "Sensitive data logged"},
+                    "locations": [{
+                        "physicalLocation": {
+                            "artifactLocation": {"uri": "terraform/policy/validate-plan.py"},
+                            "region": {"startLine": 480},
+                        }
+                    }],
+                }],
+            }],
+        }
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".sarif", delete=False) as f:
+            json.dump(sarif, f)
+            path = f.name
+        try:
+            result = evaluate_scan(path, selected=True, scanner_id="codeql")
+            self.assertEqual(result.classification, Classification.FAIL)
+            self.assertTrue(any(
+                finding.rule_id == "py/clear-text-logging-sensitive-data"
+                and finding.severity == FindingSeverity.HIGH
+                and finding.security_severity == 7.5
+                for finding in result.findings
+            ))
         finally:
             os.unlink(path)
 

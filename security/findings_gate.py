@@ -26,7 +26,7 @@ import math
 import os
 from dataclasses import dataclass, asdict
 from enum import Enum, auto
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 
 
 class FindingSeverity(Enum):
@@ -108,13 +108,6 @@ _DEPENDENCY_NON_VULN_STATUSES = {
     "REGISTRY_INCOMPLETE",    # configuration issue
 }
 
-# Dependency rule statuses that are security-relevant
-_DEPENDENCY_VULN_STATUSES = {
-    "CONSTRAINT_UNSATISFIED",  # medium severity concern
-    "VULNERABILITY",           # actual vulnerability
-}
-
-
 def _severity_from_numeric(score: Optional[float]) -> FindingSeverity:
     """Map a numeric CodeQL security-severity to FindingSeverity.
 
@@ -172,8 +165,8 @@ def _resolve_rule_in_run(
 ) -> Optional[dict]:
     """Resolve a SARIF rule definition within a SINGLE run.
 
-    CodeQL SARIF defines rules in `run.tool.driver.rules[]` and results
-    reference them via `ruleId` or `rule.index`. We look up the rule
+    CodeQL SARIF defines rules in `run.tool.driver.rules[]` and may also
+    provide them in `run.tool.extensions[].rules[]`. We look up the rule
     definition to extract security-severity metadata within the SAME run.
 
     FIX: Only match rule_index when it is not None to avoid None == None bug.
@@ -184,19 +177,28 @@ def _resolve_rule_in_run(
     driver = tool.get("driver", {})
     if not isinstance(driver, dict):
         return None
+
+    rule_sources: list[list[Any]] = []
     rules = driver.get("rules", [])
-    if not isinstance(rules, list):
-        return None
-    for rule in rules:
-        if not isinstance(rule, dict):
-            continue
-        # Match by rule id
-        if rule_id and rule.get("id") == rule_id:
-            return rule
-        # Match by rule index (ONLY if rule_index is not None)
-        # FIX: Avoid None == None bug - only match index when both values exist
-        if rule_index is not None and rule.get("index") == rule_index:
-            return rule
+    if isinstance(rules, list):
+        rule_sources.append(rules)
+    for ext in tool.get("extensions", []) or []:
+        if isinstance(ext, dict):
+            ext_rules = ext.get("rules", [])
+            if isinstance(ext_rules, list):
+                rule_sources.append(ext_rules)
+
+    for rules in rule_sources:
+        for rule in rules:
+            if not isinstance(rule, dict):
+                continue
+            # Match by rule id
+            if rule_id and rule.get("id") == rule_id:
+                return rule
+            # Match by rule index (ONLY if rule_index is not None)
+            # FIX: Avoid None == None bug - only match index when both values exist
+            if rule_index is not None and rule.get("index") == rule_index:
+                return rule
     return None
 
 
@@ -233,7 +235,6 @@ def _extract_security_severity(
     if isinstance(runs_or_run, list):
         # Legacy: tests pass a list of runs, search across all runs
         runs = runs_or_run
-        result_run = None
     else:
         # Normal case: single run dict
         runs = [runs_or_run]

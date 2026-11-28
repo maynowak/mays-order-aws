@@ -52,7 +52,7 @@ jobs:
       security-events: write
 
   security-gate:
-    name: Security Gate (findings evaluation)
+    name: Security Gate
     needs: [codeql, dependency-check]
     if: always()
     runs-on: ubuntu-latest

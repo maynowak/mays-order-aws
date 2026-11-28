@@ -120,7 +120,11 @@ class RunLock:
         
         # Open lock file
         self._lock_fd = os.open(self.lock_file, os.O_CREAT | os.O_WRONLY, 0o600)
-        
+        try:
+            os.fchmod(self._lock_fd, 0o600)
+        except OSError:
+            pass
+
         try:
             if blocking:
                 # Try to acquire with timeout

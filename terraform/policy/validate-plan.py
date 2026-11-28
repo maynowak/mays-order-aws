@@ -476,8 +476,8 @@ def main() -> int:
 
     if errors:
         print("\nRESULT: FAIL")
-        for error in errors:
-            print(f"  - {_redact_sensitive(error)}")
+        for idx, _error in enumerate(errors, 1):
+            print(f"  - policy violation {idx}: details omitted from log output")
         print("\nTerraform apply MUST NOT proceed until the findings are reviewed/resolved.")
         return 1
 

@@ -11,6 +11,7 @@ import json
 import tempfile
 import shutil
 import fcntl
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -381,6 +382,10 @@ class FileLock:
         self.lock_file.parent.mkdir(parents=True, exist_ok=True)
         
         self._fd = os.open(self.lock_file, os.O_CREAT | os.O_WRONLY, 0o600)
+        try:
+            os.fchmod(self._fd, 0o600)
+        except OSError:
+            pass
         
         try:
             if blocking:
