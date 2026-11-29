@@ -138,6 +138,7 @@ class LiveE2EBase(unittest.TestCase):
             f"order {order_id} not CONFIRMED after {CONFIRM_TIMEOUT_SECONDS}s; "
             f"last status: {last_status}"
         )
+        raise AssertionError("unreachable")
 
     def test_post_order_creates_pending_order(self):
         """T10C-01: each test creates its own order; no shared self.order_id."""
