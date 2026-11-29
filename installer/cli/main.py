@@ -136,6 +136,13 @@ class InstallerCLI:
                  "LEGACY_UNKNOWN (default: block; no version is assumed)."
         )
         parser.add_argument(
+            "--allow-legacy-manifest",
+            action="store_true",
+            default=False,
+            help="Allow destroy with a legacy plan artifact missing a manifest "
+                 "(default: block; mandatory identity/ownership/scope checks still apply)."
+        )
+        parser.add_argument(
             "--accept-upgrade-review",
             action="store_true",
             default=False,
@@ -1120,12 +1127,13 @@ class InstallerCLI:
         operation: PlanOperation,
         require_manifest: bool = True,
         allow_legacy_manifest: bool = False,
+        allow_missing_manifest: bool = False,
     ) -> bool:
         """Prueft das Plan-Manifest gegen den aktuellen Kontext.
 
-        Deploy verlangt ein Manifest (Schema 2 mit Versionsbindung); Destroy
-        akzeptiert Legacy-Plaene (v1) ohne Versionsbindung, da ein Destroy kein
-        Upgrade ist.
+        Deploy verlangt ein Manifest (Schema 2 mit Versionsbindung). Destroy
+        akzeptiert Legacy-Artefakte nur mit expliziter Freigabe; verbindliche
+        Identitaets-/Scope-/Ownership-Kontrollen bleiben aktiv.
         """
         from installer.core.plan_contract import BackendContractError, load_backend_contract
         from installer.core.plan_manifest import PlanManifest
@@ -1145,10 +1153,12 @@ class InstallerCLI:
                 )
                 return False
             print(
-                "WARNING: Plan has no manifest (legacy artifact); "
-                "destroy continues with filename/context/cleanup checks only."
+                "DESTROY_MANIFEST_REQUIRED: Destroy-Plan ohne Manifest ist fail-closed "
+                "blockiert (Ownership/Drift/Bindung nicht nachweisbar). "
+                "Bitte Destroy-Plan mit `plan --remote` neu erzeugen. "
+                "Legacy-Artefakte ohne Manifest werden nicht ausgefuehrt."
             )
-            return True
+            return False
 
         try:
             backend = load_backend_contract(context.terraform_dir)
@@ -1805,6 +1815,7 @@ class InstallerCLI:
             PlanOperation.DESTROY,
             require_manifest=False,
             allow_legacy_manifest=True,
+            allow_missing_manifest=bool(getattr(parsed, "allow_legacy_manifest", False)),
         ):
             return 1
 
@@ -1938,20 +1949,82 @@ class InstallerCLI:
 
         print()
 
-        # Safety evaluation
-        plan_json_result = self._make_runner(context).show_plan(terraform_plan_file)
-        if plan_json_result.success:
-            plan_json = json.loads(plan_json_result.stdout)
-            plan_summary = PlanResult.from_plan_json(plan_json, parsed.plan, "destroy")
-            safety = evaluate_plan_safety(plan_summary, mode="destroy")
-            print(f"Safety Analysis: {safety['status']}")
-            for check in safety.get("checks", []):
-                status_icon = {"PASS": "✓", "WARNING": "⚠", "BLOCKED": "✗"}.get(check["status"], "?")
-                print(f"  {status_icon} {check['name']}: {check['message']}")
+        # Safety evaluation + mandatory destroy execution controls
+        from installer.core.cleanup_contract import inspect_destroy_plan_resources
 
-            if safety["status"] == "BLOCKED":
-                print("\n⚠ Destroy plan blocked by safety policy")
+        plan_json_result = self._make_runner(context).show_plan(terraform_plan_file)
+        if not plan_json_result.success:
+            print("Destroy blocked: Plan-JSON konnte nicht gelesen werden (fail-closed).")
+            print((plan_json_result.stderr or "").strip()[:400])
+            return 1
+        try:
+            plan_json = json.loads(plan_json_result.stdout)
+        except (TypeError, ValueError) as exc:
+            print(f"Destroy blocked: Plan-JSON unlesbar (fail-closed): {exc}")
+            return 1
+
+        plan_summary = PlanResult.from_plan_json(plan_json, parsed.plan, "destroy")
+        safety = evaluate_plan_safety(plan_summary, mode="destroy")
+        print(f"Safety Analysis: {safety['status']}")
+        for check in safety.get("checks", []):
+            status_icon = {"PASS": "✓", "WARNING": "⚠", "BLOCKED": "✗"}.get(check["status"], "?")
+            print(f"  {status_icon} {check['name']}: {check['message']}")
+        if safety["status"] == "BLOCKED":
+            print("\n⚠ Destroy plan blocked by safety policy")
+            return 1
+
+        # Complete deletion inventory (mandatory before execution)
+        resource_changes = plan_json.get("resource_changes") or []
+        delete_inventory = []
+        for change in resource_changes:
+            if not isinstance(change, dict):
+                continue
+            actions = (change.get("change") or {}).get("actions") or []
+            addr = str(change.get("address") or "<unknown>")
+            delete_inventory.append((addr, [str(a) for a in actions]))
+        print(f"Deletion inventory: {len(delete_inventory)} resource change(s)")
+        for addr, actions in delete_inventory:
+            print(f"  - {addr}: {actions}")
+
+        resource_errors = inspect_destroy_plan_resources(plan_json, project_name=context.project_name)
+        if resource_errors:
+            print("Destroy blocked: mandatory resource-scope/ownership checks failed.")
+            for err in resource_errors:
+                print(f"  - {err}")
+            return 1
+
+        # Manifest-bound drift/ownership checks: fail closed on unknown/unresolved drift
+        try:
+            from installer.core.plan_manifest import PlanManifest
+            manifest = PlanManifest.load(plan_file)
+        except Exception:
+            manifest = None
+        if manifest is not None:
+            drift_status = getattr(manifest, "drift_status", None)
+            if drift_status == "DRIFT_UNKNOWN":
+                print(
+                    "Destroy blocked: drift/ownership status unresolved in manifest "
+                    f"(drift_status={drift_status!r})."
+                )
                 return 1
+            if drift_status in (None, ""):
+                print(
+                    "Destroy blocked: manifest has no drift_status evidence; "
+                    "cannot confirm drift/ownership state (fail-closed)."
+                )
+                return 1
+        else:
+            if not bool(getattr(parsed, "allow_legacy_manifest", False)):
+                print(
+                    "Destroy blocked: manifest missing; resource ownership cannot be "
+                    "verified from manifest binding. Provide a manifest-bound destroy plan "
+                    "or explicitly authorize legacy artifact with --allow-legacy-manifest."
+                )
+                return 1
+            print(
+                "WARNING: Legacy destroy artifact without manifest explicitly authorized; "
+                "continuing only with mandatory identity/scope/resource checks."
+            )
 
         # Approval gate
         if not parsed.yes:

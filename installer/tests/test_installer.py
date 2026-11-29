@@ -538,10 +538,34 @@ class TestDeployCommand(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             plan = Path(tmpdir) / "destroy.tfplan"
-            plan.write_text('{"resource_changes": []}', encoding="utf-8")
+            plan.write_text(
+                '{"resource_changes":[{"address":"aws_s3_bucket.test","type":"aws_s3_bucket","change":{"actions":["delete"]}}]}',
+                encoding="utf-8",
+            )
+            import hashlib
+            from installer.core.plan_manifest import PlanManifest, PlanOperation as PlanOp
+            from installer.core.deployment_identity import DeploymentId
+            plan_bytes = plan.read_bytes()
+            PlanManifest(
+                deployment_id=DeploymentId("123456789012", "mays-orders", "test"),
+                operation=PlanOp.DESTROY,
+                region="eu-central-1",
+                workspace="mays-orders",
+                backend={"type": "s3"},
+                state_key="env:/mays-orders/terraform.tfstate",
+                plan_file=plan.name,
+                plan_sha256=hashlib.sha256(plan_bytes).hexdigest(),
+                plan_size=len(plan_bytes),
+                drift_status="NO_DRIFT",
+            ).write(plan)
             ctx = _make_installer_context(tmpdir)
-            parsed = SimpleNamespace(plan=str(plan), yes=False)
+            parsed = SimpleNamespace(plan=str(plan), yes=False, allow_legacy_manifest=True)
             runner = _make_runner_mock()
+            runner.show_plan.return_value = SimpleNamespace(
+                success=True,
+                stdout='{"resource_changes":[{"address":"aws_s3_bucket.test","type":"aws_s3_bucket","change":{"actions":["delete"]}}]}',
+                stderr="",
+            )
             make_runner = MagicMock(return_value=runner)
             stdout = io.StringIO()
 

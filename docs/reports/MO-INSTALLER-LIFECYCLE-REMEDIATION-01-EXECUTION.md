@@ -8,15 +8,17 @@
 - Mode: CONTROLLED_AUTONOMOUS_LIFECYCLE_REMEDIATION; no AWS mutations, no live plan/apply/destroy, no remote state manipulation, no main merge.
 - Constraints preserved: ALLOW_AWS_OPERATIONS gate unchanged; no provider/dependency upgrades; no safety-gate weakening; no direct Terraform fallback as installer substitute.
 
-## Phase 0 — Baseline / Root Cause
+## Phase 0 — Baseline / Root Cause / Evidence Reconciliation
 
 | Check | Result | Evidence |
 |---|---|---|
 | origin/main | `e9e2926681f133b877c069903aff6c8aae6fae8c` | `git rev-parse origin/main` |
 | main CI 46274504201 | SUCCESS | `gh run view 46274504201 --repo maynowak/mays-order-aws` |
 | Branch protection main | required checks: CodeQL Analysis / Analyze (python), Dependency Change Detection / Dependency Change Detection, Security Gate; enforce_admins=true; required_reviews=0 | `gh api repos/.../branches/main/protection` |
-| evidence branch | `test/mo-aws-full-lifecycle-qa-01` @ `f4b905e` | `git rev-parse origin/test/mo-aws-full-lifecycle-qa-01` |
-| working tree before changes | clean on feature branch from origin/main | `git status --short` |
+| evidence branch | `test/mo-aws-full-lifecycle-qa-01` @ `f4b905eeb390b70dbb0c5bb57892c44928c421cf` | `git rev-parse origin/test/mo-aws-full-lifecycle-qa-01` |
+| remediation branch (actual, verified) | local=`b509c28fc4758e65eb861e8c0b2b800c15ff6af3`, remote=`origin/feature/mo-installer-lifecycle-remediation-01` same, clean working tree before this batch | `git fetch origin --prune`; `git rev-parse HEAD`; `git rev-parse origin/feature/mo-installer-lifecycle-remediation-01`; `git status --short` |
+
+**Evidence correction (2026-11-29):** A previously reported full HEAD `b509c28d3009130e2b290b5260f0bf96e1e8ac9f` could not be resolved via GitHub/Git. Actual verified HEAD at resume is `b509c28fc4758e65eb861e8c0b2b800c15ff6af3` (local and remote). No full SHA invented; report uses verified SHAs only.
 
 ### Observations reconciled (QA-01/01A/01B)
 
@@ -46,10 +48,11 @@
 - Deploy/destroy apply resolved plan by absolute path, not `cwd/parsed.plan` with hardcoded `terraform` runner.
 - Not yet fully covered: TF_DATA_DIR explicit handling, full workspace/state-lineage/lockfile regression matrix, backend init failure matrix tests.
 
-### Phase 3 — Deploy/Destroy policy consistency (partial)
+### Phase 3 — Deploy/Destroy policy consistency (partial, hardened)
 - `installer/cli/main.py`: remote destroy plan generation no longer treats expected protected-resource delete findings and protected drift as `UPGRADE_BLOCKED_MIGRATION_REQUIRED` blockers. `DRIFT_UNKNOWN` remains blocking.
-- Destroy still requires ALLOW_AWS_OPERATIONS, AWS context validation, manifest/context checks (legacy manifest warning allowed), deployment identity/operation checks, genuine destroy-plan verification, approval gate, post-destroy empty-state verification.
-- Not yet complete: full ownership/scope/protected-resource authorization alignment, readiness classification harmonization, actionable error-message pass, and required regression matrix.
+- Destroy execution now fail-closes when plan JSON is unreadable/unparseable; prints complete deletion inventory (address + actions) before approval; inspects `resource_changes` for delete-only actions and rejects known shared/protected/RIS/state/lock patterns (`installer/core/cleanup_contract.py:inspect_destroy_plan_resources`).
+- Missing-manifest destroy artifacts are **fail-closed blocked** (ownership/drift/binding not provable). Manifest-bound destroy requires `drift_status` evidence and blocks `DRIFT_UNKNOWN`/missing drift status. `--yes` cannot bypass protected-resource, scope, identity, manifest, or drift checks.
+- Still required: full ownership verification beyond protected-pattern/static checks, shared/production/RIS scope proof for all resource types, readiness classification harmonization, actionable error-message pass, and complete Phase 3 regression matrix coverage.
 
 ### Phase 4 — Privacy live E2E readiness (not implemented)
 - No live gates enabled. No credentials created/exposed. Readiness procedure and offline harness regressions not yet added.
@@ -62,7 +65,8 @@
 | Suite | Result | Evidence |
 |---|---:|---|
 | installer.tests.test_version_binding + test_plan_manifest (targeted) | 55 OK | `PYTHONPATH=. python3 -m unittest installer.tests.test_version_binding installer.tests.test_plan_manifest` |
-| installer full discover | 696 OK, 2 skipped | `PYTHONPATH=. python3 -m unittest discover -s installer/tests` |
+| installer.tests.test_destroy_policy (Step 3) | 10 OK | `PYTHONPATH=. python3 -m unittest installer.tests.test_destroy_policy` |
+| installer full discover | 706 OK, 2 skipped | `PYTHONPATH=. python3 -m unittest discover -s installer/tests` |
 | lambda compileall | PASS | `python3 -m compileall -q lambda/src lambda/tests` |
 | lambda unit tests | 456 OK | `PYTHONPATH=lambda/src python3 -m unittest discover -s lambda/tests` |
 | module_builder tests | 129 OK | `PYTHONPATH=. python3 -m unittest discover -s module_builder/tests` |
