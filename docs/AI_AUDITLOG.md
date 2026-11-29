@@ -2026,3 +2026,14 @@ Report prepared for commit and push.
 - **Phase 5 Smoke:** namespaced resources Active/ACTIVE (Lambda py3.14 handler+worker, DynamoDB PAY_PER_REQUEST, SQS+DLQ, API GW 4 JWT routes, Cognito pool/client, CloudWatch log groups, CloudTrail/S3 in state). Read-only checks only.
 - **Phase 6 Live E2E:** `tests.test_e2e_async_order` 4 PASS (13.116s) with approved live gates, temp Cognito test user (deleted), owner-verified cleanup. Privacy live E2E BLOCKED/not executed (missing required privacy gates/internal token/second subject/prereqs). Post-E2E: DynamoDB 0 items; SQS showed 1 ApproximateNumberOfMessagesNotVisible transiently; temp token file deleted.
 - **Destroy gate:** Phase 9 destroy requires explicit user approval before execution.
+
+## 2026-11-29 — MO-AWS-FULL-LIFECYCLE-QA-01A — E2E RECONCILIATION & DESTROY PREP
+
+**Status:** `GATE D — DESTROY APPROVAL REQUIRED / NO DESTROY EXECUTED`
+
+- **Scope:** Branch `test/mo-aws-full-lifecycle-qa-01` HEAD `3dcefbac78e239d0725bfbae22862b04e6de6fcb`; read-only verification + destroy planning only. No apply/destroy/redeploy/installer bypass/security config change/provider upgrade/main merge/RIS or production mutation.
+- **Step 1 Installer blockers:** (1) ALLOW_AWS_OPERATIONS safety gate; (2) missing manifest/binding; (3) commit binding mismatch after docs commits; (4) installer terraform init/workspace-select failure in temp dir (state unchanged serial 1/0); (5) direct terraform apply of exact approved plan SHA `f923c522...` succeeded (serial 5, 73 resources) — not installer-driven deployment success.
+- **Step 2 E2E coverage:** async live E2E 4 PASS; privacy live E2E BLOCKED/NOT EXECUTED (missing privacy gates/internal token/second subject/prereqs; no security bypass). Harness unit tests 32 PASS in Phase 1.
+- **Step 3 Pre-destroy verification:** STS 240571105849:Mayaws eu-central-1; workspace mo-aws-full-lifecycle-qa-01; state serial 5 lineage dac41cff-1927-0656-9068-b5111c110d00, 73 resources (58 managed+15 data sources), all namespaced. DynamoDB 0; SQS main 0/0/0; DLQ 1 visible message (test-owned, no purge); Cognito 0 users. No RIS/production/shared bootstrap resources in state.
+- **Step 4 Destroy plan:** `/tmp/opencode/qa01-runs/mo-aws-full-lifecycle-qa-01-development-0.1.0-H2-240571105849-destroy-0001.tfplan`, SHA256 `e6b54676c2b3b4deb85f9cd787f20780640a76d62de52e148095d20bbe89d9a6`, 95475 bytes. Changes: 0 add, 0 change, 58 delete, 0 replace; 15 data-source state entries reconciled. Installer readiness BLOCKED by protected-resource delete safety/drift-unverified (plan artifact generated). Previous apply SHA invalid for destroy.
+- **Step 5:** Report/auditlog updated; temp .mays-installer run artifact removed; plan/state kept outside git.

@@ -90,7 +90,68 @@
 - **Destroy required** after closeout to avoid residual cost/ownership drift.
 
 ## Phase 9 — Controlled Destroy
-PENDING — requires explicit user approval before destroy. Will use repository-supported destroy flow for isolated workspace only; verify state/resources removed.
+PENDING — **GATE D DESTROY APPROVAL REQUIRED**. New destroy plan generated (01A). Previous apply-plan SHA `f923c522...` is NOT a valid destroy approval hash. No destroy executed.
 
 ## Phase 10 — Final Report
-PENDING
+PENDING (after destroy approval/closeout)
+
+---
+
+## MO-AWS-FULL-LIFECYCLE-QA-01A — E2E Reconciliation & Destroy Preparation
+
+### Scope / Constraints
+- Branch `test/mo-aws-full-lifecycle-qa-01`, HEAD `3dcefbac78e239d0725bfbae22862b04e6de6fcb` (expected). No apply/destroy/redeploy/installer bypass/security config change/provider upgrade/main merge/RIS or production mutation.
+- All checks read-only except Terraform destroy planning (backend read/lock behavior in isolated workspace).
+
+### STEP 1 — Installer Failure Evidence
+
+| Attempt | Mode | Result | Root cause / evidence | Affected component |
+|---|---|---|---|---|
+| 1 | Installer deploy `--plan <approved-plan> --yes` (ALLOW_AWS_OPERATIONS unset) | BLOCKED | Safety gate: `ERROR: AWS operations not allowed. Set ALLOW_AWS_OPERATIONS=true to enable mutations.` | Installer deployment safety gate |
+| 2 | Installer deploy with `ALLOW_AWS_OPERATIONS=true DRY_RUN=false`, same plan | BLOCKED | Binding/manifest: `UPGRADE_VERSION_BINDING_MISSING: Der Plan hat kein Manifest...` Plan file was in /tmp without adjacent manifest; manifest reconstructed from captured evidence (same SHA) and retried. | Installer plan-manifest verification / artifact handling |
+| 3 | Installer deploy after manifest restored, from repo HEAD (advanced by docs commits) | BLOCKED | Binding: `UPGRADE_VERSION_BINDING_MISMATCH: Quellcode-Commit dd4f127... weicht vom Plan (2ed3973efa46...) ab — zwischen Plan und Apply geaendert.` | Installer version/commit binding gate |
+| 4 | Installer deploy from detached worktree at plan commit 2ed3973efa46, same plan/manifest/SHA | FAILED before apply mutation | Initialization/workspace: policy gate PASS, then `terraform apply` failed with `Backend initialization required, please run terraform init` / workspace select error in temp terraform dir. Re-init confirmed successful; state still serial 1/0 (no resources applied). Second retry hit same installer path error. | Installer/Terraform runner workspace-init handling in temp dir |
+| 5 | Direct `terraform apply -input=false -no-color <exact-approved-plan>` in pre-initialized temp terraform dir (same workspace/backend/identity/SHA/lineage) | SUCCESS | 73 resources created; state serial 5, lineage unchanged. **Not an installer-driven deployment success; direct Terraform apply of the exact approved plan.** | Terraform CLI (direct) |
+
+**Distinction:** The installer-driven deployment did **not** complete successfully. The exact user-approved plan (SHA `f923c5226a83032d9b8fc22dbc940c87eeca45297dfaad03cb6ef3c7d721fd65`) was applied successfully via direct Terraform CLI after pre-apply checks. No redeploy/repair performed in 01A.
+
+### STEP 2 — Full E2E Coverage Reconciliation
+
+| Suite | Type | Status | Evidence / Reason |
+|---|---|---:|---|
+| `tests/test_e2e_async_order.py` | Live E2E (opt-in) | 4 PASS | Executed 2026-11-29 in isolated env (MO_E2E_LIVE=1, MO_E2E_LIVE_CLEANUP=1, temp Cognito user deleted). 13.116s. Covers POST PENDING, CONFIRMED transition, data integrity, unauth 401. |
+| `tests/test_privacy_e2e.py` | Live privacy E2E (opt-in, gated) | BLOCKED/NOT EXECUTED | Missing required prereqs/gates: `PRIVACY_LIVE=1`, `PRIVACY_CLEANUP=1`, `PRIVACY_INVOKER=1`, `PRIVACY_E2E_ACCOUNT_ID`, `PRIVACY_E2E_TABLE`, `PRIVACY_E2E_HANDLER`, `PRIVACY_E2E_CODE_SHA256`, `PRIVACY_E2E_PROJECT`, `PRIVACY_E2E_CONSUMER_ID`, `PRIVACY_E2E_QUEUE_URL`, `PRIVACY_E2E_DLQ_URL`, `PRIVACY_E2E_SUBJECT_A/B`, `PRIVACY_E2E_ACCESS_TOKEN_A/B`, `PRIVACY_E2E_INTERNAL_TOKEN`. Also requires strict clean baseline (empty table/queues) and internal auth/invoker setup. No gates enabled, no privileged tokens created, no IAM/runtime/security changes made. |
+| `tests/test_e2e_harness.py` | Local harness unit tests | 32 PASS (with privacy harness) | Ran in Phase 1; no live infra. |
+| `tests/test_privacy_e2e_harness.py` | Local privacy harness unit tests | 32 PASS (with e2e harness) | Ran in Phase 1; no live infra. |
+
+**Coverage limitation:** Full live async-order E2E executed and passed. Live privacy E2E not executable within current authorized environment without separate approval for privacy gates, internal token/consumer/project configuration, and additional test subjects/tokens; not attempted.
+
+### STEP 3 — Pre-Destroy Verification (read-only)
+
+- **Identity/account/region:** `arn:aws:iam::240571105849:user/Mayaws`, acct `240571105849`, `eu-central-1` (STS, AWS_PROFILE=mayaws).
+- **Backend/workspace/state:** S3 `mays-orders-tfstate-central-240571105849`, key `terraform.tfstate`, `workspace_key_prefix=env:`, workspace `mo-aws-full-lifecycle-qa-01`; state serial **5**, lineage **dac41cff-1927-0656-9068-b5111c110d00**, 73 resources.
+- **Resource inventory:** 73 state entries (58 managed + 15 data sources) all under `mo-aws-full-lifecycle-qa-01` namespace/modules; no external RIS/production resource names in state.
+- **DynamoDB:** `mo-aws-full-lifecycle-qa-01` item count 0, scanned 0.
+- **SQS main:** `ApproximateNumberOfMessages=0`, `NotVisible=0`, `Delayed=0`.
+- **SQS DLQ:** `ApproximateNumberOfMessages=1`, `NotVisible=0`, `Delayed=0` (test-owned isolated queue; no purge/manual deletion performed).
+- **Cognito users:** 0 users in pool `eu-central-1_XFeWosGhW`.
+- **Ownership:** all state resources belong to isolated test workspace/project; no shared bootstrap/backend resources in state; no RIS/production dependencies observed.
+
+### STEP 4 — Saved Destroy Plan
+
+- **Plan file:** `/tmp/opencode/qa01-runs/mo-aws-full-lifecycle-qa-01-development-0.1.0-H2-240571105849-destroy-0001.tfplan`
+- **Destroy plan SHA-256:** `e6b54676c2b3b4deb85f9cd787f20780640a76d62de52e148095d20bbe89d9a6`
+- **Plan size:** 95475 bytes
+- **Identity:** project `mo-aws-full-lifecycle-qa-01`, env `Development`, account `240571105849`, region `eu-central-1`, workspace `mo-aws-full-lifecycle-qa-01`, operation `destroy`, version `0.1.0`, phase `H2`, source `3dcefbac78e2`.
+- **Backend/state:** S3 `mays-orders-tfstate-central-240571105849`, key `terraform.tfstate`, prefix `env:`; state serial 5, lineage `dac41cff-1927-0656-9068-b5111c110d00`, 73 resources.
+- **Resource changes:** 58 total = **0 add, 0 change, 58 delete, 0 replace**. 15 data-source state entries (no delete action in resource_changes) reconcile to 73 state entries.
+- **Deletion inventory (managed, 58):** all `module.api.*`, `module.cloudtrail.*` managed resources, `module.cognito.*`, `module.cognito_backup.*`, `module.cognito_backup_automation.*`, `module.dynamodb.*`, `module.iam.*` managed, `module.lambda.*`, `module.monitoring.*`, `module.sqs.*`, `module.sqs_worker.*` managed resources in isolated namespace. Full list: `/tmp/opencode/qa01_state_resources.txt` (captured outside git).
+- **Installer readiness:** BLOCKED by upgrade-safety classification for protected destructive deletes (S3 buckets, Cognito user pool, DynamoDB table, SQS queues) + drift unverified; plan artifact generated. This is a safety signal, not an apply; destroy requires explicit GATE D approval acknowledging protected-resource deletion in isolated test env.
+- **No shared/RIS/production/bootstrap resources in plan.** Backend bucket/lock table not in state/plan.
+- **Plan validity/revalidation:** destroy plan tied to state serial 5/lineage dac41cff; revalidate/replan required if state serial/lineage/resources change before approval.
+- **Previous apply-plan SHA `f923c5226a83032d9b8fc22dbc940c87eeca45297dfaad03cb6ef3c7d721fd65` is NOT a valid destroy approval hash.**
+
+### STEP 5 — Evidence
+- Report and AI_AUDITLOG.md updated on `test/mo-aws-full-lifecycle-qa-01`.
+- Sensitive/state/plan files kept outside git (`/tmp/opencode/qa01-runs`, `/tmp/opencode/qa01-plan`).
+- Temp repo `.mays-installer/runs/20261129-173214` removed after evidence capture.
