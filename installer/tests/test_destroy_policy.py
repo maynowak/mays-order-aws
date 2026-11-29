@@ -469,11 +469,6 @@ class TestDestroyOwnership01C(unittest.TestCase):
     def test_unauthorized_deletion_never_reaches_execution(self):
         # CLI-level: protected identity in plan blocks before destroy.
         from installer.cli.main import InstallerCLI
-        import io, json, tempfile
-        from contextlib import ExitStack, redirect_stdout
-        from pathlib import Path
-        from types import SimpleNamespace
-        from unittest.mock import MagicMock, patch
 
         with tempfile.TemporaryDirectory() as tmpdir:
             plan_file = Path(tmpdir) / "destroy.tfplan"

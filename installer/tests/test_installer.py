@@ -1069,7 +1069,6 @@ class TestHardeningScenarios(unittest.TestCase):
             # Create a dummy plan file
             with tempfile.NamedTemporaryFile(mode='w', suffix='.tfplan', delete=False) as f:
                 f.write('{"resource_changes": []}')
-                plan_file = f.name
 
             # Test that CLI would block (we test the logic, not the full CLI)
             self.assertFalse(ctx.allow_aws_operations)
