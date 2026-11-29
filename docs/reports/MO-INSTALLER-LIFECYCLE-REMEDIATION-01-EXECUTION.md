@@ -188,3 +188,93 @@
 **BLOCKED — MANDATORY LIVE/EVIDENCE GATES PENDING**
 
 Rationale: mandatory safety hardening and offline regressions were implemented for ownership proof, execution-boundary binding, artifact integrity, and legacy-manifest fail-closed behavior. Mandatory safety requirements are **not** classified as non-blocking exceptions. Final remote-head CI on 9a141d6287a0cc82e42fe3eaf20b719b64840459 (run 46299574625) is green with 5/5 checks and inspected Security Gate logs/SARIF (CodeQL 61, 0 CRITICAL/HIGH; Dependency 1 LOW, 0 CRITICAL/HIGH). Release remains blocked pending separately authorized live AWS lifecycle verification (MO-AWS-FULL-LIFECYCLE-QA-02), plus gated privacy live E2E and unresolved DLQ root cause.
+
+## 2026-11-29 — MO-INSTALLER-LIFECYCLE-REMEDIATION-01C (TARGETED_FINAL_OWNERSHIP_GATE)
+
+### Scope / Governance
+- Repository: `maynowak/mays-order-aws`
+- Branch: `feature/mo-installer-lifecycle-remediation-01`
+- PR: [#20](https://github.com/maynowak/mays-order-aws/pull/20) (draft, OPEN, base `main`)
+- Base main: `e9e2926681f133b877c069903aff6c8aae6fae8c`
+- Expected/verified start HEAD: `334d0ba26ab5926daf1b728c8129fb8997b75e0f` (clean, matches origin)
+- Historical QA evidence (read-only, not merged): `origin/test/mo-aws-full-lifecycle-qa-01` @ `f4b905eeb390b70dbb0c5bb57892c44928c421cf`, report `docs/reports/MO-AWS-FULL-LIFECYCLE-QA-01-EXECUTION.md`
+- Mode: TARGETED_FINAL_OWNERSHIP_GATE. No AWS calls/mutations, no live Terraform plan/apply/destroy, no remote state modifications, no provider upgrades, no safety bypass, no main merge, no new PR.
+
+### Task 1 — Independent Ownership Proof (implemented)
+
+Addressed the three concrete gaps identified by independent review:
+
+1. **No circular plan-to-manifest ownership proof.** `build_managed_resource_inventory(plan)` now derives inventory from `prior_state.values.root_module` managed resources (independent state snapshot embedded in plan), not from proposed `resource_changes` delete targets. Inventory includes identity fingerprint and `evidence_source=prior_state`.
+2. **Empty/missing resource identity rejected.** `_resource_identity_fingerprint` returns `missing` for missing/empty identity evidence (never a valid hash). `inspect_destroy_plan_resources` fail-closes on missing/empty plan identity, missing/empty prior_state identity, and missing/empty inventory identity fingerprints.
+3. **Protected AWS identities checked against actual identity values.** `_actual_identity_values(before)` extracts concrete identity strings (id/arn/name/bucket/function_name/role/tags etc.) and protected-pattern matching applies to address+type+provider+actual identity values, regardless of benign Terraform address.
+
+Additional hardening in the same minimal scope:
+- Independent prior_state ownership evidence required; planned deletes must exist in prior_state managed resources with matching type and identity fingerprint.
+- Manifest inventory must be consistent with prior_state; extra inventory entries outside prior_state fail closed.
+- Complete deletion inventory reconciliation: manifest inventory entries must be fully accounted for in the destroy plan.
+- Legitimate read-only data-source entries (`mode=data`, actions read/no-op) are distinguished and ignored; data-source delete/malformed actions fail closed.
+- Manifest/account/region/backend/workspace/state_key/project/lineage/serial binding preserved and fail-closed.
+- Immutable plan/manifest authorization preserved (`_verify_plan_manifest`, sha256 checksum, execution boundary).
+
+No new ownership architecture introduced.
+
+### Task 2 — Targeted Regression (offline)
+
+Added/updated `installer/tests/test_destroy_policy.py`:
+- `test_genuine_isolated_deployment_ownership_succeeds` — isolated manifest+prior_state+actual identities pass.
+- `test_inventory_derived_from_prior_state_not_delete_targets` — inventory derived from prior_state, not proposed delete targets.
+- `test_shared_resources_in_plan_and_manifest_rejected` — shared/protected resource rejected even when present in plan/manifest.
+- `test_empty_or_missing_resource_identity_rejected` — empty/missing identity fails closed.
+- `test_protected_aws_identities_rejected_regardless_of_terraform_address` — benign address with protected actual AWS identity rejected.
+- `test_legitimate_read_only_data_source_entries_handled` — read-only data source allowed; managed deletions still validated.
+- `test_missing_independent_ownership_evidence_fails_closed` — missing prior_state/manifest fails closed.
+- `test_unauthorized_deletion_never_reaches_execution` — CLI-level destroy blocked before runner.destroy.
+
+Updated existing tests for secure contract: `test_authorized_isolated_destroy_resources_pass` now provides manifest/prior_state/actual identity; `test_positive_ownership_with_matching_inventory` now includes prior_state; `test_destroy_requires_approval` in `installer/tests/test_installer.py` updated with valid ownership evidence so it reaches approval prompt and cancels safely.
+
+### Task 3 — Final Regression / CI
+
+#### Local consolidated regression (no AWS mutations)
+| Suite | Result |
+|---|---:|
+| `python3 -m py_compile` (touched files) | PASS |
+| `terraform fmt -check -recursive terraform` | PASS |
+| `PYTHONPATH=. python3 -m unittest discover -s installer/tests` | 744 OK, 2 skipped |
+| `python3 -m compileall -q lambda/src lambda/tests` | PASS |
+| `PYTHONPATH=lambda/src python3 -m unittest discover -s lambda/tests` | 456 OK |
+| `PYTHONPATH=. python3 -m unittest discover -s module_builder/tests` | 129 OK |
+| `cd scripts && python3 -m unittest discover -s tests` | 28 OK |
+| `PYTHONPATH=. python3 -m unittest discover -s tests/security` | 74 OK |
+| `PYTHONPATH=. python3 cognito_backup/tests/test_manifest.py` + `test_restore.py` | 2 PASS |
+| `PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_e2e_*.py'` | 20 OK, 4 skipped |
+| `PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_privacy_*.py'` | 16 OK, 1 skipped |
+
+#### CI / Security Gate evidence
+- Code commit: `083b56c3fd30d9577645cb7fac96c884e8f60102` — CI [46307675947](https://github.com/maynowak/mays-order-aws/actions/runs/46307675947) SUCCESS. Security Gate: CodeQL 62 findings (0 CRITICAL/HIGH) SARIF `6c1a4dbe61311798d9a711b8e798703a1c6539ce884898fbb2e57c41dc8e1233`; Dependency 1 LOW (0 CRITICAL/HIGH) SARIF `c4a72b9e4db60ca056d775ff0ac2e697b5f0e99838a3205796413e1e0cedacbb`. Delta caused by 01C test imports/unused var — no suppressions.
+- Fix commit: `428ed6d5b208e30f1600158424a73a2eb52228ab` — CI [46308031717](https://github.com/maynowak/mays-order-aws/actions/runs/46308031717) SUCCESS (3/3 jobs: CodeQL Analysis / Analyze (python), Dependency Change Detection / Dependency Change Detection, Security Gate). Security Gate logs inspected: CodeQL `DEBUG_NUM_FINDINGS:60 TOTAL_RESULTS:60` (0 CRITICAL/HIGH), SARIF `127ba76ca1d21d2e5466ed57fb1e66d3fdc392e5e39c06c1df51eaafc280a212`; Dependency `DEBUG_NUM_FINDINGS:1 TOTAL_RESULTS:1` (0 CRITICAL/HIGH), SARIF `c4a72b9e4db60ca056d775ff0ac2e697b5f0e99838a3205796413e1e0cedacbb` (advisory #349). CodeQL improved from 61 baseline to 60 by removing 01C-introduced repeated-import and a pre-existing unused-local-variable in touched test_installer; no suppressions.
+
+### Historical QA-01 Evidence Reference
+- Branch (read-only, not merged): `origin/test/mo-aws-full-lifecycle-qa-01` @ `f4b905eeb390b70dbb0c5bb57892c44928c421cf`
+- Report: `docs/reports/MO-AWS-FULL-LIFECYCLE-QA-01-EXECUTION.md`
+- Key evidence: isolated namespace/workspace `mo-aws-full-lifecycle-qa-01`, account `240571105849` eu-central-1, backend `s3://mays-orders-tfstate-central-240571105849` key `terraform.tfstate` prefix `env:` lock `mays-orders-terraform-locks`; apply plan SHA256 `f923c5226a83032d9b8fc22dbc940c87eeca45297dfaad03cb6ef3c7d721fd65`; destroy plan SHA256 `e6b54676c2b3b4deb85f9cd787f20780640a76d62de52e148095d20bbe89d9a6`; post-destroy state serial 9, lineage `dac41cff-1927-0656-9068-b5111c110d00`, 0 resources; `env:/mo-aws-full-lifecycle-qa-01/` retained. Classification: PARTIAL LIFECYCLE QA — CLEANUP VERIFIED.
+
+### Remaining Limitations / Blockers
+- **Installer live deploy/destroy not AWS-verified.** MO-AWS-FULL-LIFECYCLE-QA-02 is required after 01C/prereqs and explicit approvals.
+- **Ownership proof is manifest/prior_state/plan-bound offline evidence.** It is not a live AWS IAM/resource-ownership oracle. Independent review gap closed at the plan/manifest/state-evidence layer; live isolated execution evidence remains required.
+- **Legacy v1 destroy manifests remain safety-conservative.** `--allow-legacy-manifest` allows schema verification only; missing ownership/inventory/lineage/serial/drift evidence still fail-closed.
+- **Privacy live E2E not executed** (gated prerequisites/approval required; no real PII/privileged credentials).
+- **DLQ root cause UNKNOWN/UNRESOLVED** (insufficient historical evidence; no consume/replay/purge).
+- **RC4/RIS live contract not re-run** in this remediation batch.
+- **61->60 CodeQL NOTE findings** remain below baseline (37 unused-local-variable, 22 empty-except, 1 unused-global-variable after 01C fix commit) — case-by-case, separate authorization; 0 CRITICAL/HIGH.
+- **Dependency advisory #349** `SEC01-TERRAFORM_PROVIDER-UPDATE_AVAILABLE` remains open — separate authorization/compatibility validation.
+- **Bootstrap AWS 6.74.0 live infrastructure compatibility unverified** (offline only).
+
+### Explicit QA-02 Readiness Classification
+
+**READY FOR ISOLATED LIVE QA**
+
+Rationale (offline scope): the three 01C ownership-proof gaps are fixed with targeted regressions; no circular plan-to-manifest ownership proof; empty/missing identity evidence fails closed; protected AWS identities are checked against actual identity values; complete deletion inventory and manifest/lineage/serial/account/region/backend/workspace/state_key binding are enforced; legitimate read-only data-source entries are handled correctly; unauthorized deletion does not reach execution; consolidated local regression is green; CI on code commit 428ed6d is green (5/5 required checks present on PR; Security Gate logs inspected: CodeQL 60, 0 CRITICAL/HIGH; Dependency 1 LOW, 0 CRITICAL/HIGH; no suppressions).
+
+This classification authorizes **preparing** MO-AWS-FULL-LIFECYCLE-QA-02 Phase 0/1 only after the existing QA-02 prerequisites are satisfied: 01C report/auditlog/independent ownership evidence present, final green CI on the exact accepted source revision, explicit approvals, isolated namespace/workspace, no QA-01 workspace reuse, and no AWS mutations before authorization. It does **not** authorize automatic QA-02 start, live AWS execution, or main merge.
+
+**Exact final remote HEAD (code verification):** `428ed6d5b208e30f1600158424a73a2eb52228ab` (CI 46308031717 SUCCESS). Final documentation commit HEAD will be recorded by the subsequent doc-closeout push and must have green CI before QA-02 Phase 0.
