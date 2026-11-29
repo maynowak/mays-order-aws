@@ -71,6 +71,7 @@ def _deploy_gate_patches():
         patch.object(InstallerCLI, "_verify_backup_gate", return_value=True),
         patch.object(InstallerCLI, "_verify_upgrade_readiness", return_value=True),
         patch.object(InstallerCLI, "_enforce_upgrade_safety", return_value=True),
+        patch.object(InstallerCLI, "_verify_execution_boundary", return_value=True),
         patch("installer.cli.main.PlanDiscovery.validate_plan_context", return_value=(True, "")),
         patch("installer.cli.main.PlanMetadata.parse_filename", return_value=None),
     ]
@@ -80,10 +81,13 @@ def _destroy_gate_patches():
     from installer.cli.main import InstallerCLI
 
     backend = MagicMock()
-    backend.state_key.return_value = "mays-orders/terraform.tfstate"
+    backend.state_key.return_value = "env:/mays-orders/terraform.tfstate"
+    backend.comparison_dict.return_value = {"type": "s3"}
+    backend.bucket = "test-bucket"
     return [
         patch.object(InstallerCLI, "_verify_plan_manifest", return_value=True),
         patch.object(InstallerCLI, "_verify_destroy_plan", return_value=(True, "")),
+        patch.object(InstallerCLI, "_verify_execution_boundary", return_value=True),
         patch("installer.cli.main.PlanDiscovery.validate_plan_context", return_value=(True, "")),
         patch("installer.cli.main.PlanMetadata.parse_filename", return_value=None),
         patch("installer.core.plan_contract.load_backend_contract", return_value=backend),
@@ -557,6 +561,18 @@ class TestDeployCommand(unittest.TestCase):
                 plan_sha256=hashlib.sha256(plan_bytes).hexdigest(),
                 plan_size=len(plan_bytes),
                 drift_status="NO_DRIFT",
+                state_lineage="lineage-test",
+                state_serial=1,
+                managed_resource_inventory=[
+                    {
+                        "address": "aws_s3_bucket.test",
+                        "type": "aws_s3_bucket",
+                        "mode": "managed",
+                        "provider_name": "registry.terraform.io/hashicorp/aws",
+                        "action": ["delete"],
+                        "identity_fingerprint": "missing",
+                    }
+                ],
             ).write(plan)
             ctx = _make_installer_context(tmpdir)
             parsed = SimpleNamespace(plan=str(plan), yes=False, allow_legacy_manifest=True)

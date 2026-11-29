@@ -215,7 +215,7 @@ class TestApplyPathBinding(ManifestTestCase):
     def test_destroy_verifies_destroy_operation_only(self):
         source = inspect.getsource(InstallerCLI._cmd_destroy)
         self.assertIn("PlanOperation.DESTROY", source)
-        self.assertIn("allow_legacy_manifest=True", source)
+        self.assertIn("allow_legacy_manifest", source)
         self.assertNotIn("PlanOperation.DEPLOY", source)
 
     def test_legacy_plan_without_manifest_blocked_for_deploy(self):
@@ -237,7 +237,6 @@ class TestApplyPathBinding(ManifestTestCase):
                 PlanOperation.DESTROY,
                 require_manifest=False,
                 allow_legacy_manifest=True,
-                allow_missing_manifest=True,
             )
         )
 

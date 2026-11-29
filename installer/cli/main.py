@@ -139,8 +139,8 @@ class InstallerCLI:
             "--allow-legacy-manifest",
             action="store_true",
             default=False,
-            help="Allow destroy with a legacy plan artifact missing a manifest "
-                 "(default: block; mandatory identity/ownership/scope checks still apply)."
+            help="Allow destroy with a legacy v1 manifest schema only; missing "
+                 "manifests and missing ownership/state evidence remain fail-closed."
         )
         parser.add_argument(
             "--accept-upgrade-review",
@@ -1068,6 +1068,7 @@ class InstallerCLI:
         if remote:
             from installer.core.plan_manifest import PlanManifest
             from installer.core.source_identity import compute_deployment_source_fingerprint
+            from installer.core.cleanup_contract import build_managed_resource_inventory
 
             manifest = PlanManifest.create(
                 saved_plan,
@@ -1098,6 +1099,9 @@ class InstallerCLI:
                 backup_expected_arn=(
                     getattr(parsed, "backup_arn", None) if backup_required else None
                 ),
+                state_lineage=getattr(baseline, "lineage", None),
+                state_serial=getattr(baseline, "serial", None),
+                managed_resource_inventory=build_managed_resource_inventory(plan_json),
             )
             manifest_path = manifest.write(saved_plan)
             print(f"  Plan manifest: {manifest_path}")
@@ -1127,13 +1131,13 @@ class InstallerCLI:
         operation: PlanOperation,
         require_manifest: bool = True,
         allow_legacy_manifest: bool = False,
-        allow_missing_manifest: bool = False,
     ) -> bool:
         """Prueft das Plan-Manifest gegen den aktuellen Kontext.
 
         Deploy verlangt ein Manifest (Schema 2 mit Versionsbindung). Destroy
-        akzeptiert Legacy-Artefakte nur mit expliziter Freigabe; verbindliche
-        Identitaets-/Scope-/Ownership-Kontrollen bleiben aktiv.
+        akzeptiert Legacy-v1-Manifeste nur mit expliziter Freigabe; fehlende
+        Manifeste sind fail-closed blockiert. Verbindliche Identitaets-/Scope-/
+        Ownership-Kontrollen bleiben aktiv.
         """
         from installer.core.plan_contract import BackendContractError, load_backend_contract
         from installer.core.plan_manifest import PlanManifest
@@ -1185,6 +1189,76 @@ class InstallerCLI:
             f"workspace={manifest.workspace}, region={manifest.region}, "
             f"sha256={manifest.plan_sha256[:12]}...)"
         )
+        return True
+
+    def _verify_execution_boundary(self, context, plan_file: Path, operation: PlanOperation) -> bool:
+        """MO-INSTALLER-LIFECYCLE-REMEDIATION-01B Task 2: execution boundary.
+
+        Sequence: backend initialized by caller -> select exact workspace ->
+        verify state binding -> verify approved plan integrity. Fail-closed.
+        """
+        from installer.core.plan_contract import BackendContractError, load_backend_contract
+        from installer.core.plan_manifest import PlanManifest, sha256_file
+        from installer.core.state_baseline import capture_state_baseline, compare_state_baseline
+
+        try:
+            manifest = PlanManifest.load(plan_file)
+        except ValueError as exc:
+            print(f"Execution boundary blocked: invalid manifest: {exc}")
+            return False
+        if manifest is None:
+            print("Execution boundary blocked: manifest missing.")
+            return False
+
+        runner = self._make_runner(context)
+        try:
+            runner.ensure_workspace()
+        except Exception as exc:
+            print(f"Execution boundary blocked: workspace selection failed: {exc}")
+            return False
+
+        try:
+            current = capture_state_baseline(runner)
+        except Exception as exc:
+            print(f"Execution boundary blocked: state binding unreadable: {exc}")
+            return False
+        ok, code, message = compare_state_baseline(manifest.state_baseline, current)
+        if not ok:
+            print(f"Execution boundary blocked: state binding mismatch ({code}): {message}")
+            return False
+        # Additional manifest lineage/serial binding (Task 1/2).
+        if getattr(manifest, "state_lineage", None) and current.lineage != manifest.state_lineage:
+            print("Execution boundary blocked: state lineage mismatch vs manifest.")
+            return False
+        if getattr(manifest, "state_serial", None) is not None and current.serial != manifest.state_serial:
+            print("Execution boundary blocked: state serial mismatch vs manifest.")
+            return False
+
+        try:
+            backend = load_backend_contract(context.terraform_dir)
+        except BackendContractError as exc:
+            print(f"Execution boundary blocked: backend contract unreadable: {exc}")
+            return False
+        deployment_context = context.get_deployment_context()
+        ok, msg = manifest.verify(
+            plan_file,
+            deployment_id=deployment_context.deployment_id,
+            region=context.aws_region,
+            workspace=context.terraform_workspace,
+            backend=backend,
+            operation=operation,
+            allow_legacy_manifest=bool(getattr(manifest, "manifest_version", 2) == 1),
+        )
+        if not ok:
+            print(f"Execution boundary blocked: plan integrity/identity mismatch: {msg}")
+            return False
+
+        actual_sha = sha256_file(plan_file)
+        if actual_sha != manifest.plan_sha256:
+            print("Execution boundary blocked: plan checksum mismatch.")
+            return False
+
+        print("Execution boundary: OK (workspace selected, state binding verified, plan integrity verified)")
         return True
 
     def _load_plan_json(self, context, plan_path: Path):
@@ -1722,6 +1796,8 @@ class InstallerCLI:
         if not init_result.success:
             print(f"Terraform init failed before apply: {init_result.stderr}")
             return 1
+        if not self._verify_execution_boundary(context, plan_file, PlanOperation.DEPLOY):
+            return 1
         apply_target = str(plan_file.resolve())
         apply_result = runner.apply(apply_target)
 
@@ -1814,8 +1890,7 @@ class InstallerCLI:
             plan_file,
             PlanOperation.DESTROY,
             require_manifest=False,
-            allow_legacy_manifest=True,
-            allow_missing_manifest=bool(getattr(parsed, "allow_legacy_manifest", False)),
+            allow_legacy_manifest=bool(getattr(parsed, "allow_legacy_manifest", False)),
         ):
             return 1
 
@@ -1986,45 +2061,49 @@ class InstallerCLI:
         for addr, actions in delete_inventory:
             print(f"  - {addr}: {actions}")
 
-        resource_errors = inspect_destroy_plan_resources(plan_json, project_name=context.project_name)
-        if resource_errors:
-            print("Destroy blocked: mandatory resource-scope/ownership checks failed.")
-            for err in resource_errors:
-                print(f"  - {err}")
-            return 1
-
-        # Manifest-bound drift/ownership checks: fail closed on unknown/unresolved drift
+        # Manifest-bound ownership/drift checks: fail closed on unknown/unresolved evidence
         try:
             from installer.core.plan_manifest import PlanManifest
             manifest = PlanManifest.load(plan_file)
         except Exception:
             manifest = None
-        if manifest is not None:
-            drift_status = getattr(manifest, "drift_status", None)
-            if drift_status == "DRIFT_UNKNOWN":
-                print(
-                    "Destroy blocked: drift/ownership status unresolved in manifest "
-                    f"(drift_status={drift_status!r})."
-                )
-                return 1
-            if drift_status in (None, ""):
-                print(
-                    "Destroy blocked: manifest has no drift_status evidence; "
-                    "cannot confirm drift/ownership state (fail-closed)."
-                )
-                return 1
-        else:
-            if not bool(getattr(parsed, "allow_legacy_manifest", False)):
-                print(
-                    "Destroy blocked: manifest missing; resource ownership cannot be "
-                    "verified from manifest binding. Provide a manifest-bound destroy plan "
-                    "or explicitly authorize legacy artifact with --allow-legacy-manifest."
-                )
-                return 1
+        if manifest is None:
             print(
-                "WARNING: Legacy destroy artifact without manifest explicitly authorized; "
-                "continuing only with mandatory identity/scope/resource checks."
+                "Destroy blocked: manifest missing; resource ownership cannot be "
+                "verified from manifest binding. Provide a manifest-bound destroy plan."
             )
+            return 1
+
+        drift_status = getattr(manifest, "drift_status", None)
+        if drift_status == "DRIFT_UNKNOWN":
+            print(
+                "Destroy blocked: drift/ownership status unresolved in manifest "
+                f"(drift_status={drift_status!r})."
+            )
+            return 1
+        if drift_status in (None, ""):
+            print(
+                "Destroy blocked: manifest has no drift_status evidence; "
+                "cannot confirm drift/ownership state (fail-closed)."
+            )
+            return 1
+
+        expected_account = str(getattr(getattr(context, "aws_execution_context", None), "account_id", "") or "")
+        resource_errors = inspect_destroy_plan_resources(
+            plan_json,
+            project_name=context.project_name,
+            manifest=manifest,
+            expected_account=expected_account,
+            expected_region=getattr(context, "aws_region", ""),
+            expected_workspace=getattr(context, "terraform_workspace", ""),
+            expected_state_key=state_key,
+            expected_backend=backend.comparison_dict(),
+        )
+        if resource_errors:
+            print("Destroy blocked: mandatory resource-scope/ownership checks failed.")
+            for err in resource_errors:
+                print(f"  - {err}")
+            return 1
 
         # Approval gate
         if not parsed.yes:
@@ -2040,6 +2119,8 @@ class InstallerCLI:
         init_result = runner.init(backend=True)
         if not init_result.success:
             print(f"Terraform init failed before destroy: {init_result.stderr}")
+            return 1
+        if not self._verify_execution_boundary(context, plan_file, PlanOperation.DESTROY):
             return 1
         destroy_target = str(plan_file.resolve())
         destroy_result = runner.destroy(destroy_target)

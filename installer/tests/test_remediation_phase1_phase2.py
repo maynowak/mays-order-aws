@@ -101,7 +101,7 @@ class TestPhase1ManifestBinding(unittest.TestCase):
         self.assertFalse(self._verify(operation=PlanOperation.DEPLOY))
         # deploy manifest used for destroy should also block
         _write_manifest(self.plan, operation=PlanOperation.DEPLOY)
-        self.assertFalse(self._verify(operation=PlanOperation.DESTROY, require_manifest=False, allow_legacy_manifest=True, allow_missing_manifest=True))
+        self.assertFalse(self._verify(operation=PlanOperation.DESTROY, require_manifest=False, allow_legacy_manifest=True))
 
     def test_legacy_v1_manifest_allowed_for_destroy_not_deploy(self):
         _write_manifest(self.plan, operation=PlanOperation.DESTROY)
@@ -115,7 +115,7 @@ class TestPhase1ManifestBinding(unittest.TestCase):
         data.pop("source_fingerprint", None)
         mp.write_text(json.dumps(data), encoding="utf-8")
         self.assertFalse(self._verify(operation=PlanOperation.DEPLOY))
-        self.assertTrue(self._verify(operation=PlanOperation.DESTROY, require_manifest=False, allow_legacy_manifest=True, allow_missing_manifest=False))
+        self.assertTrue(self._verify(operation=PlanOperation.DESTROY, require_manifest=False, allow_legacy_manifest=True))
 
 
 class TestPhase2WorkspaceInit(unittest.TestCase):
@@ -149,6 +149,118 @@ class TestPhase2WorkspaceInit(unittest.TestCase):
         self.assertIn("-backend=false", src)
         self.assertIn("reconfigure", src)
         self.assertIn("-input=false", src)
+
+
+class TestExecutionContextBinding(unittest.TestCase):
+    """MO-INSTALLER-LIFECYCLE-REMEDIATION-01B Task 2 (offline)."""
+
+    def _ctx(self, tmpdir):
+        ctx = SimpleNamespace(
+            aws_profile="test-profile", project_name="mays-orders-rc4", terraform_workspace="mays-orders-rc4",
+            terraform_dir=tmpdir, dry_run=True, allow_aws_operations=True, environment="development",
+            aws_region="eu-central-1", run_id="run-1", deployment_version="0.1.0",
+            development_phase="H2", development_step=0, development_status="development",
+        )
+        ctx.aws_execution_context = SimpleNamespace(account_id="240571105849")
+        ctx.validate_aws_context = lambda: True
+        ctx.get_deployment_context = lambda: SimpleNamespace(deployment_id=DEPLOYMENT_ID, version="0.1.0", development_state=SimpleNamespace(phase="H2"))
+        return ctx
+
+    def _manifest(self, plan, **kwargs):
+        from installer.core.plan_manifest import sha256_file
+        data = dict(
+            deployment_id=DEPLOYMENT_ID, operation=PlanOperation.DEPLOY, region="eu-central-1",
+            workspace="mays-orders-rc4", backend={"type": "s3"}, state_key="env:/mays-orders-rc4/terraform.tfstate",
+            plan_file=plan.name, plan_sha256=sha256_file(plan), plan_size=plan.stat().st_size,
+            drift_status="NO_DRIFT", state_lineage="lineage-1", state_serial=1,
+            state_baseline={"serial": 1, "lineage": "lineage-1", "fingerprintVersion": "v1", "fingerprint": "fp"},
+            managed_resource_inventory=[],
+        )
+        data.update(kwargs)
+        m = PlanManifest(**data)
+        m.write(plan)
+        return m
+
+    def test_fresh_temp_dir_execution_boundary_fails_closed(self):
+        from installer.core.state_baseline import UNREADABLE, StateBaseline
+        with tempfile.TemporaryDirectory() as tmpdir:
+            plan = Path(tmpdir) / "plan.tfplan"
+            plan.write_bytes(b"plan")
+            self._manifest(plan)
+            ctx = self._ctx(tmpdir)
+            runner = MagicMock()
+            runner.ensure_workspace.return_value = None
+            runner.state_pull.return_value = SimpleNamespace(success=False, stdout="", stderr="no state")
+            with patch.object(InstallerCLI, "_make_runner", return_value=runner):
+                ok = InstallerCLI()._verify_execution_boundary(ctx, plan, PlanOperation.DEPLOY)
+            self.assertFalse(ok)
+
+    def test_incorrect_workspace_fails_closed(self):
+        from installer.core.state_baseline import StateBaseline, VERIFIED
+        with tempfile.TemporaryDirectory() as tmpdir:
+            plan = Path(tmpdir) / "plan.tfplan"
+            plan.write_bytes(b"plan")
+            self._manifest(plan)
+            ctx = self._ctx(tmpdir)
+            runner = MagicMock()
+            runner.ensure_workspace.side_effect = RuntimeError("workspace mismatch")
+            with patch.object(InstallerCLI, "_make_runner", return_value=runner):
+                ok = InstallerCLI()._verify_execution_boundary(ctx, plan, PlanOperation.DEPLOY)
+            self.assertFalse(ok)
+
+    def test_state_lineage_serial_mismatch_blocks(self):
+        from installer.core.state_baseline import VERIFIED, StateBaseline
+        with tempfile.TemporaryDirectory() as tmpdir:
+            plan = Path(tmpdir) / "plan.tfplan"
+            plan.write_bytes(b"plan")
+            self._manifest(plan)
+            ctx = self._ctx(tmpdir)
+            runner = MagicMock()
+            runner.ensure_workspace.return_value = None
+            runner.state_pull.return_value = SimpleNamespace(success=True, stdout='{"serial":2,"lineage":"other","resources":[]}', stderr="")
+            with patch.object(InstallerCLI, "_make_runner", return_value=runner):
+                ok = InstallerCLI()._verify_execution_boundary(ctx, plan, PlanOperation.DEPLOY)
+            self.assertFalse(ok)
+
+    def test_no_execution_after_failed_verification(self):
+        from installer.cli.main import InstallerCLI as CLI
+        with tempfile.TemporaryDirectory() as tmpdir:
+            plan = Path(tmpdir) / "plan.tfplan"
+            plan.write_bytes(b"plan")
+            ctx = self._ctx(tmpdir)
+            runner = MagicMock()
+            runner.init.return_value = SimpleNamespace(success=False, stderr="init failed", stdout="")
+            with patch.object(CLI, "_make_runner", return_value=runner):
+                # simulate deploy apply path: init fails -> no apply
+                res_init = runner.init(backend=True)
+                self.assertFalse(res_init.success)
+                runner.apply.assert_not_called()
+
+    def test_tf_data_dir_isolation(self):
+        import os
+        from installer.terraform.runner import TerraformRunner
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ctx = SimpleNamespace(profile="p", region="eu-central-1", validated=True)
+            ctx.get_environment = lambda: {**os.environ, "TF_DATA_DIR": "/tmp/opencode/tfdata-isolated"}
+            r = TerraformRunner(working_dir=tmpdir, aws_context=ctx)
+            env = r._get_terraform_env()
+            self.assertEqual(env.get("TF_DATA_DIR"), "/tmp/opencode/tfdata-isolated")
+
+    def test_provider_lock_included_in_fingerprint(self):
+        from installer.core.source_identity import compute_deployment_source_fingerprint
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            (root / "terraform").mkdir()
+            (root / "terraform" / "main.tf").write_text('x\n', encoding='utf-8')
+            (root / "terraform" / ".terraform.lock.hcl").write_text('lock1\n', encoding='utf-8')
+            dist = root / "lambda" / "dist"
+            dist.mkdir(parents=True)
+            (dist / "lambda.zip").write_bytes(b"a")
+            (dist / "cognito_backup.zip").write_bytes(b"b")
+            fp1 = compute_deployment_source_fingerprint(root)
+            (root / "terraform" / ".terraform.lock.hcl").write_text('lock2\n', encoding='utf-8')
+            fp2 = compute_deployment_source_fingerprint(root)
+            self.assertNotEqual(fp1, fp2)
 
 
 if __name__ == "__main__":

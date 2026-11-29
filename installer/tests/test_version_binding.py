@@ -123,6 +123,10 @@ class TestSourceIdentity(unittest.TestCase):
             (root / "terraform" / "main.tf").write_text('resource "x" "y" {}\n', encoding="utf-8")
             (root / "docs").mkdir()
             (root / "docs" / "README.md").write_text("docs only\n", encoding="utf-8")
+            dist = root / "lambda" / "dist"
+            dist.mkdir(parents=True)
+            (dist / "lambda.zip").write_bytes(b"zip1")
+            (dist / "cognito_backup.zip").write_bytes(b"zip2")
             fp1 = compute_deployment_source_fingerprint(root)
             self.assertRegex(fp1 or "", r"^[0-9a-f]{64}$")
             # docs-only change must not change deployment fingerprint
@@ -408,6 +412,126 @@ class TestManifestSchemaV2(unittest.TestCase):
             allow_legacy_manifest=True,
         )
         self.assertTrue(ok)
+
+
+class TestDeploymentArtifactIntegrity(unittest.TestCase):
+    """MO-INSTALLER-LIFECYCLE-REMEDIATION-01B Task 3."""
+
+    def _root(self, tmp: str) -> Path:
+        root = Path(tmp)
+        (root / "terraform").mkdir(parents=True, exist_ok=True)
+        (root / "terraform" / "main.tf").write_text('resource "x" "y" {}\n', encoding="utf-8")
+        (root / "terraform" / ".terraform.lock.hcl").write_text('lock v1\n', encoding="utf-8")
+        (root / "docs").mkdir(parents=True, exist_ok=True)
+        (root / "docs" / "README.md").write_text("docs\n", encoding="utf-8")
+        dist = root / "lambda" / "dist"
+        dist.mkdir(parents=True, exist_ok=True)
+        (dist / "lambda.zip").write_bytes(b"lambda-zip-v1")
+        (dist / "cognito_backup.zip").write_bytes(b"cognito-zip-v1")
+        return root
+
+    def test_docs_only_change_keeps_fingerprint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            fp1 = compute_deployment_source_fingerprint(root)
+            (root / "docs" / "README.md").write_text("docs changed\n", encoding="utf-8")
+            fp2 = compute_deployment_source_fingerprint(root)
+            self.assertEqual(fp1, fp2)
+            self.assertIsNotNone(fp1)
+
+    def test_deployment_source_change_blocks_execution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            fp1 = compute_deployment_source_fingerprint(root)
+            (root / "terraform" / "main.tf").write_text('resource "x" "z" {}\n', encoding="utf-8")
+            fp2 = compute_deployment_source_fingerprint(root)
+            self.assertNotEqual(fp1, fp2)
+            manifest = PlanManifest(
+                deployment_id=DEPLOYMENT_ID,
+                operation=PlanOperation.DEPLOY,
+                region="eu-central-1",
+                workspace="mays-orders-rc4",
+                backend={"type": "s3"},
+                state_key="env:/mays-orders-rc4/terraform.tfstate",
+                plan_file="plan.tfplan",
+                plan_sha256="a" * 64,
+                plan_size=1,
+                source_version="0.1.0",
+                target_version="0.1.0",
+                git_commit=COMMIT_A,
+                git_dirty=False,
+                version_status="VERIFIED",
+                version_source="terraform_state_outputs",
+                deployment_source_fingerprint=fp1,
+            )
+            identity = SimpleNamespace(available=True, commit=COMMIT_B, dirty=False)
+            installed = SimpleNamespace(status="VERIFIED", version="0.1.0", source="terraform_state_outputs")
+            check = check_version_binding(
+                manifest,
+                current_target_version="0.1.0",
+                identity=identity,
+                installed=installed,
+                current_deployment_source_fingerprint=fp2,
+            )
+            self.assertFalse(check.ok)
+
+    def test_modified_deployment_zip_blocks_execution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            fp1 = compute_deployment_source_fingerprint(root)
+            (root / "lambda" / "dist" / "lambda.zip").write_bytes(b"lambda-zip-v2")
+            fp2 = compute_deployment_source_fingerprint(root)
+            self.assertNotEqual(fp1, fp2)
+            manifest = PlanManifest(
+                deployment_id=DEPLOYMENT_ID,
+                operation=PlanOperation.DEPLOY,
+                region="eu-central-1",
+                workspace="mays-orders-rc4",
+                backend={"type": "s3"},
+                state_key="env:/mays-orders-rc4/terraform.tfstate",
+                plan_file="plan.tfplan",
+                plan_sha256="a" * 64,
+                plan_size=1,
+                source_version="0.1.0",
+                target_version="0.1.0",
+                git_commit=COMMIT_A,
+                git_dirty=False,
+                version_status="VERIFIED",
+                version_source="terraform_state_outputs",
+                deployment_source_fingerprint=fp1,
+            )
+            identity = SimpleNamespace(available=True, commit=COMMIT_B, dirty=False)
+            installed = SimpleNamespace(status="VERIFIED", version="0.1.0", source="terraform_state_outputs")
+            check = check_version_binding(
+                manifest,
+                current_target_version="0.1.0",
+                identity=identity,
+                installed=installed,
+                current_deployment_source_fingerprint=fp2,
+            )
+            self.assertFalse(check.ok)
+
+    def test_modified_provider_lock_blocks_execution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            fp1 = compute_deployment_source_fingerprint(root)
+            (root / "terraform" / ".terraform.lock.hcl").write_text('lock v2\n', encoding="utf-8")
+            fp2 = compute_deployment_source_fingerprint(root)
+            self.assertNotEqual(fp1, fp2)
+
+    def test_missing_or_unreadable_deployment_input_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            (root / "lambda" / "dist" / "lambda.zip").unlink()
+            self.assertIsNone(compute_deployment_source_fingerprint(root))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            p = root / "lambda" / "dist" / "cognito_backup.zip"
+            p.chmod(0o000)
+            try:
+                self.assertIsNone(compute_deployment_source_fingerprint(root))
+            finally:
+                p.chmod(0o644)
 
 
 if __name__ == "__main__":

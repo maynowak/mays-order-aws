@@ -127,6 +127,19 @@ _DEPLOYMENT_EXCLUDE_DIRS = {
     ".mays-installer",
 }
 _DEPLOYMENT_EXCLUDE_SUFFIXES = (".pyc", ".pyo", ".tfplan", ".tfstate", ".tfstate.backup")
+# Deployment artifacts that must be bound even when their parent dirs are excluded.
+_DEPLOYMENT_ARTIFACT_ALLOWLIST = (
+    "lambda/dist/lambda.zip",
+    "lambda/dist/cognito_backup.zip",
+)
+
+
+def _is_allowed_deployment_artifact(root: Path, path: Path) -> bool:
+    try:
+        rel = path.resolve().relative_to(root.resolve()).as_posix()
+    except Exception:
+        return False
+    return rel in _DEPLOYMENT_ARTIFACT_ALLOWLIST
 
 
 def compute_deployment_source_fingerprint(repo_root: Optional[Path] = None) -> Optional[str]:
@@ -136,6 +149,9 @@ def compute_deployment_source_fingerprint(repo_root: Optional[Path] = None) -> O
     deployment-relevant paths, or None if no relevant files are found/readable.
     The fingerprint is used to distinguish documentation-only commits from
     commits that change deployment behavior.
+
+    Deployment ZIPs and provider lock files are deployment inputs and must be
+    bound; unreadable required inputs fail closed (None).
     """
     root = Path(repo_root) if repo_root is not None else default_repo_root()
     if not root.exists():
@@ -152,11 +168,20 @@ def compute_deployment_source_fingerprint(repo_root: Optional[Path] = None) -> O
         for path in sorted(target.rglob("*")):
             if not path.is_file():
                 continue
-            if any(part in _DEPLOYMENT_EXCLUDE_DIRS for part in path.relative_to(root).parts):
-                continue
+            rel_parts = path.relative_to(root).parts
+            if any(part in _DEPLOYMENT_EXCLUDE_DIRS for part in rel_parts):
+                if not _is_allowed_deployment_artifact(root, path):
+                    continue
             if path.name.endswith(_DEPLOYMENT_EXCLUDE_SUFFIXES):
                 continue
             files.append(path)
+
+    # Ensure required deployment artifacts are present and readable.
+    for rel_artifact in _DEPLOYMENT_ARTIFACT_ALLOWLIST:
+        artifact = (root / rel_artifact).resolve()
+        if not artifact.exists() or not artifact.is_file():
+            return None
+        files.append(artifact)
 
     if not files:
         return None

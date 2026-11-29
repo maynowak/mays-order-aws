@@ -82,6 +82,12 @@ class PlanManifest:
     backup_required: Optional[bool] = None
     backup_evidence: Optional[Dict[str, Any]] = None
     backup_expected_arn: Optional[str] = None
+    # MO-INSTALLER-LIFECYCLE-REMEDIATION-01B: State-/Ownership-Bindung.
+    # Optionale v2-kompatible Felder; Destroy-Ausfuehrung fail-closed wenn
+    # erforderliche Ownership-Evidenz fehlt.
+    state_lineage: Optional[str] = None
+    state_serial: Optional[int] = None
+    managed_resource_inventory: Optional[list] = None
     created_at: str = field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
@@ -114,6 +120,9 @@ class PlanManifest:
         backup_required: Optional[bool] = None,
         backup_evidence: Optional[Dict[str, Any]] = None,
         backup_expected_arn: Optional[str] = None,
+        state_lineage: Optional[str] = None,
+        state_serial: Optional[int] = None,
+        managed_resource_inventory: Optional[list] = None,
     ) -> "PlanManifest":
         plan = Path(plan_path)
         safe_vars = {
@@ -148,6 +157,9 @@ class PlanManifest:
             backup_required=backup_required,
             backup_evidence=backup_evidence,
             backup_expected_arn=backup_expected_arn,
+            state_lineage=state_lineage,
+            state_serial=state_serial,
+            managed_resource_inventory=managed_resource_inventory,
         )
 
     # -- Persistenz --------------------------------------------------------
@@ -196,6 +208,11 @@ class PlanManifest:
             backup_evidence=data.get("backupEvidence", data.get("backup_evidence")),
             backup_expected_arn=data.get(
                 "backupExpectedArn", data.get("backup_expected_arn")
+            ),
+            state_lineage=data.get("stateLineage", data.get("state_lineage")),
+            state_serial=data.get("stateSerial", data.get("state_serial")),
+            managed_resource_inventory=data.get(
+                "managedResourceInventory", data.get("managed_resource_inventory")
             ),
             created_at=data.get("created_at", ""),
             manifest_version=int(data.get("manifest_version", MANIFEST_VERSION)),

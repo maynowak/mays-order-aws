@@ -130,7 +130,61 @@
 5. **Phase 7:** create consolidated draft PR from `feature/mo-installer-lifecycle-remediation-01`, verify 5 required CI checks and inspect actual Security Gate logs/SARIF evidence on final remote HEAD. No main merge.
 6. **Live verification:** separate authorized MO-AWS-FULL-LIFECYCLE-QA-02 required before claiming installer live deploy/destroy fixed.
 
-## Final classification
-**BLOCKED — CONCRETE EVIDENCE REQUIRED**
+## 2026-11-29 — MO-INSTALLER-LIFECYCLE-REMEDIATION-01B (targeted mandatory safety completion, local batch)
 
-Rationale: local remediation/hardening and offline regressions improved installer manifest/binding/init/destroy safety, and Phase 4/5/6 procedures are documented; however live installer execution is not yet verified in AWS, privacy live E2E was not executed, DLQ root cause remains unresolved, and draft PR/final-head CI+Security Gate evidence is not yet complete.
+- **Branch:** `feature/mo-installer-lifecycle-remediation-01` · **PR:** draft #20 retained · **Base main:** `e9e2926681f133b877c069903aff6c8aae6fae8c` · **Expected start HEAD:** `7c9def543acd78141427f5ddb83692bb3093909a` (verified before batch).
+- **No AWS mutations / no live Terraform plan/apply/destroy / no remote state manipulation / no safety bypass / no provider upgrade / no main merge.**
+
+### Task 1 — Destroy ownership proof (implemented locally, offline tests added)
+- `installer/core/cleanup_contract.py`: `inspect_destroy_plan_resources` now requires/uses `project_name`; enforces delete-only managed actions, rejects data sources/unknown modes/duplicate addresses; reconciles planned deletions against manifest-bound `managed_resource_inventory`; validates identity fingerprints from plan `change.before`; checks account/region/workspace/state_key/backend/project binding; requires manifest lineage/serial and verifies against plan `prior_state` when present; keeps protected shared/RIS/state/lock patterns as defense-in-depth (not sole control).
+- `installer/core/plan_manifest.py`: v2-compatible optional fields `state_lineage`, `state_serial`, `managed_resource_inventory` populated at plan generation.
+- CLI destroy passes manifest, expected account/region/workspace/state_key/backend into ownership inspection; manifest missing/drift unknown/missing drift evidence/inventory missing remains fail-closed.
+- Positive/negative regression coverage added: matching inventory positive case, unknown ownership, identity mismatch, data source rejection, malformed action combination, missing lineage/serial, account/region/workspace/state_key/backend mismatch, inventory completeness mismatch.
+
+### Task 2 — Execution context binding (implemented locally, offline tests added)
+- `installer/terraform/runner.py`: added public `ensure_workspace()` wrapper.
+- `installer/cli/main.py`: added execution boundary verification: after init, select exact workspace, verify state binding (state baseline compare + manifest lineage/serial), verify approved plan integrity/manifest identity/checksum before execute. Wired into deploy and destroy apply paths.
+- Regression tests added: fresh temp dir fails closed, workspace selection failure fails closed, state lineage/serial mismatch blocks, no execution after failed init/verification (mocked), TF_DATA_DIR isolation env preserved, provider lock included in deployment fingerprint. No automatic remote backend migration. Live backend init/workspace behavior not AWS-verified.
+
+### Task 3 — Source/artifact integrity (implemented locally)
+- `installer/core/source_identity.py`: deployment fingerprint now requires and binds `lambda/dist/lambda.zip` and `lambda/dist/cognito_backup.zip` (fail-closed if missing/unreadable), while still excluding other dist/build contents. Provider lock files remain included through terraform source path.
+- Tests: docs-only change stable, deployment source change blocks, modified deployment ZIP changes fingerprint/blocks binding check, modified provider lock changes fingerprint, missing/unreadable required deployment input fails closed.
+
+### Task 4 — Legacy manifest consistency (implemented locally)
+- `allow_missing_manifest` removed from `_verify_plan_manifest` signature/callers/tests; missing manifest remains fail-closed. `--allow-legacy-manifest` limited to legacy v1 manifest schema verification only; missing ownership/state/drift/inventory evidence still blocks destroy execution.
+- Existing/updated tests cover v1 schema behavior and missing-manifest fail-closed.
+
+### Task 5 — Readiness completion (offline only)
+- Privacy harness: `PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_privacy_*.py'` → **16 OK, 1 skipped**. No live AWS execution. Gated live privacy E2E procedure remains documented but not executed.
+- DLQ: bounded read-only diagnostic procedure remains documented; historical root cause **UNKNOWN/UNRESOLVED**; no consume/replay/purge.
+
+### Task 6 — Consolidated QA (local batch)
+
+| Suite | Result |
+|---|---:|
+| `python3 -m py_compile` (touched files) | PASS |
+| `terraform fmt -check -recursive terraform` | PASS |
+| `PYTHONPATH=. python3 -m unittest discover -s installer/tests` | 722 OK, 2 skipped |
+| `python3 -m compileall -q lambda/src lambda/tests` | PASS |
+| `PYTHONPATH=lambda/src python3 -m unittest discover -s lambda/tests` | 456 OK |
+| `PYTHONPATH=. python3 -m unittest discover -s module_builder/tests` | 129 OK |
+| `cd scripts && python3 -m unittest discover -s tests` | 28 OK |
+| `PYTHONPATH=. python3 -m unittest discover -s tests/security` | 74 OK |
+| `PYTHONPATH=. python3 cognito_backup/tests/test_manifest.py` + `test_restore.py` | 2 PASS |
+| `PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_e2e_*.py'` | 20 OK, 4 skipped |
+| `PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_privacy_*.py'` | 16 OK, 1 skipped |
+
+- **CodeQL 61→62 investigation:** prior CI SARIF (46291673231, old HEAD 7c9def5) showed new `py/unused-import` `MagicMock` in `installer/tests/test_remediation_phase1_phase2.py:13`. This batch uses `MagicMock` in added regression tests; import is now required. No suppression added. Final remote-head CI/SARIF evidence still required after push.
+- **Phase matrix status:** Task 1/2/3/4 required regression cases added locally as above. Full live behavioral apply/destroy init/workspace/state-mismatch/TF_DATA_DIR/provider-lock matrix against real Terraform backend remains **not AWS-verified**. RC4/RIS live contract not re-run.
+
+## Remaining concrete blockers
+1. **Live installer execution not AWS-verified:** MO-AWS-FULL-LIFECYCLE-QA-02 required (separate approval gates A-D) before claiming installer live deploy/destroy fixed.
+2. **Final remote-head CI/Security Gate evidence missing:** push this batch, verify required 5 checks and inspect actual Security Gate logs/SARIF on the new exact remote HEAD. Draft PR #20 retained; no main merge.
+3. **Phase 3 ownership beyond static patterns is improved but not fully equivalent to live authorization:** no AWS IAM/resource ownership oracle used; proof is manifest/plan/state identity bound and fail-closed. Live isolated execution evidence still required.
+4. **Privacy live E2E not executed; DLQ root cause UNKNOWN/UNRESOLVED.**
+5. **Legacy v1 manifest destroy execution remains effectively fail-closed** unless manifest carries required ownership/drift/lineage/serial/inventory evidence; this is a safety-conservative behavior and must be treated as compatibility constraint, not bypassed.
+
+## Final classification
+**BLOCKED — MANDATORY LIVE/EVIDENCE GATES PENDING**
+
+Rationale: mandatory safety hardening and offline regressions were implemented for ownership proof, execution-boundary binding, artifact integrity, and legacy-manifest fail-closed behavior. Mandatory safety requirements are **not** classified as non-blocking exceptions. Release is blocked pending final remote-head CI/Security Gate evidence and separately authorized live AWS lifecycle verification (MO-AWS-FULL-LIFECYCLE-QA-02), plus gated privacy live E2E and unresolved DLQ root cause.

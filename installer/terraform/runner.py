@@ -559,6 +559,10 @@ class TerraformRunner:
         if current != self.workspace:
             raise TerraformError(f"workspace mismatch after create: expected {self.workspace}, got {current}")
 
+    def ensure_workspace(self) -> None:
+        """Public workspace selection/verification for execution-boundary checks."""
+        self._ensure_workspace()
+
     def run_and_get_result(
         self, args: List[str], timeout: int = DEFAULT_COMMAND_TIMEOUT_SECONDS
     ) -> "TerraformResult":
