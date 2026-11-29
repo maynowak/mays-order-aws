@@ -218,8 +218,63 @@ Gate reports (findings-report 15284085861): CodeQL REPORT 229/229, 0 HIGH/CRITIC
 | #145 | HIGH | `py/overly-permissive-file` | `installer/core/atomic_ops.py` | Remediated on PR branch (`0o600`/fchmod hardening/fail-closed) | **OPEN** on default branch | Pending controlled main integration / next successful default-branch scan; no dismissal |
 | #146 | HIGH | `py/overly-permissive-file` | `installer/core/lock_manager.py` | Remediated on PR branch (`0o600`/fchmod hardening/fail-closed) | **OPEN** on default branch | Pending controlled main integration / next successful default-branch scan; no dismissal |
 
+## MO-GH-SEC-ORCHESTRATOR-02E — Controlled Main Integration
+
+### Step 1 — Preflight (verified)
+
+- Repository: `maynowak/mays-order-aws`
+- PR #2: OPEN/DRAFT->READY, head `9989eec9870a6951da4413713d5619670bd593e1`, base `main`, mergeState `CLEAN`, URL https://github.com/maynowak/mays-order-aws/pull/2
+- `origin/main` before merge: `f402970116ad0a84918c8de4469034f77194f687` (matched EXPECTED_MAIN)
+- Verified CI: 46235120644 (head 9989eec) SUCCESS
+- 5 check-runs on approved head: all SUCCESS (`Security Gate`, `CodeQL`, `Mays-Orders-AWS Security Dependency Detector`, `Dependency Change Detection / Dependency Change Detection`, `CodeQL Analysis / Analyze (python)`)
+- Branch protection (main): required checks `[CodeQL Analysis / Analyze (python), Dependency Change Detection / Dependency Change Detection, Security Gate]`, strict=false, enforce_admins=true, required_approving_review_count=0, allow_force_pushes=false, allow_deletions=false
+- No unexpected local changes; no deviation.
+
+### Step 2 — Controlled merge
+
+- PR #2 marked ready for review via GitHub PR mechanism.
+- Merged via protected GitHub PR merge (merge commit), no admin bypass, no direct push to main.
+- Merge commit / merge SHA: `0b423a22b2e6ae6d51948865f48a07d3aee3d0e2`
+- `origin/main` after merge: `0b423a22b2e6ae6d51948865f48a07d3aee3d0e2`
+- PR state: MERGED at 2026-11-29T07:35:20Z
+
+### Step 3 — Main verification
+
+- Main CI run: [46238695461](https://github.com/maynowak/mays-order-aws/actions/runs/46238695461) (push, head 0b423a22, Security & Dependency Analysis) — **SUCCESS**
+- Jobs: `Dependency Change Detection / Dependency Change Detection` SUCCESS (141270376060), `CodeQL Analysis / Analyze (python)` SUCCESS (141270376275), `Security Gate` SUCCESS (141270658406)
+- Check-runs on merge commit: Security Gate SUCCESS, CodeQL Analysis / Analyze (python) SUCCESS, Dependency Change Detection / Dependency Change Detection SUCCESS (GitHub Actions checks observed).
+- CodeQL scan analysis (main, category `/language:python`): id 2270879949, results_count 229, warning empty. Default setup not-configured (advanced workflow in use).
+- Dependency scan executed via workflow; dependency gate evaluated.
+
+| Scanner | Gate classification | Total results | Evaluated | Input SARIF SHA-256 | Exit/fail-closed |
+|---|---|---:|---:|---|---|
+| CodeQL | REPORT | 229 | 229 | `d41479e582a384d44dff719c08255e67c8f727d7c1e2656f01018b0f8e4044fd` | Gate SUCCESS (no CRITICAL/HIGH) |
+| Dependency | REPORT | 1 | 1 | `cb5dd9d59ecb00702f39509ef9ec547dad0475dc590e251d6c67ce9525b7d72e` | Gate SUCCESS (no CRITICAL/HIGH) |
+
+- Findings report artifact: 15301161309. CodeQL SARIF artifact: 15301306053. Dependency SARIF artifact: 15299949985. Dependency report: 15301015767.
+- **CRITICAL/HIGH findings:** none reported by gates.
+
+#### Historical alerts before/after
+
+| Alert | Tool | Rule | Before (default branch, pre-merge) | After (main, post-merge) | Disposition |
+|---:|---|---|---|---|---|
+| #1 | CodeQL | `py/clear-text-logging-sensitive-data` | OPEN | **FIXED** (refs/heads/main) | Remediated by PR #2; reconciled on main scan |
+| #145 | CodeQL | `py/overly-permissive-file` | OPEN | **FIXED** (refs/heads/main) | Remediated by PR #2; reconciled on main scan |
+| #146 | CodeQL | `py/overly-permissive-file` | OPEN | **FIXED** (refs/heads/main) | Remediated by PR #2; reconciled on main scan |
+| #296 | Dependency Detector | `SEC01-TERRAFORM_PROVIDER-CONSTRAINT_UNSATISFIED` | OPEN | **FIXED** (refs/heads/main) | Reconciled on main scan |
+| #297 | Dependency Detector | `SEC01-TERRAFORM_PROVIDER-CONSTRAINT_UNSATISFIED` | OPEN | **FIXED** (refs/heads/main) | Reconciled on main scan |
+| #298 | Dependency Detector | `SEC01-TERRAFORM_PROVIDER-CURRENT` | OPEN | **FIXED** (refs/heads/main) | Reconciled on main scan |
+
+No alert dismissals performed.
+
+### Remaining quality findings / status
+
+- CodeQL: 229 LOW/quality findings remain (no security-severity; unused imports/vars, repeated imports, empty-except, mixed-returns, etc.) — non-blocking quality findings.
+- Dependency: 1 LOW quality `SEC01-TERRAFORM_PROVIDER-UPDATE_AVAILABLE` — dependency drift/advisory.
+- Original CodeQL configuration warning: none observed on main CodeQL analysis (warning empty; default setup not-configured, advanced workflow used).
+
 ## Remaining Blockers / Pending
 
-- **No blocking PR findings identified on final verified head.** CI green on verified heads; gate reports show 0 HIGH/CRITICAL; SARIF hashes match gate provenance.
-- Historical default-branch alerts #1/#145/#146 remain **OPEN** on default branch pending controlled main integration/next successful default-branch scan; no dismissals performed. Feature-branch remediation is complete.
-- PR #2 remains draft; no main merge. **READY FOR CONTROLLED MAIN INTEGRATION** (after independent review/approval).
+- No blocking CRITICAL/HIGH findings. Historical alerts #1/#145/#146/#296/#297/#298 fixed on main.
+- PR #2 merged. Documentation updates prepared on separate doc branch/PR (no merge without separate approval).
+- Remaining 229 CodeQL quality + 1 dependency drift finding are non-blocking backlog.
