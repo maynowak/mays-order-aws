@@ -1949,3 +1949,13 @@ Report prepared for commit and push.
 - **Task 2 Detector false positive:** `security/dependency_detector.py` semantic constraint comparison (`_constraints_semantically_equal`); `>= 6.0` vs `>= 6.0.0` equivalent, `~>` component count preserved, invalid constraints not equivalent. Genuine drift/combined constraints preserved. Regression tests `tests/security/test_dependency_detector.py` 7 PASS; `tests/security` 74 PASS.
 - **Task 3:** Alert #327 `_default_provider_key` semantically verified used (def/read/write) - no removal. Alert #321 reviewed: signature-inspection preserves required-client/expected contract; runtime TypeError path not directly invoked but contract/behavior preserved. Remaining 61 CodeQL notes in PR SARIF after 01A import fixes require case-by-case review; no superficial silencing.
 - **Constraints:** no main merge/push, no alert dismissals/suppressions, no settings changes, no dependency/provider upgrades, no Dependabot merges, no AWS/Terraform mutations, no RC4/RIS changes.
+
+## 2026-11-29 — MO-GH-CODEQL-QUALITY-REMEDIATION-01B — CONTROLLED MAIN INTEGRATION
+
+**Status:** `INTEGRATED / DOC PR PENDING`
+
+- **Scope:** Controlled integration of PR #16 (`92131f0383d314d4e16c79cdf17c4cd937962dde`) into main `4a3be09e3ef4a84e179c7da4c62bfe21a728f1da`. No additional implementation, no upgrades, no dismissals/suppressions, no settings/AWS/Terraform mutations.
+- **Preflight:** Branch protection/enforce_admins verified; 5/5 PR checks SUCCESS (46263806250). PR SARIF CodeQL 61/61 `c05150d4...03d8`, Dependency 1/1 UPDATE_AVAILABLE `c4a72b9e...acbb`. No CRITICAL/HIGH/actionable ERROR/WARNING. Lambda zip reproducible `90eb668d...6b77`; cognito_backup unchanged. No provider/dependency upgrades.
+- **Merge:** PR #16 merged via protected PR mechanism (merge commit) `ea3ac33fc972e16e152e39fe76f3ed7ae2879b43` (2026-11-29T12:50:27Z). `origin/main`=`ea3ac33f...`.
+- **Main verification:** Main CI [46264354658](https://github.com/maynowak/mays-order-aws/actions/runs/46264354658) SUCCESS. Main SARIF CodeQL 61/61 `5b43b79f...7522`, Dependency 1/1 UPDATE_AVAILABLE `c4a72b9e...acbb`. Alert #332 LOCK_CONSTRAINT_DRIFT **fixed** (not dismissed); #349 UPDATE_AVAILABLE **open** (advisory). Default-branch open: 62 (61 CodeQL NOTE, 1 dependency advisory). Lambda checksum unchanged. Dependabot terraform /terraform post-fix re-run PENDING_EXTERNAL_VERIFICATION.
+- **Docs:** Report updated in `docs/reports/MO-GH-CODEQL-QUALITY-REMEDIATION-01-EXECUTION.md`; separate doc PR prepared, no auto-merge.
