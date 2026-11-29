@@ -277,4 +277,6 @@ Rationale (offline scope): the three 01C ownership-proof gaps are fixed with tar
 
 This classification authorizes **preparing** MO-AWS-FULL-LIFECYCLE-QA-02 Phase 0/1 only after the existing QA-02 prerequisites are satisfied: 01C report/auditlog/independent ownership evidence present, final green CI on the exact accepted source revision, explicit approvals, isolated namespace/workspace, no QA-01 workspace reuse, and no AWS mutations before authorization. It does **not** authorize automatic QA-02 start, live AWS execution, or main merge.
 
-**Exact final remote HEAD (code verification):** `428ed6d5b208e30f1600158424a73a2eb52228ab` (CI 46308031717 SUCCESS). Final documentation commit HEAD will be recorded by the subsequent doc-closeout push and must have green CI before QA-02 Phase 0.
+**Code verification HEAD:** `428ed6d5b208e30f1600158424a73a2eb52228ab` (CI [46308031717](https://github.com/maynowak/mays-order-aws/actions/runs/46308031717) SUCCESS).
+**Doc verification HEAD:** `b4b478141070c4c7e3d02a514b9d271d4021a80e` (CI [46308364855](https://github.com/maynowak/mays-order-aws/actions/runs/46308364855) SUCCESS).
+**Exact final remote HEAD:** recorded in final 01C closeout commit (CI verified before QA-02 Phase 0).
