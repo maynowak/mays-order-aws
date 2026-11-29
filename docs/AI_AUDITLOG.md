@@ -1860,3 +1860,18 @@ Report prepared for commit and push.
 - **Historical alerts (before/after):** #1 `py/clear-text-logging-sensitive-data` OPEN->FIXED; #145 `py/overly-permissive-file` OPEN->FIXED; #146 `py/overly-permissive-file` OPEN->FIXED; #296 `SEC01-TERRAFORM_PROVIDER-CONSTRAINT_UNSATISFIED` OPEN->FIXED; #297 `SEC01-TERRAFORM_PROVIDER-CONSTRAINT_UNSATISFIED` OPEN->FIXED; #298 `SEC01-TERRAFORM_PROVIDER-CURRENT` OPEN->FIXED. No alert dismissals.
 - **Remaining quality findings:** 229 CodeQL LOW/quality (no security-severity), 1 dependency LOW `SEC01-TERRAFORM_PROVIDER-UPDATE_AVAILABLE` (drift/advisory). No original CodeQL configuration warning observed.
 - **Report:** `docs/reports/MO-GH-SEC-ORCHESTRATOR-02-REMEDIATION.md` updated on doc branch/PR.
+
+## 2026-11-29 — MO-GH-SEC-ORCHESTRATOR-03 — CONTROLLED AUTONOMOUS REMEDIATION (PARTIAL)
+
+**Status:** `PARTIAL / DRAFT PR #7 OPEN / LATEST CI PENDING`
+
+- **Scope/Constraints:** Repo `maynowak/mays-order-aws`; branch `feature/mo-github-security-completion-03` from verified main `bb64dd449c9f175f65ea7d26d65c365aa870e726` (CI 46247361889 SUCCESS). PR #2/#6 merged, Branch Protection active. No main merge, no settings changes, no alert dismissals/suppressions, no dependency/provider upgrades, no credential rotation/revocation, no AWS/Terraform mutations, no git history rewrite.
+- **Phase 0:** Preflight verified (main/CI/PRs/protection/clean tree). Baseline: 230 open code scanning (229 CodeQL quality + 1 dependency advisory), 0 CRITICAL/HIGH, 0 Dependabot open, 0 secret scanning alerts.
+- **Phase 1 (SEC-07, `b37b75c`):** Pinned external GitHub Actions in security/codeql/dependency-check workflows to verified full SHAs with version comments; preserved triggers/categories/artifacts/required check `Security Gate`; permissions/interpolation reviewed.
+- **Phase 2 (SEC-05, `8c603d4`):** Added `.github/dependabot.yml` for github-actions and terraform (root/bootstrap). No dependency/provider upgrades.
+- **Phase 3 (SEC-09):** Secret scanning/push protection enabled; 0 alerts; tracked-file high-signal grep clean. No repo-level secret-handling defect remediated.
+- **Phase 4 (SEC-10):** Targeted review only; `terraform fmt -check -recursive terraform` PASS. Deeper IaC/IAM/shell/SBOM review incomplete.
+- **Phase 5 batch 1 (`0c6b558`):** Conservative CodeQL quality remediation: unused-import/repeated-import/import-and-import-from fixes across installer/lambda/scripts/security/tests/cognito_backup; unittest/logging import consolidation; rebuilt `lambda/dist/lambda.zip` and `lambda/dist/cognito_backup.zip`; aligned module_builder policy-gate negative tests with redacted fail-closed output. Local regressions: security 67, installer 98, lambda 456, scripts 28, module_builder 129 PASS; py_compile PASS; git diff --check PASS.
+- **Phase 6:** Partial local QA only; latest PR CI [46249011960](https://github.com/maynowak/mays-order-aws/actions/runs/46249011960) pending at report time.
+- **Phase 7:** Consolidated report `docs/reports/MO-GH-SEC-ORCHESTRATOR-03-EXECUTION.md` created; no `docs/reports/README.md` index file present. Draft PR #7 open.
+- **Outstanding:** 124+ CodeQL quality findings remain (est.), 1 terraform provider advisory remains (no upgrade authorized), latest CI/gate/SARIF evidence pending, deeper Phase 4/5 remediation required.
