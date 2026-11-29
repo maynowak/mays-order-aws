@@ -2015,3 +2015,11 @@ Report prepared for commit and push.
 - **Phase 2 matrix (offline/static+behavioral):** deploy/destroy init-before-apply/destroy ordering asserted; runner init backend/reconfigure/-input=false asserted. Full TF_DATA_DIR/workspace mismatch/init-failure/state-mismatch behavioral matrix still incomplete.
 - **Tests:** `installer.tests.test_remediation_phase1_phase2` 11 OK.
 - **Commit:** `fc7948ae8346d1a6f457001a3a3f34afc5bcfb4f`
+
+## 2026-11-29 — MO-INSTALLER-LIFECYCLE-REMEDIATION-01A (Phase 4/5/6 docs + verification batch)
+
+- **Branch:** `feature/mo-installer-lifecycle-remediation-01` · **No AWS mutations / no live Terraform / no remote state ops.**
+- **Phase 4:** Authored gated reproducible privacy live E2E readiness procedure (synthetic subjects, isolated stack, gates, token handling, empty-baseline, execution, cleanup, evidence). Live privacy E2E not executed. Offline harness: 16 OK, 1 skipped (prior batch evidence).
+- **Phase 5:** Authored bounded read-only DLQ diagnostics procedure for next lifecycle test (read-only metrics/log correlation, no consume/replay/purge). DLQ root cause remains **UNKNOWN/UNRESOLVED**; no invented cause.
+- **Phase 6:** Mapped required regression matrix to actual suites; installer full discover rerun **717 OK, 2 skipped**. Documented exact MO-AWS-FULL-LIFECYCLE-QA-02 procedure with separate approval gates A-D. Live installer deploy/destroy, privacy live E2E, DLQ evidence, RC4/RIS live contract remain not executed/blocked.
+- **Commit:** pending push

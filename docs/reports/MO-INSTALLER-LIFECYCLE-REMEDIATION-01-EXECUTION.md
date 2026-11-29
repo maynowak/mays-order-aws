@@ -54,53 +54,83 @@
 - Missing-manifest destroy artifacts are **fail-closed blocked** (ownership/drift/binding not provable). Manifest-bound destroy requires `drift_status` evidence and blocks `DRIFT_UNKNOWN`/missing drift status. `--yes` cannot bypass protected-resource, scope, identity, manifest, or drift checks.
 - Still required: full ownership verification beyond protected-pattern/static checks, shared/production/RIS scope proof for all resource types, readiness classification harmonization, actionable error-message pass, and complete Phase 3 regression matrix coverage.
 
-### Phase 4 — Privacy live E2E readiness (not implemented)
-- No live gates enabled. No credentials created/exposed. Readiness procedure and offline harness regressions not yet added.
+### Phase 4 — Privacy Live E2E Readiness (procedure authored, live not executed)
 
-### Phase 5 — DLQ diagnostics (not implemented)
-- No root cause invented. Original isolated DLQ destroyed during QA-01B; historical evidence insufficient for confirmed root cause from this session. Bounded read-only diagnostic procedure not yet authored.
+**Status:** readiness procedure and offline harness coverage documented; **privacy live E2E not executed**. No live gates enabled, no credentials created/exposed, no IAM changes, no AWS mutations.
 
-## Regression tests / validation
+#### Gated reproducible procedure (synthetic only)
+1. **Preconditions/gates (all required):** isolated test stack only; explicit human approval for AWS reads/writes in test account; `ALLOW_AWS_OPERATIONS` and test harness gates set per test policy; no production/shared/RIS resources. Synthetic subject IDs/emails only (no real PII).
+2. **Identity/token setup:** create dedicated ephemeral Cognito test user(s) with least privilege in the isolated user pool; obtain tokens via approved test flow; store no tokens in repo/logs; redact in artifacts.
+3. **Empty-baseline verification:** confirm no pre-existing records for synthetic subject in Orders/Idempotency/Audit/Backup/Privacy marker locations (read-only checks; record sanitized counts).
+4. **Privacy execution:** run `tests/test_privacy_e2e.py` only after gates satisfied; capture sanitized request/response correlation, object keys/counts, deletion/erasure evidence.
+5. **Cleanup:** delete synthetic Cognito user(s), created orders, idempotency/audit/erasure artifacts, and local temp files; verify empty baseline restored.
+6. **Evidence:** record exact command, env/gates (redacted), sanitized outputs, and cleanup proof in execution report; no PASS claim without evidence.
 
-| Suite | Result | Evidence |
-|---|---:|---|
-| installer.tests.test_version_binding + test_plan_manifest (targeted) | 55 OK | `PYTHONPATH=. python3 -m unittest installer.tests.test_version_binding installer.tests.test_plan_manifest` |
-| installer.tests.test_destroy_policy (Step 3) | 10 OK | `PYTHONPATH=. python3 -m unittest installer.tests.test_destroy_policy` |
-| installer.tests.test_remediation_phase1_phase2 (Step 1/2 matrix) | 11 OK | `PYTHONPATH=. python3 -m unittest installer.tests.test_remediation_phase1_phase2` |
-| installer full discover | 706 OK, 2 skipped | `PYTHONPATH=. python3 -m unittest discover -s installer/tests` |
-| lambda compileall | PASS | `python3 -m compileall -q lambda/src lambda/tests` |
-| lambda unit tests | 456 OK | `PYTHONPATH=lambda/src python3 -m unittest discover -s lambda/tests` |
-| module_builder tests | 129 OK | `PYTHONPATH=. python3 -m unittest discover -s module_builder/tests` |
-| scripts tests | 28 OK | `cd scripts && python3 -m unittest discover -s tests` |
-| security tests | 74 OK | `PYTHONPATH=. python3 -m unittest discover -s tests/security` |
-| cognito_backup tests | 2 PASS (script-style) | `PYTHONPATH=. python3 cognito_backup/tests/test_manifest.py`; `PYTHONPATH=. python3 cognito_backup/tests/test_restore.py` |
-| e2e harness unit tests | 20 OK, 4 skipped | `PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_e2e_*.py'` |
-| privacy harness unit tests | 16 OK, 1 skipped | `PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_privacy_*.py'` |
-| terraform fmt -check (root, recursive) | PASS | `terraform fmt -check -recursive` in `terraform/` |
-| terraform init -backend=false/validate (root, temp copy) | PASS | clean temp copy; needed `lambda/dist/cognito_backup.zip` present in temp layout |
-| terraform init -backend=false/validate (bootstrap, temp copy) | PASS | clean temp copy |
+#### Offline readiness/harness coverage
+- `PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_privacy_*.py'` → **16 OK, 1 skipped** (harness regression coverage; live E2E still gated/blocked).
 
-## Not run / blocked in this session
-- Full Phase 6 matrix as written (backup/restore, order lifecycle/recovery, HMAC/auth, privacy/erasure, RC4/RIS contract, workflow/packaging suites) not exhaustively enumerated/run beyond suites above; many are covered by lambda/installer/module_builder/security suites but not explicitly mapped here.
+### Phase 5 — DLQ Diagnostics (procedure authored, root cause unresolved)
+
+**Status:** historical root cause remains **UNKNOWN/UNRESOLVED**. No root cause invented. Original isolated QA-01B DLQ was destroyed; insufficient historical evidence for confirmation.
+
+#### Bounded read-only diagnostic procedure (next lifecycle test)
+1. **Before teardown, capture read-only evidence** (isolated stack only): DLQ `ApproximateNumberOfMessagesVisible/NotVisible`, message attributes/IDs count only (no body exfiltration of sensitive data), Lambda error/invocation/throttle metrics, CloudWatch log correlation by request/order/trace IDs, retry/DLQ redrive config snapshot.
+2. **Correlation:** map DLQ message timestamp/window to order create/worker invocations and API responses; capture sanitized log excerpts.
+3. **No mutation:** do **not** consume, delete, replay, purge, or redrive DLQ messages during diagnostics unless separately approved.
+4. **Decision rule:** classify root cause only with concrete evidence; otherwise keep `UNRESOLVED` with collected artifacts and blocker.
+
+## Phase 6 — Regression Matrix / QA-02 Procedure
+
+### Required matrix mapping (local/offline where possible)
+
+| Area | Actual suite/command | Result | Notes |
+|---|---|---:|---|
+| Installer unit/regression | `PYTHONPATH=. python3 -m unittest discover -s installer/tests` | 717 OK, 2 skipped | includes destroy policy and Phase 1/2 matrix |
+| Manifest/binding | `installer.tests.test_version_binding`, `test_plan_manifest`, `test_remediation_phase1_phase2` | covered in installer discover | modified/missing manifest, plan checksum, account/workspace/region, op mismatch, fingerprint cases |
+| Lambda | `python3 -m compileall -q lambda/src lambda/tests`; `PYTHONPATH=lambda/src python3 -m unittest discover -s lambda/tests` | PASS / 456 OK | covers handler/lifecycle/auth/HMAC paths present in unit tests |
+| Module builder | `PYTHONPATH=. python3 -m unittest discover -s module_builder/tests` | 129 OK | packaging/module-builder contracts |
+| Scripts | `cd scripts && python3 -m unittest discover -s tests` | 28 OK | seed/cleanup tooling |
+| Security | `PYTHONPATH=. python3 -m unittest discover -s tests/security` | 74 OK | security regression suite |
+| Cognito backup | `PYTHONPATH=. python3 cognito_backup/tests/test_manifest.py`; `test_restore.py` | 2 PASS | script-style tests |
+| E2E harness (offline) | `PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_e2e_*.py'` | 20 OK, 4 skipped | no live AWS |
+| Privacy harness (offline) | `PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_privacy_*.py'` | 16 OK, 1 skipped | no live AWS |
+| Terraform fmt/validate | `terraform fmt -check -recursive`; `init -backend=false`+`validate` root/bootstrap temp copies | PASS | no remote backend; no plan/apply/destroy |
+| Provider locks | root `terraform/.terraform.lock.hcl` 6.65.0; bootstrap 6.74.0 | unchanged | no dependency/provider upgrades |
+| RC4/RIS contract | not re-run as dedicated live contract in this batch | NOT RUN | local unit coverage exists in installer/module/lambda suites; live contract verification requires approved environment |
+
+### Not run / blocked
 - Live installer deploy/destroy against isolated AWS — **not executed** (no AWS mutation authorized).
-- Privacy live E2E — **not executed**.
-- DLQ root cause confirmation — **unresolved** (insufficient historical evidence).
-- Draft PR creation and final-HEAD CI/Security Gate log verification — **not completed**.
+- Privacy live E2E — **not executed** (gates/prereqs/approval required).
+- DLQ root cause confirmation — **unresolved**.
+- Full dedicated RC4/RIS live contract/deployment checks — **not executed**.
+- Draft PR creation and final-HEAD CI/Security Gate log verification — **not completed in this batch**.
+
+### Exact MO-AWS-FULL-LIFECYCLE-QA-02 procedure (separate approval gates)
+
+**Scope:** isolated namespace/workspace only; no shared/production/RIS mutation. Reuse QA-01 isolation model unless separately approved.
+
+1. **Preflight (no mutation):** verify clean branch, approved commit SHA, CI green, provider locks unchanged, backend contract, identity bindings, budget/cost guardrails, empty target workspace/prefix expectations. Record evidence.
+2. **Plan (remote read-only plan, approval gate A):** run installer `plan --remote` for isolated workspace. Capture plan artifact, manifest, SHA256, resource inventory, safety/drift/binding report. **STOP for explicit human approval** before any apply.
+3. **Apply (approval gate B, separate):** only after gate A approved exact plan SHA. Run installer `deploy --plan <approved> --yes` with ALLOW_AWS_OPERATIONS explicitly set for the approved run. Capture init/workspace selection, manifest verification, apply output, state summary. No direct Terraform fallback except evidence-only diagnosis; any fallback is deviation and must be reported.
+4. **Smoke + functional (no extra mutation beyond test data):** run approved smoke checks, async E2E, and gated privacy readiness checks as authorized. Capture sanitized evidence and cleanup.
+5. **Destroy plan (approval gate C):** run installer remote destroy plan. Capture plan SHA256, complete deletion inventory, protected-scope/ownership/drift checks. **STOP for explicit human approval**.
+6. **Destroy (approval gate D, separate):** only after gate C approved exact destroy plan SHA. Run installer `destroy --plan <approved> --yes`. Verify post-destroy state empty, retained shared backend resources untouched, temp credentials cleaned.
+7. **Closeout:** update execution report/auditlog, classify PASS/PARTIAL/BLOCKED with evidence, no main merge without required checks.
 
 ## Compatibility / safety assertions
-- ALLOW_AWS_OPERATIONS, identity, manifest, version binding, backup, upgrade safety gates remain present.
-- No provider/dependency upgrades made. Root lock 6.65.0 and bootstrap lock 6.74.0 unchanged by this remediation.
-- No AWS mutations performed. No remote state manipulation. No main merge/push.
+- ALLOW_AWS_OPERATIONS, identity, manifest, version binding, backup, upgrade safety gates remain present; destroy execution hardened (fail-closed).
+- No provider/dependency upgrades made. Root lock 6.65.0 and bootstrap lock 6.74.0 unchanged.
+- No AWS mutations performed. No remote state manipulation. No live plan/apply/destroy. No main merge/push.
 
 ## Remaining blockers / next required work
-1. Complete Phase 3: align destroy readiness/safety/ownership/protected-scope/drift classification and messages; add required regression matrix.
-2. Complete Phase 1/2 regression matrices listed in task (manifest missing/modified/plan modified/incorrect account-workspace-region/legacy handling; fresh temp dir/existing dir/workspace mismatch/missing backend config/init failure/provider init failure/state mismatch/apply+destroy paths).
-3. Phase 4: author gated privacy live E2E readiness procedure and offline harness regressions; do not claim live PASS.
-4. Phase 5: author bounded read-only DLQ diagnostics procedure for next lifecycle test; confirm root cause only with evidence.
-5. Phase 6: run full required regression matrix and terraform checks as specified; document exact next full AWS lifecycle QA procedure.
-6. Phase 7: finalize consolidated report, update AI_AUDITLOG/report indexes, create draft PR, verify 5 CI checks and Security Gate logs on final remote HEAD.
+1. **Phase 3 completion:** full ownership/scope/protected-resource authorization alignment beyond static pattern checks; readiness classification harmonization; actionable error-message pass; complete remaining regression matrix cases (shared/prod/RIS outside authorized scope proof, unknown ownership, unresolved drift, legacy artifact handling where safe).
+2. **Phase 1/2 completion:** add behavioral init-failure/state-mismatch/TF_DATA_DIR/workspace-mismatch coverage for apply+destroy; keep no remote backend ops.
+3. **Phase 4 live:** execute gated privacy live E2E only with explicit approval/prereqs; current state is readiness-only.
+4. **Phase 5 evidence:** capture bounded read-only DLQ diagnostics in next approved lifecycle test; do not declare root cause without evidence.
+5. **Phase 7:** create consolidated draft PR from `feature/mo-installer-lifecycle-remediation-01`, verify 5 required CI checks and inspect actual Security Gate logs/SARIF evidence on final remote HEAD. No main merge.
+6. **Live verification:** separate authorized MO-AWS-FULL-LIFECYCLE-QA-02 required before claiming installer live deploy/destroy fixed.
 
 ## Final classification
 **BLOCKED — CONCRETE EVIDENCE REQUIRED**
 
-Rationale: core installer init/path and manifest/fingerprint binding defects have local fixes and local regression evidence, but live installer execution is not yet verified in AWS; Phase 3-7 required outputs (full destroy policy consistency, privacy readiness, DLQ diagnostics procedure, full regression matrix, draft PR + CI/Security Gate verification) are incomplete.
+Rationale: local remediation/hardening and offline regressions improved installer manifest/binding/init/destroy safety, and Phase 4/5/6 procedures are documented; however live installer execution is not yet verified in AWS, privacy live E2E was not executed, DLQ root cause remains unresolved, and draft PR/final-head CI+Security Gate evidence is not yet complete.
