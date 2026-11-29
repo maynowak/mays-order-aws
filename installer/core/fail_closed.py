@@ -19,26 +19,6 @@ from contextlib import contextmanager
 from installer.core.deployment_identity import DeploymentId, DeploymentContext
 
 
-class FailClosedError(Exception):
-    """Exception raised when fail-closed policy triggers."""
-    pass
-
-
-class ValidationFailedError(FailClosedError):
-    """Raised when validation fails and fail-closed policy applies."""
-    pass
-
-
-class SecurityViolationError(FailClosedError):
-    """Raised when a security boundary is violated."""
-    pass
-
-
-class UncertainStateError(FailClosedError):
-    """Raised when system state cannot be determined with certainty."""
-    pass
-
-
 class FailClosedPolicy(Enum):
     """Fail-closed policy modes."""
     STRICT = "strict"        # Fail on any uncertainty
@@ -275,28 +255,6 @@ def fail_closed_context(config: Optional["FailClosedConfig"] = None):
         raise
     except Exception as e:
         raise FailClosedError(f"Unexpected error: {e}") from e
-
-
-def fail_closed(config: Optional["FailClosedConfig"] = None) -> Callable:
-    """
-    Decorator that enforces fail-closed behavior on a function.
-    
-    Usage:
-        @fail_closed()
-        def my_function():
-            ...
-    """
-    def decorator(func: Callable) -> Callable:
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            try:
-                return func(*args, **kwargs)
-            except FailClosedError:
-                raise
-            except Exception as e:
-                raise FailClosedError(f"Unexpected error in {func.__name__}: {e}") from e
-        return wraps(func)(wrapper)
-    return decorator
 
 
 @contextmanager

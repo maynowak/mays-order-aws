@@ -214,8 +214,6 @@ class TestProcessingClaim(unittest.TestCase):
 
     def test_cancelled_order_is_not_claimed(self):
         handler_type = processing_handler()
-        client = FakeDynamo(item(orderType={"S": handler_type}))
-        outcome = run(client, status="CONFIRMED")  # Zielstatus
         # Order im Zustand CANCELLED: Statusuebergang wird abgelehnt
         cancelled = FakeDynamo(item(status="CANCELLED", orderType={"S": handler_type}))
         outcome = run(cancelled)

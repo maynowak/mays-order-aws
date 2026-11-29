@@ -11,7 +11,6 @@ from datetime import datetime, timedelta, timezone
 import index
 import recovery
 import sqs_handler
-from order_service import create_order_service
 
 sys.path.insert(0, os.path.dirname(__file__))
 

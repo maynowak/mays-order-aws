@@ -15,7 +15,6 @@ from tests.e2e_harness import (
 )
 from tests.privacy_e2e_harness import (
     PrivacyInvokeClient,
-    PrivacyLiveConfig,
     PrivacyResponse,
     decode_jwt_subject,
     make_privacy_context,

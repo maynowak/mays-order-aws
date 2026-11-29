@@ -27,7 +27,6 @@ from installer.core.deployment_identity import (
     SemanticVersion,
 )
 from installer.core.fail_closed import (
-    FailClosedConfig,
     FailClosedError,
     FailClosedGuard,
     FailClosedPolicy,

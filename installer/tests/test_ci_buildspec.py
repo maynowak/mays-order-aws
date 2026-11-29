@@ -23,6 +23,7 @@ class TestValidateBuildspecArtifactGate(unittest.TestCase):
             if needle in line:
                 return index
         self.fail(f"Buildspec enthaelt nicht: {needle}")
+        raise AssertionError("unreachable")
 
     def test_committed_artifact_is_verified_before_rebuild(self):
         verify = self._index_of("verify_lambda_zip('lambda')")

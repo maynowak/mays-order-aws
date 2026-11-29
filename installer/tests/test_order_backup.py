@@ -8,16 +8,15 @@ from __future__ import annotations
 import dataclasses
 import json
 import os
-import re
 import tempfile
 import unittest
+import unittest.mock
 from datetime import datetime, timezone
 from pathlib import Path
 
 from installer.core import order_backup as ob
 from installer.core.order_backup import (
     BACKUP_AVAILABLE,
-    BACKUP_CREATING,
     BACKUP_FAILED,
     BACKUP_TIMEOUT,
     CODE_ACCESS_DENIED,
@@ -607,8 +606,13 @@ class TestDryRunAndSafety(unittest.TestCase):
         self.assertNotIn("botocore", source)
 
     def test_execute_requires_injected_client(self) -> None:
-        with self.assertRaises(TypeError):
-            execute_order_backup(expected=make_expected())  # type: ignore[call-arg]
+        import inspect
+
+        params = inspect.signature(execute_order_backup).parameters
+        self.assertIn("client", params)
+        self.assertEqual(params["client"].default, inspect.Parameter.empty)
+        self.assertIn("expected", params)
+        self.assertEqual(params["expected"].default, inspect.Parameter.empty)
 
     def test_no_network_in_dry_run_plan(self) -> None:
         # plan_order_backup hat keinen Client-Parameter; ein Aufruf kann keinen
@@ -665,7 +669,6 @@ class TestCliSafety(unittest.TestCase):
 
     def test_cli_dry_run_never_imports_boto3(self) -> None:
         import sys
-        from unittest import mock
 
         class Exploding:
             def __getattr__(self, name):

@@ -36,7 +36,6 @@ from installer.core.order_erasure_ledger import (
     RestoreContext,
     RestoredOrder,
     ErasureEvent,
-    ErasureLedger,
     approve_cutover,
     build_privacy_readiness,
     load_ledger,

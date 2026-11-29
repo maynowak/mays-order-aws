@@ -12,7 +12,6 @@ from errors import (
     error_body,
     internal_error,
     json_default,
-    unauthorized_error,
     validation_error,
 )
 from identity import extract_verified_subject, resolve_order_identity_from_event
@@ -26,7 +25,6 @@ SQS_QUEUE_URL = os.environ.get("SQS_QUEUE_URL")
 # Eigentümer-Identität (MO-RC4-P02): ausschließlich aus dem verifizierten
 # JWT-Autorisator-Kontext, nie aus dem Request-Body. Cognito-`sub` ist eine
 # stabile, unveränderliche Benutzer-ID.
-_MAX_SUBJECT_ID_LENGTH = 256
 
 
 def extract_subject_id(event: Dict[str, Any]) -> str:

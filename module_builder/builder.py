@@ -94,6 +94,7 @@ def _extract_terraform_block(main_tf_text: str) -> tuple:
                 return block, rest
         i += 1
     _fail("terraform-Block in main.tf nicht korrekt geschlossen (Brace-Matching).")
+    raise SystemExit("unreachable")
 
 
 # ---------- B1: Block-Splitter für freie Modulauswahl ----------

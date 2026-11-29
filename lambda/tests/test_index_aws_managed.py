@@ -6,7 +6,6 @@ import types
 import unittest
 
 import index
-import order_service
 import secret_provider
 
 ARN_A = "arn:aws:secretsmanager:eu-central-1:123456789012:secret:orders/a-AbCdEf"

@@ -16,18 +16,6 @@ from typing import Optional
 from installer.core.deployment_identity import (
     DeploymentContext,
     DeploymentId,
-    SemanticVersion,
-    DevelopmentPhase,
-    DevelopmentState,
-    DevelopmentStatus,
-    PlanOperation,
-    PlanMetadata,
-    PlanIdentity,
-    TagSet,
-    ResourceOwnership,
-    OwnershipStatus,
-    DeploymentContext,
-    create_deployment_context,
 )
 
 from installer.core.aws_context import AWSProfileValidator, AWSExecutionContext, AWSValidationError
