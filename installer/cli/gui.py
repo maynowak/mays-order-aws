@@ -247,7 +247,6 @@ class ShellGUI:
                 cat_checks = [c for c in self.context._last_validation.checks] if hasattr(self.context, '_last_validation') else []
 
             # For now, just show all checks
-            pass
 
         # Store validation for display
         self.context._last_validation = result

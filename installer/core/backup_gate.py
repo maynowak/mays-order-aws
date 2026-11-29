@@ -121,7 +121,6 @@ class BackupEvidenceAssessment:
             "stateSerial": self.state_serial,
             "stateFingerprint": self.state_fingerprint,
             "stateFingerprintVersion": self.state_fingerprint_version,
-            "backupArn": self.backup_arn,
             "evidenceKind": self.evidence_kind,
         }
 

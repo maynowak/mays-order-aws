@@ -128,9 +128,11 @@ class RepoValidator:
                 all_ok = False
 
         # Test CLI import
+        cli_cls = None
         try:
             sys.path.insert(0, str(self.repo_root))
-            from installer.cli.main import InstallerCLI
+            from installer.cli.main import InstallerCLI as _InstallerCLI
+            cli_cls = _InstallerCLI
             print_ok("installer.cli.main importable")
         except ImportError as e:
             print_fail(f"installer.cli.main import failed: {e}")
@@ -150,12 +152,16 @@ class RepoValidator:
             all_ok = False
 
         # Test CLI instantiation
-        try:
-            cli = InstallerCLI()
-            print_ok("InstallerCLI instantiable")
-        except Exception as e:
-            print_fail(f"InstallerCLI instantiation failed: {e}")
-            self._add_error(f"InstallerCLI instantiation failed: {e}")
+        if cli_cls is not None:
+            try:
+                cli_cls()
+                print_ok("InstallerCLI instantiable")
+            except Exception as e:
+                print_fail(f"InstallerCLI instantiation failed: {e}")
+                self._add_error(f"InstallerCLI instantiation failed: {e}")
+                all_ok = False
+        else:
+            print_fail("InstallerCLI instantiation skipped (import failed)")
             all_ok = False
 
         return all_ok

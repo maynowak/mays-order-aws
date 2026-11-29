@@ -160,6 +160,12 @@ class DevelopmentState:
             return self.version > other.version
         return self.phase.step > other.phase.step
 
+    def __ge__(self, other: "DevelopmentState") -> bool:
+        return self == other or self > other
+
+    def __le__(self, other: "DevelopmentState") -> bool:
+        return not self > other
+
 
 @dataclass
 class DeploymentId:

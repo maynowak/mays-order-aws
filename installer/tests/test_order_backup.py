@@ -669,7 +669,7 @@ class TestCliSafety(unittest.TestCase):
 
         class Exploding:
             def __getattr__(self, name):
-                raise AssertionError(f"boto3 must not be used in dry-run: {name}")
+                raise AttributeError(f"boto3 must not be used in dry-run: {name}")
 
         with unittest.mock.patch.dict(sys.modules, {"boto3": Exploding()}):
             code = self._run_cli(

@@ -1684,7 +1684,7 @@ class InstallerCLI:
                     import os
                     try:
                         os.unlink(plan_json_path)
-                    except:
+                    except OSError:
                         pass
         else:
             print("\nSkipping policy gate check (dry-run mode)")
@@ -2206,8 +2206,6 @@ class InstallerCLI:
         print("Region: {}".format(context.aws_region))
         print("Project: {}".format(context.project_name))
         print("Environment: {}".format(context.environment))
-        return 0
-
         return 0
 
     def _cmd_gui(self, context: "InstallationContext", parsed, run_dir: Path) -> int:

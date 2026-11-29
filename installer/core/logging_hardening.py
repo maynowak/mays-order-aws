@@ -537,9 +537,7 @@ def setup_logging(
             backupCount=5
         )
         file_handler.setLevel(logging.DEBUG)
-        file_handler.setFormatter(StructuredLogFormatter() if True else logging.Formatter(
-            '%(asctime)s %(levelname)s %(name)s: %(message)s'
-        ))
+        file_handler.setFormatter(StructuredLogFormatter())
         file_handler.addFilter(SecretFilter())
         logging.getLogger().addHandler(file_handler)
     

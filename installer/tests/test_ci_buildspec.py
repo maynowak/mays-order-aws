@@ -56,6 +56,7 @@ class TestValidateBuildspecArtifactGate(unittest.TestCase):
             import yaml
         except ImportError:  # pragma: no cover - CI-freundlich
             self.skipTest("PyYAML nicht installiert")
+            return
         document = yaml.safe_load(self.text)
         commands = document["phases"]["build"]["commands"]
         self.assertTrue(any("verify_lambda_zip" in str(command) for command in commands))
