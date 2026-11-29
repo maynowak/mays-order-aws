@@ -88,11 +88,27 @@
 - **Historical alert reconciliation:** #1 py/clear-text-logging-sensitive-data FIXED, #145 py/overly-permissive-file FIXED, #146 py/overly-permissive-file FIXED, #296 SEC01-TERRAFORM_PROVIDER-CONSTRAINT_UNSATISFIED FIXED, #297 FIXED, #298 SEC01-TERRAFORM_PROVIDER-CURRENT FIXED. No alert dismissals.
 - **Observed non-gate run:** Dependabot Updates run 46253156121 (terraform update, head 0a18ee56) failed; automated dependabot workflow, not Security Gate, no dependency upgrade performed.
 
+## ORCHESTRATOR-03D — Documentation Closeout & Dependabot Lockfile Repair
+
+### Phase 1 — Documentation Closeout (COMPLETE)
+- **PR #13 preflight:** APPROVED_HEAD `efa7a65c17f4c1edcba61da3e31f763b7a1b74e3` verified, OPEN/CLEAN/not draft, doc-only 2 files (`docs/AI_AUDITLOG.md`, `docs/reports/MO-GH-SEC-ORCHESTRATOR-03-EXECUTION.md`), all 5 checks SUCCESS, main protected/expected `0a18ee56b5327a46d80ddd2b1f3d2fa051472cc7`.
+- **Controlled merge:** PR #13 merged via protected GitHub PR merge. Merge SHA `05d9130d70e112a24c7f9bf547578b91c7dc8238`, mergedAt 2026-11-29T11:00:27Z. `origin/main` = merge SHA.
+- **Main CI verification:** [46255067091](https://github.com/maynowak/mays-order-aws/actions/runs/46255067091) (head 05d9130d, Security & Dependency Analysis) SUCCESS; CodeQL Analysis / Analyze (python), Dependency Change Detection / Dependency Change Detection, Security Gate all SUCCESS. No deviation.
+
+### Phase 2 — Dependabot Lockfile Repair (DRAFT PR OPEN)
+- **Failure confirmed:** Dependabot run [46253156121](https://github.com/maynowak/mays-order-aws/actions/runs/46253156121), job `141315735624` (`terraform in /terraform - Update #1736893169`): `terraform init -backend=false` failed with "Invalid provider version constraints in .terraform.lock.hcl line 6 ... must be written in normalized form: ">= 6.0.0"".
+- **Root cause:** `terraform/.terraform.lock.hcl` recorded `constraints = ">= 6.0"` (non-normalized) for `hashicorp/aws` while version/hashes were for 6.65.0. `terraform/main.tf` declares `>= 6.0` (semantically equivalent); bootstrap lockfile already normalized.
+- **Fix (minimal):** Normalized `terraform/.terraform.lock.hcl` constraint to `>= 6.0.0`. Preserved `version = "6.65.0"` and all integrity hashes unchanged. No provider/dependency upgrade.
+- **Validation:** `TF_DATA_DIR=/tmp/opencode/tfdata-orch03d terraform -chdir=terraform init -backend=false -input=false -no-color` PASS (reused lockfile, installed hashicorp/aws v6.65.0). `tests/security` 67 PASS. No AWS/Terraform state/backend mutation.
+- **Semantic equivalence:** `>= 6.0` and `>= 6.0.0` are semantically equivalent Terraform version constraints; locked version/hashes unchanged.
+- **Available Dependabot evidence:** Original failure reproduced from logs; fix addresses exact reported normalization error. Post-merge Dependabot re-run on main not yet observed (requires merge of correction PR / Dependabot schedule/trigger).
+
 ## Remaining Blockers / Separately Required Authorizations
 - 101 PR/main CodeQL quality LOW findings remain (default-branch open alerts reconciled to 101 CodeQL + 1 dependency advisory). 0 CRITICAL/HIGH. Non-blocking; no quality-cleanup restart required.
 - Terraform provider advisory `SEC01-TERRAFORM_PROVIDER-UPDATE_AVAILABLE` remains; separate authorization/compatibility validation required. No upgrade performed.
 - Deep SEC-10 IAM/encryption/logging/SBOM audit incomplete; SBOM platform addition authorization-required.
+- ORCH-03D correction PR requires independent review and separate merge authorization; Dependabot main re-run evidence pending after merge.
 - No alert dismissals/suppressions; no AWS/Terraform mutations; no RC4 upgrade or RIS deployment.
 
 ## RC4/RIS Compatibility Assessment
-- No changes to public API contracts, lifecycle, ownership, or delivery semantics. Fixes are quality/guard/import/test adjustments; local regressions PASS; main CI green.
+- No changes to public API contracts, lifecycle, ownership, or delivery semantics. Fixes are quality/guard/import/test/doc/lockfile-normalization adjustments; local regressions PASS; main CI green.
