@@ -151,7 +151,7 @@ class SecretProvider(Protocol):
     """Minimal provider contract shared by ENV/AWS_MANAGED/APP_MANAGED."""
 
     def resolve(self) -> "SecretMaterial":
-        ...
+        """Resolve secret material."""
 
 
 @dataclass(frozen=True)

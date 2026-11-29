@@ -126,8 +126,10 @@ def build_readiness_report(payload: ReadinessInput) -> Dict[str, Any]:
         "blockingReasons": payload.blocking_reasons,
         "nextSteps": next_steps,
         "evidenceLimits": [
-            "Readiness ist keine Ausfuehrungsfreigabe; Apply prueft P0A/P0B/P0C und "
-            "die Backup-Evidenz erneut.",
+            (
+                "Readiness ist keine Ausfuehrungsfreigabe; Apply prueft P0A/P0B/P0C und "
+                "die Backup-Evidenz erneut."
+            ),
             "SemVer-Differenz ist kein technischer Kompatibilitaetsnachweis.",
             "Die Minor-Matrix gilt nur fuer exakt belegte Deployment-Versionspaare.",
             "Drift deckt nur Ressourcen ab, die Terraform beim Refresh liest (TOCTOU).",

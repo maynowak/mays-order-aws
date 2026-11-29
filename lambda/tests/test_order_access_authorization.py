@@ -3,7 +3,6 @@
 import json
 import os
 import unittest
-from unittest import mock
 
 import index
 import sqs_handler
@@ -194,7 +193,7 @@ class TestListAuthorization(unittest.TestCase):
     def test_uses_gsi2_not_gsi1(self):
         table = FakeTable([make_item()])
         service = create_order_service("mays-orders", table)
-        with mock.patch.object(table, "query", wraps=table.query) as spy:
+        with unittest.mock.patch.object(table, "query", wraps=table.query) as spy:
             service.list_orders(20, identity=IDENTITY)
         kwargs = spy.call_args.kwargs
         self.assertEqual(kwargs["IndexName"], "gsi2")
@@ -342,8 +341,8 @@ def auth_event(route_key, sub=OWNER, iss="https://cognito-idp.eu-central-1.amazo
 
 class TestHandlerAuthorization(unittest.TestCase):
     def _call(self, event):
-        with mock.patch("index.create_order_service", return_value=FakeHandlerService()), \
-             mock.patch.dict("index.os.environ", {"ORDERS_TABLE": "mays-orders"}):
+        with unittest.mock.patch("index.create_order_service", return_value=FakeHandlerService()), \
+             unittest.mock.patch.dict("index.os.environ", {"ORDERS_TABLE": "mays-orders"}):
             return index.handler(event, None)
 
     def test_get_without_identity_is_401(self):
@@ -401,8 +400,8 @@ class TestWorkerUnaffected(unittest.TestCase):
                 return {}
 
         client = WorkerClient()
-        with mock.patch.object(sqs_handler, "_get_dynamodb_client", return_value=client), \
-             mock.patch.dict("sqs_handler.os.environ", {"ORDERS_TABLE": "mays-orders"}):
+        with unittest.mock.patch.object(sqs_handler, "_get_dynamodb_client", return_value=client), \
+             unittest.mock.patch.dict("sqs_handler.os.environ", {"ORDERS_TABLE": "mays-orders"}):
             outcome = sqs_handler._process_order(ORDER_ID, "CONFIRMED", {})
 
         self.assertEqual(outcome, sqs_handler.OUTCOME_PROCESSED)

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 FINGERPRINT_VERSION = "canonical-sha256-v1"
 

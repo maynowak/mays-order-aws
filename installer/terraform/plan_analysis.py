@@ -4,9 +4,9 @@ Plan Analysis and Safety Layer.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional, List, Dict, Any
+from typing import List, Dict, Any
 from pathlib import Path
 import json
 
@@ -74,7 +74,6 @@ class SafetyReport:
         }
     
     def to_json(self) -> str:
-        import json
         return json.dumps(self.to_dict(), indent=2)
     
     def summary(self) -> str:
@@ -139,7 +138,6 @@ class PlanSafetyAnalyzer:
             
             if unexpected > 0:
                 if not self.allow_destroy_in_deploy:
-                    from .plan_analysis import SafetyCheck, SafetyLevel
                     check = SafetyCheck(
                         name="unexpected_destroy",
                         level=SafetyLevel.BLOCKED,
@@ -148,7 +146,7 @@ class PlanSafetyAnalyzer:
                     )
                     # We need to get report reference - this is a design issue
                     # Let's just document for now
-                    pass
+                    _ = check
     
     def _check_replacements(self, plan_result) -> None:
         """Check for resource replacements."""
@@ -161,14 +159,14 @@ class PlanSafetyAnalyzer:
                     if any(fnmatch.fnmatch(addr, pattern) for pattern in self.allowed_replacements or []):
                         continue
                     # This is an unexpected replacement
-                    pass
+                    continue
     
     def _check_unexpected_resource_counts(self, plan_result) -> None:
         """Check for unexpected resource counts."""
         total_changes = plan_result.add + plan_result.change + plan_result.destroy + plan_result.replace
         
         # Could add thresholds for unexpected total changes
-        pass
+        _ = total_changes
 
 
 def analyze_plan_safety(

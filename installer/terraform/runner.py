@@ -11,8 +11,8 @@ import time
 from dataclasses import dataclass, asdict, field
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, List, Dict, Any, Tuple
-import shlex
+from typing import Optional, List, Tuple
+
 
 # MO-RC4-TERRAFORM-TIMEOUT-FIX-01: operation-specific process timeouts.
 # Short/read-only Terraform commands keep 180s; apply and destroy need a
@@ -66,7 +66,6 @@ class TerraformCommandAudit:
         return asdict(self)
     
     def to_json(self) -> str:
-        import json
         return json.dumps(self.to_dict(), indent=2, default=str)
 
 
@@ -119,7 +118,6 @@ class TerraformResult:
         return asdict(self)
     
     def to_json(self) -> str:
-        import json
         return json.dumps(self.to_dict(), indent=2, default=str)
 
 
@@ -472,7 +470,6 @@ class TerraformRunner:
             return False, f"Cannot read plan file: {result.stderr}"
         
         try:
-            import json
             plan_json = json.loads(result.stdout)
             
             # Check provider configuration for region
@@ -682,12 +679,10 @@ class PlanResult:
         return result
     
     def to_dict(self) -> dict:
-        import json
         from dataclasses import asdict
         return asdict(self)
     
     def to_json(self) -> str:
-        import json
         return json.dumps(self.to_dict(), indent=2, default=str)
     
     def summary(self) -> str:

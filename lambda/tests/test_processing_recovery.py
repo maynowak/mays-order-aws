@@ -1,13 +1,12 @@
 """MO-RC4-P02I-B2 — automatische Processing-Recovery + GSI3-Pflege."""
 
-import io
+
 import json
 import os
 import sys
 import unittest
-from contextlib import redirect_stdout
+
 from datetime import datetime, timedelta, timezone
-from unittest import mock
 
 import index
 import recovery
@@ -256,13 +255,13 @@ class TestProcessingRecoveryLimits(unittest.TestCase):
 
 class TestInternalAction(unittest.TestCase):
     def _call(self, event):
-        with mock.patch("boto3.resource"), \
-             mock.patch.dict("index.os.environ", {"ORDERS_TABLE": "mays-orders"}), \
-             mock.patch("index.create_order_service"):
+        with unittest.mock.patch("boto3.resource"), \
+             unittest.mock.patch.dict("index.os.environ", {"ORDERS_TABLE": "mays-orders"}), \
+             unittest.mock.patch("index.create_order_service"):
             return index.handler(event, None)
 
     def test_processing_scan_returns_report(self):
-        with mock.patch("recovery.run_processing_recovery",
+        with unittest.mock.patch("recovery.run_processing_recovery",
                         return_value={"status": "COMPLETED", "sent": 2}) as runner:
             response = self._call({"internalAction": "processing/scan",
                                    "options": {"limit": 5, "safetyMarginSeconds": 90}})
@@ -272,7 +271,7 @@ class TestInternalAction(unittest.TestCase):
         self.assertEqual(runner.call_args.kwargs["safety_margin_seconds"], 90)
 
     def test_delivery_action_still_works(self):
-        with mock.patch("recovery.run_recovery", return_value={"status": "COMPLETED"}) as runner:
+        with unittest.mock.patch("recovery.run_recovery", return_value={"status": "COMPLETED"}) as runner:
             response = self._call({"internalAction": "recovery/scan"})
         self.assertEqual(response["statusCode"], 200)
         runner.assert_called_once()
@@ -290,8 +289,8 @@ class TestGsi3Maintenance(unittest.TestCase):
             def send_message(self, **kwargs):
                 sent.append(json.loads(kwargs["MessageBody"]))
 
-        with mock.patch.object(index, "SQS_QUEUE_URL", "https://sqs.test/queue"), \
-             mock.patch.object(index, "_get_sqs_client", return_value=FakeSQS()):
+        with unittest.mock.patch.object(index, "SQS_QUEUE_URL", "https://sqs.test/queue"), \
+             unittest.mock.patch.object(index, "_get_sqs_client", return_value=FakeSQS()):
             index._send_processing_recovery(ORDER_ID, status="PROCESSING")
 
         self.assertEqual(sent[0]["orderId"], ORDER_ID)

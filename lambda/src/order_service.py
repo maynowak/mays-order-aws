@@ -26,7 +26,7 @@ from identity import (
     privacy_scope_consumer,
 )
 from state_machine import can_transition
-from order_types import GSI1_PK, GSI2_NAME, GSI2_PK_PREFIX, ORDER_ID_PREFIX, ORDER_SK, TABLE_INDEX_NAME
+from order_types import GSI1_PK, GSI2_NAME, GSI2_PK_PREFIX, ORDER_ID_PREFIX, ORDER_SK
 from secret_provider import (
     SecretProvider,
     SecretProviderError,

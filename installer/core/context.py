@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Optional
 
 from installer.core.deployment_identity import (
     DeploymentContext,
@@ -445,14 +445,12 @@ class ValidationLayer:
 
     def _check_terraform_version(self) -> None:
         """Check Terraform version meets minimum."""
-        import re
         try:
             result = subprocess.run(
                 ["terraform", "version", "-json"],
                 capture_output=True, text=True, timeout=10
             )
             if result.returncode == 0:
-                import json
                 version_info = json.loads(result.stdout)
                 version_str = version_info.get("terraform_version", "")
 

@@ -8,7 +8,7 @@ import sys
 import os
 import signal
 import sys
-from typing import Optional, List, Callable, Any
+from typing import Callable, Any
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -18,14 +18,12 @@ from installer.core.deployment_identity import (
     DeploymentId, DeploymentContext, PlanOperation, PlanMetadata,
     PlanDiscovery, PlanSequenceManager
 )
-from installer.terraform.runner import TerraformRunner
-from installer.terraform.plan_analysis import evaluate_plan_safety
-from installer.run.manager import RunDirectoryManager, PlanArtifactManager
+
+
+
 from installer.core.context import ValidationLayer
-from installer.core.workspace import WorkspaceIntegrity, WorkspaceError
-from installer.core.lock_manager import LockManager, LockError
-from installer.core.plan_integrity import PlanIntegrityVerifier, PlanIntegrityError
-from installer.core.subprocess_safety import SafeSubprocessRunner, SafeSubprocessConfig
+
+
 from installer.core.recovery import (
     InterruptibleOperation, interruptible_operation,
     RecoveryManager, SignalHandler, GracefulShutdown
@@ -247,7 +245,6 @@ class ShellGUI:
                 cat_checks = [c for c in self.context._last_validation.checks] if hasattr(self.context, '_last_validation') else []
 
             # For now, just show all checks
-            pass
 
         # Store validation for display
         self.context._last_validation = result

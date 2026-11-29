@@ -15,11 +15,11 @@ import signal
 import atexit
 from pathlib import Path
 from typing import Optional, Dict, Any
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, asdict
 from datetime import datetime
 from enum import Enum
 
-from installer.core.deployment_identity import DeploymentId
+
 
 
 class LockError(Exception):

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
+
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from pathlib import Path
@@ -375,5 +375,3 @@ class PlanIntegrityManager:
 
 
 import hashlib
-import sys
-import atexit

@@ -18,7 +18,7 @@ import hashlib
 import hmac
 import re
 import struct
-from collections.abc import Mapping
+
 from dataclasses import dataclass, field
 
 MAGIC = b"MOAPP"

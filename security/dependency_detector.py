@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
+
 import sys
 from dataclasses import dataclass, asdict, field
 from datetime import datetime, timezone

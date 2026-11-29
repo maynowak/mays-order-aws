@@ -7,7 +7,7 @@ gate is explicitly enabled. The existing ``E2ERun``, ``ApiClient``,
 
 from __future__ import annotations
 
-import json
+
 import os
 import time
 import unittest

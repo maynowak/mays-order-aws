@@ -10,11 +10,9 @@ import logging
 import re
 import json
 import sys
-from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, Dict, Any, List, Set
-from logging import LogRecord, Handler, Formatter, Filter
+from typing import Optional, Dict, Any, List
 from logging.handlers import RotatingFileHandler
 from enum import Enum
 from contextlib import contextmanager
@@ -30,7 +28,7 @@ class LogLevel(Enum):
     CRITICAL = logging.CRITICAL
 
 
-class SecretFilter(Filter):
+class SecretFilter(logging.Filter):
     """
     Logging filter that removes secrets from log records.
     
@@ -61,8 +59,8 @@ class SecretFilter(Filter):
         self._compiled_patterns = [re.compile(p) for p in self.SECRET_PATTERNS]
         self._secret_re = re.compile(r'(?i)(' + '|'.join(self.SECRET_KEYWORDS) + r')\s*[:=]\s*[^\s,}]+')
     
-    def filter(self, record: LogRecord) -> bool:
-        """Filter and sanitize log record."""
+    def filter(self, record: logging.LogRecord) -> bool:
+        """logging.Filter and sanitize log record."""
         # Sanitize message
         if record.msg:
             record.msg = self._sanitize_string(str(record.msg))
@@ -102,22 +100,22 @@ class SecretFilter(Filter):
         return result
 
 
-class SanitizingFormatter(Formatter):
+class SanitizingFormatter(logging.Formatter):
     """
-    Formatter that automatically sanitizes sensitive data.
+    logging.Formatter that automatically sanitizes sensitive data.
     """
     
     def __init__(self, fmt=None, datefmt=None, style='%'):
         super().__init__(fmt, datefmt, style)
         self._filter = SecretFilter()
     
-    def format(self, record: LogRecord) -> str:
+    def format(self, record: logging.LogRecord) -> str:
         # Apply sanitization before formatting
         self._filter.filter(record)
         return super().format(record)
 
 
-class StructuredLogFormatter(Formatter):
+class StructuredLogFormatter(logging.Formatter):
     """
     Structured JSON log formatter with built-in sanitization.
     
@@ -134,7 +132,7 @@ class StructuredLogFormatter(Formatter):
         self.extra_fields = extra_fields or []
         self._filter = SecretFilter()
     
-    def format(self, record: LogRecord) -> str:
+    def format(self, record: logging.LogRecord) -> str:
         # Apply sanitization
         self._filter.filter(record)
         
@@ -538,9 +536,7 @@ def setup_logging(
             backupCount=5
         )
         file_handler.setLevel(logging.DEBUG)
-        file_handler.setFormatter(StructuredLogFormatter() if True else logging.Formatter(
-            '%(asctime)s %(levelname)s %(name)s: %(message)s'
-        ))
+        file_handler.setFormatter(StructuredLogFormatter())
         file_handler.addFilter(SecretFilter())
         logging.getLogger().addHandler(file_handler)
     

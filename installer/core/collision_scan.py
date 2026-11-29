@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import json
 import subprocess
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List
 
 Runner = Callable[[List[str], Dict[str, str]], Dict[str, Any]]
 

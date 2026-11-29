@@ -12,7 +12,7 @@ from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Optional, List
+from typing import Optional, List
 from collections import defaultdict
 
 
@@ -159,6 +159,12 @@ class DevelopmentState:
         if self.version != other.version:
             return self.version > other.version
         return self.phase.step > other.phase.step
+
+    def __ge__(self, other: "DevelopmentState") -> bool:
+        return self == other or self > other
+
+    def __le__(self, other: "DevelopmentState") -> bool:
+        return not self > other
 
 
 @dataclass

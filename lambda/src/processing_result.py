@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 import re
 from decimal import Decimal
-from typing import Any, Dict, Iterable, Mapping, Optional
+from typing import Any, Dict, Iterable, Mapping
 
 from errors import validation_error
 

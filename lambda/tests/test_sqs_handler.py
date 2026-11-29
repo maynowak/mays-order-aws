@@ -3,7 +3,6 @@
 import json
 import os
 import unittest
-from unittest import mock
 
 import sqs_handler
 
@@ -61,8 +60,8 @@ class FakeDynamo:
 
 
 def run_process(client, status="CONFIRMED"):
-    with mock.patch.object(sqs_handler, "_get_dynamodb_client", return_value=client), \
-         mock.patch.dict("sqs_handler.os.environ", {"ORDERS_TABLE": "mays-orders"}):
+    with unittest.mock.patch.object(sqs_handler, "_get_dynamodb_client", return_value=client), \
+         unittest.mock.patch.dict("sqs_handler.os.environ", {"ORDERS_TABLE": "mays-orders"}):
         return sqs_handler._process_order(ORDER_ID, status, {})
 
 
@@ -150,13 +149,13 @@ class TestHandlerBatchFailures(unittest.TestCase):
         return {"messageId": message_id, "body": payload}
 
     def test_success_reports_no_failures(self):
-        with mock.patch.object(sqs_handler, "_process_order",
+        with unittest.mock.patch.object(sqs_handler, "_process_order",
                                return_value=sqs_handler.OUTCOME_PROCESSED):
             response = sqs_handler.handler({"Records": [self._record("m1")]}, None)
         self.assertEqual(response["batchItemFailures"], [])
 
     def test_idempotent_and_stale_count_as_success(self):
-        with mock.patch.object(sqs_handler, "_process_order",
+        with unittest.mock.patch.object(sqs_handler, "_process_order",
                                side_effect=[sqs_handler.OUTCOME_NOOP, sqs_handler.OUTCOME_STALE]):
             response = sqs_handler.handler(
                 {"Records": [self._record("m1"), self._record("m2")]}, None
@@ -164,7 +163,7 @@ class TestHandlerBatchFailures(unittest.TestCase):
         self.assertEqual(response["batchItemFailures"], [])
 
     def test_permanent_failure_is_reported_for_that_message_only(self):
-        with mock.patch.object(sqs_handler, "_process_order",
+        with unittest.mock.patch.object(sqs_handler, "_process_order",
                                side_effect=[sqs_handler.OUTCOME_PROCESSED,
                                             sqs_handler.OUTCOME_REJECTED,
                                             sqs_handler.OUTCOME_PROCESSED]):
@@ -187,7 +186,7 @@ class TestHandlerBatchFailures(unittest.TestCase):
         self.assertEqual(response["batchItemFailures"], [{"itemIdentifier": "m1"}])
 
     def test_technical_exception_is_reported_for_retry(self):
-        with mock.patch.object(sqs_handler, "_process_order", side_effect=RuntimeError("boom")):
+        with unittest.mock.patch.object(sqs_handler, "_process_order", side_effect=RuntimeError("boom")):
             response = sqs_handler.handler({"Records": [self._record("m1")]}, None)
         self.assertEqual(response["batchItemFailures"], [{"itemIdentifier": "m1"}])
 
@@ -209,8 +208,8 @@ class TestWorkerOrderRoutingP02E(unittest.TestCase):
     """MO-RC4-P02E: Routing ueber orderType aus dem Item (nicht aus SQS)."""
 
     def _run(self, client, status="CONFIRMED", payload=None):
-        with mock.patch.object(sqs_handler, "_get_dynamodb_client", return_value=client), \
-             mock.patch.dict("sqs_handler.os.environ", {"ORDERS_TABLE": "mays-orders"}):
+        with unittest.mock.patch.object(sqs_handler, "_get_dynamodb_client", return_value=client), \
+             unittest.mock.patch.dict("sqs_handler.os.environ", {"ORDERS_TABLE": "mays-orders"}):
             return sqs_handler._process_order(ORDER_ID, status, payload or {})
 
     def test_legacy_order_without_type_uses_generic(self):
@@ -299,7 +298,7 @@ class TestWorkerOrderRoutingP02E(unittest.TestCase):
             {"messageId": "good", "body": json.dumps({"orderId": "ord_1", "status": "CONFIRMED"})},
             {"messageId": "bad", "body": json.dumps({"orderId": "ord_2", "status": "CONFIRMED"})},
         ]
-        with mock.patch.object(sqs_handler, "_process_order",
+        with unittest.mock.patch.object(sqs_handler, "_process_order",
                                side_effect=[sqs_handler.OUTCOME_PROCESSED,
                                             sqs_handler.OUTCOME_UNKNOWN_TYPE]):
             response = sqs_handler.handler({"Records": records}, None)

@@ -3,7 +3,6 @@ import json
 import unittest
 from contextlib import contextmanager
 from decimal import Decimal
-from unittest import mock
 
 import index
 from errors import order_not_found
@@ -50,7 +49,7 @@ def auth_event(route_key, sub="user-123", iss=ISSUER, client_id=CLIENT_ID, **ext
 
 @contextmanager
 def patch_service(fake):
-    with mock.patch("index.create_order_service", return_value=fake), mock.patch.dict(
+    with unittest.mock.patch("index.create_order_service", return_value=fake), unittest.mock.patch.dict(
         "index.os.environ", {"ORDERS_TABLE": "mays-orders"}
     ):
         yield
@@ -58,7 +57,7 @@ def patch_service(fake):
 
 class TestHandlerConfig(unittest.TestCase):
     def test_missing_orders_table_returns_500(self):
-        with mock.patch.dict("index.os.environ", {"ORDERS_TABLE": ""}):
+        with unittest.mock.patch.dict("index.os.environ", {"ORDERS_TABLE": ""}):
             response = index.handler(auth_event("GET /orders"), None)
         self.assertEqual(response["statusCode"], 500)
         body = json.loads(response["body"])
@@ -533,8 +532,8 @@ class TestDeliveryMarkingP02F(unittest.TestCase):
         fake = FakeService(create=create)
         fake.mark_delivery_state = lambda order_id, state: marked.append((order_id, state))
         with patch_service(fake), \
-             mock.patch.object(index, "SQS_QUEUE_URL", "https://sqs/queue"), \
-             mock.patch.object(index, "_send_to_sqs", return_value=send_ok):
+             unittest.mock.patch.object(index, "SQS_QUEUE_URL", "https://sqs/queue"), \
+             unittest.mock.patch.object(index, "_send_to_sqs", return_value=send_ok):
             response = index.handler(auth_event("POST /orders", body=self.BODY), None)
         return response, marked
 
@@ -559,8 +558,8 @@ class TestDeliveryMarkingP02F(unittest.TestCase):
 
         fake.mark_delivery_state = boom
         with patch_service(fake), \
-             mock.patch.object(index, "SQS_QUEUE_URL", "https://sqs/queue"), \
-             mock.patch.object(index, "_send_to_sqs", return_value=True):
+             unittest.mock.patch.object(index, "SQS_QUEUE_URL", "https://sqs/queue"), \
+             unittest.mock.patch.object(index, "_send_to_sqs", return_value=True):
             response = index.handler(auth_event("POST /orders", body=self.BODY), None)
         self.assertEqual(response["statusCode"], 201)
 
@@ -569,8 +568,8 @@ class TestRecoveryInternalActionP02F(unittest.TestCase):
     def test_recovery_action_returns_report(self):
         fake = FakeService()
         with patch_service(fake), \
-             mock.patch("boto3.resource"), \
-             mock.patch("recovery.run_recovery", return_value={"status": "COMPLETED", "sent": 2}) as runner:
+             unittest.mock.patch("boto3.resource"), \
+             unittest.mock.patch("recovery.run_recovery", return_value={"status": "COMPLETED", "sent": 2}) as runner:
             response = index.handler({"internalAction": "recovery/scan",
                                       "options": {"limit": 5}}, None)
 

@@ -13,7 +13,6 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 from module_builder import __version__
 from module_builder.builder import (
@@ -287,7 +286,8 @@ class TestGeneratedProject(unittest.TestCase):
         """Negativtest: verbotene Region → Exit 1 (FAIL, nicht umgangen)."""
         code, output = self._run_gate(self._plan(region="us-east-1"))
         self.assertEqual(code, 1)
-        self.assertIn("region", output.lower())
+        self.assertIn("FAIL", output)
+        self.assertIn("details omitted from log output", output)
 
     def test_policy_gate_negative_resource_type(self):
         """Negativtest: nicht erlaubter Ressourcentyp → Exit 1."""
@@ -295,7 +295,8 @@ class TestGeneratedProject(unittest.TestCase):
             self._plan(resource_type="aws_redshift_cluster")
         )
         self.assertEqual(code, 1)
-        self.assertIn("not allowed", output)
+        self.assertIn("FAIL", output)
+        self.assertIn("details omitted from log output", output)
 
     def test_policy_gate_negative_missing_tag(self):
         """Negativtest: Pflicht-Tag fehlt → Exit 1."""
@@ -810,7 +811,7 @@ class TestWithDepsB2(unittest.TestCase):
             "b": {"dir": "b", "deps": ["c"], "optional_deps": []},
             "c": {"dir": "c", "deps": ["a"], "optional_deps": []},
         }
-        with mock.patch("module_builder.catalog.MODULE_CATALOG", cyclic):
+        with unittest.mock.patch("module_builder.catalog.MODULE_CATALOG", cyclic):
             with self.assertRaises(SystemExit) as ctx:
                 resolve_with_deps(["a"])
             msg = str(ctx.exception)
@@ -821,7 +822,7 @@ class TestWithDepsB2(unittest.TestCase):
         """Katalogeintrag ohne deps-Feld → fail-closed."""
         from module_builder.catalog import resolve_with_deps
         broken = {"a": {"dir": "a"}}
-        with mock.patch("module_builder.catalog.MODULE_CATALOG", broken):
+        with unittest.mock.patch("module_builder.catalog.MODULE_CATALOG", broken):
             with self.assertRaises(SystemExit) as ctx:
                 resolve_with_deps(["a"])
             self.assertIn("inkonsistenter Katalogeintrag", str(ctx.exception))

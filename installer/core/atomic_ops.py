@@ -12,12 +12,12 @@ import tempfile
 import shutil
 import fcntl
 import time
-from dataclasses import dataclass, field
+
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, Dict, Any, Callable, Any, TypeVar
+from typing import Optional, Any, Callable, TypeVar
 from contextlib import contextmanager
-from enum import Enum
+
 
 T = TypeVar('T')
 
@@ -460,7 +460,3 @@ def file_lock(lock_file: Path, timeout: float = 30.0) -> Any:
         yield
     finally:
         lock.release()
-
-
-import hashlib
-import atexit
