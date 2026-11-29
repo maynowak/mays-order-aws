@@ -77,11 +77,22 @@
 - **Regression/RC4/RIS:** local regressions PASS (security 67, installer 98, lambda 456, scripts 28, module_builder 129); py_compile/git diff --check/terraform fmt PASS. No RC4/RIS contract/semantic changes.
 - **Phase disposition:** all ORCH-03/04 phases have evidence-based disposition in matrix above; no phase restarted.
 
+## ORCHESTRATOR-03C — Controlled Main Integration
+
+- **Preflight:** APPROVED_HEAD `69d64636737ec6dc447542c8f15e9f5946c65fd9` verified, EXPECTED_MAIN `bb64dd449c9f175f65ea7d26d65c365aa870e726` verified, PR #7 OPEN/draft/CLEAN before merge, VERIFIED_CI 46251667671 SUCCESS (5 checks), Branch Protection active (3 required checks, strict=false, enforce_admins=true, no force push/deletion). No deviation.
+- **Step 1 Artifact Gate:** `lambda/dist/lambda.zip` sha256 `4ae41a454428584ef591b864f540d9ff7e6ffc7a15935558727d5186f24eb72b` (13 files; changed vs main only in hmac_contract.py, index.py, order_service.py, processing_result.py, secret_provider.py - expected quality fixes). `lambda/dist/cognito_backup.zip` sha256 `0da16f87246340028fd1a380f248a6b130a426f2b926126585cd0f2e2ad8cde1` (8 files; changed vs main only in restore.py, storage.py - expected). No unexpected files/secrets/dependency changes. Reproducible build verified: both rebuilds produced identical hashes. RC4/RIS compatibility: no contract/lifecycle/ownership/delivery semantic changes.
+- **SARIF/gate verification (46251667671):** CodeQL REPORT 101/101, input_sarif_sha256 `e0c132ef20d469cb5fe3f4460ff24adaaac153e60cba13174cfef26252fe71a6` (matches downloaded SARIF). Dependency REPORT 1/1, sha `cb5dd9d59ecb00702f39509ef9ec547dad0475dc590e251d6c67ce9525b7d72e` (matches). 0 CRITICAL/HIGH.
+- **Step 2 Controlled Merge:** PR #7 marked ready and merged via protected GitHub PR merge (`--merge`), no bypass/direct main push. Merge SHA `0a18ee56b5327a46d80ddd2b1f3d2fa051472cc7`, mergedAt 2026-11-29T10:36:22Z, `origin/main` = merge SHA.
+- **Step 3 Main Verification:** Main CI [46253149353](https://github.com/maynowak/mays-order-aws/actions/runs/46253149353) (head 0a18ee56, Security & Dependency Analysis) SUCCESS. Jobs: CodeQL Analysis / Analyze (python) SUCCESS, Dependency Change Detection / Dependency Change Detection SUCCESS, Security Gate SUCCESS. CodeQL REPORT 101/101, sha `ae3be44aba85bf674450fa47bee907923d009f1890acad7e3a8886cec8436ac9` (matches SARIF). Dependency REPORT 1/1, sha `cb5dd9d59ecb00702f39509ef9ec547dad0475dc590e251d6c67ce9525b7d72e` (matches SARIF). 0 CRITICAL/HIGH.
+- **Final Lambda/cognito hashes on main:** lambda.zip `4ae41a454428584ef591b864f540d9ff7e6ffc7a15935558727d5186f24eb72b`, cognito_backup.zip `0da16f87246340028fd1a380f248a6b130a426f2b926126585cd0f2e2ad8cde1`.
+- **Historical alert reconciliation:** #1 py/clear-text-logging-sensitive-data FIXED, #145 py/overly-permissive-file FIXED, #146 py/overly-permissive-file FIXED, #296 SEC01-TERRAFORM_PROVIDER-CONSTRAINT_UNSATISFIED FIXED, #297 FIXED, #298 SEC01-TERRAFORM_PROVIDER-CURRENT FIXED. No alert dismissals.
+- **Observed non-gate run:** Dependabot Updates run 46253156121 (terraform update, head 0a18ee56) failed; automated dependabot workflow, not Security Gate, no dependency upgrade performed.
+
 ## Remaining Blockers / Separately Required Authorizations
-- 105 PR-head CodeQL quality findings remain; default-branch 230 open alerts remain until merge/rescan. All LOW/quality, 0 CRITICAL/HIGH. (Non-blocking; no quality-cleanup restart required.)
-- Terraform provider upgrade requires separate authorization/compatibility validation; no upgrade performed.
+- 101 PR/main CodeQL quality LOW findings remain (default-branch open alerts reconciled to 101 CodeQL + 1 dependency advisory). 0 CRITICAL/HIGH. Non-blocking; no quality-cleanup restart required.
+- Terraform provider advisory `SEC01-TERRAFORM_PROVIDER-UPDATE_AVAILABLE` remains; separate authorization/compatibility validation required. No upgrade performed.
 - Deep SEC-10 IAM/encryption/logging/SBOM audit incomplete; SBOM platform addition authorization-required.
-- No alert dismissals/suppressions; no AWS/Terraform mutations; no main merge.
+- No alert dismissals/suppressions; no AWS/Terraform mutations; no RC4 upgrade or RIS deployment.
 
 ## RC4/RIS Compatibility Assessment
-- No changes to public API contracts, lifecycle, ownership, or delivery semantics. Fixes are quality/guard/import/test adjustments; local regressions PASS.
+- No changes to public API contracts, lifecycle, ownership, or delivery semantics. Fixes are quality/guard/import/test adjustments; local regressions PASS; main CI green.
