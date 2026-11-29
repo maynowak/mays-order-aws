@@ -22,17 +22,66 @@ from installer.core.plan_manifest import PlanManifest
 DEPLOYMENT_ID = DeploymentId("240571105849", "mays-orders-rc4", "development")
 
 
-def _destroy_plan(*addresses):
-    return {
-        "resource_changes": [
+def _destroy_plan(*addresses, include_prior_state=True, before_map=None, prior_map=None):
+    before_map = before_map or {}
+    prior_map = prior_map or {}
+    changes = []
+    prior_resources = []
+    for a in addresses:
+        rtype = "aws_s3_bucket" if "bucket" in a or "s3" in a else "aws_dynamodb_table"
+        if "lambda" in a:
+            rtype = "aws_lambda_function"
+        before = before_map.get(a, {"id": a, "name": a.rsplit(".", 1)[-1]})
+        changes.append(
             {
                 "address": a,
-                "type": "aws_s3_bucket" if "bucket" in a else "aws_dynamodb_table",
-                "change": {"actions": ["delete"]},
+                "type": rtype,
+                "mode": "managed",
+                "change": {"actions": ["delete"], "before": before},
             }
-            for a in addresses
-        ]
-    }
+        )
+        pvals = prior_map.get(a, before)
+        prior_resources.append(
+            {
+                "address": a,
+                "type": rtype,
+                "mode": "managed",
+                "provider_name": "registry.terraform.io/hashicorp/aws",
+                "values": pvals,
+            }
+        )
+    plan = {"resource_changes": changes}
+    if include_prior_state:
+        plan["prior_state"] = {
+            "format_version": "1.0",
+            "terraform_version": "1.6.0",
+            "lineage": "lineage-1",
+            "serial": 1,
+            "values": {"root_module": {"resources": prior_resources}},
+        }
+    return plan
+
+
+def _manifest_for_plan(plan, **kwargs):
+    from installer.core.cleanup_contract import build_managed_resource_inventory
+
+    data = dict(
+        deployment_id=DEPLOYMENT_ID,
+        operation=PlanOperation.DESTROY,
+        region="eu-central-1",
+        workspace="mays-orders-rc4",
+        backend={"type": "s3"},
+        state_key="env:/mays-orders-rc4/terraform.tfstate",
+        plan_file="plan.tfplan",
+        plan_sha256="x",
+        plan_size=1,
+        drift_status="NO_DRIFT",
+        state_lineage="lineage-1",
+        state_serial=1,
+        managed_resource_inventory=build_managed_resource_inventory(plan),
+    )
+    data.update(kwargs)
+    return PlanManifest(**data)
 
 
 class TestDestroyPlanInspection(unittest.TestCase):
@@ -41,8 +90,19 @@ class TestDestroyPlanInspection(unittest.TestCase):
             "module.dynamodb.aws_dynamodb_table.orders",
             "aws_cognito_user_pool.main",
         )
+        m = _manifest_for_plan(plan)
         self.assertEqual(
-            inspect_destroy_plan_resources(plan, project_name="mays-orders-rc4"), []
+            inspect_destroy_plan_resources(
+                plan,
+                project_name="mays-orders-rc4",
+                manifest=m,
+                expected_account="240571105849",
+                expected_region="eu-central-1",
+                expected_workspace="mays-orders-rc4",
+                expected_state_key="env:/mays-orders-rc4/terraform.tfstate",
+                expected_backend={"type": "s3"},
+            ),
+            [],
         )
 
     def test_shared_protected_resource_rejected(self):
@@ -252,7 +312,11 @@ class TestDestroyOwnershipProof(unittest.TestCase):
 
     def test_positive_ownership_with_matching_inventory(self):
         plan = self._plan(before={"id": "bucket-1", "bucket": "bucket-1"})
-        inv = [{"address": "aws_s3_bucket.test", "type": "aws_s3_bucket", "mode": "managed", "provider_name": "registry.terraform.io/hashicorp/aws", "action": ["delete"], "identity_fingerprint": inspect_destroy_plan_resources.__globals__["_resource_identity_fingerprint"]({"id": "bucket-1", "bucket": "bucket-1"})}]
+        plan["prior_state"] = {
+            "format_version": "1.0", "terraform_version": "1.6.0", "lineage": "lineage-1", "serial": 1,
+            "values": {"root_module": {"resources": [{"address": "aws_s3_bucket.test", "type": "aws_s3_bucket", "mode": "managed", "provider_name": "registry.terraform.io/hashicorp/aws", "values": {"id": "bucket-1", "bucket": "bucket-1"}}]}},
+        }
+        inv = [{"address": "aws_s3_bucket.test", "type": "aws_s3_bucket", "mode": "managed", "provider_name": "registry.terraform.io/hashicorp/aws", "identity_fingerprint": inspect_destroy_plan_resources.__globals__["_resource_identity_fingerprint"]({"id": "bucket-1", "bucket": "bucket-1"})}]
         m = self._manifest(inventory=inv)
         errs = inspect_destroy_plan_resources(plan, project_name="mays-orders-rc4", manifest=m, expected_account="240571105849", expected_region="eu-central-1", expected_workspace="mays-orders-rc4", expected_state_key="env:/mays-orders-rc4/terraform.tfstate", expected_backend={"type": "s3"})
         self.assertEqual(errs, [])
@@ -301,6 +365,159 @@ class TestDestroyOwnershipProof(unittest.TestCase):
         ])
         errs = inspect_destroy_plan_resources(self._plan(), project_name="mays-orders-rc4", manifest=m)
         self.assertTrue(any("nicht vollstaendig" in e for e in errs))
+
+
+
+class TestDestroyOwnership01C(unittest.TestCase):
+    """MO-INSTALLER-LIFECYCLE-REMEDIATION-01C: independent ownership proof gaps."""
+
+    def _manifest(self, plan, **kwargs):
+        from installer.core.cleanup_contract import build_managed_resource_inventory
+        data = dict(
+            deployment_id=DEPLOYMENT_ID, operation=PlanOperation.DESTROY, region="eu-central-1",
+            workspace="mays-orders-rc4", backend={"type": "s3"}, state_key="env:/mays-orders-rc4/terraform.tfstate",
+            plan_file="plan.tfplan", plan_sha256="x", plan_size=1, drift_status="NO_DRIFT",
+            state_lineage="lineage-1", state_serial=1,
+            managed_resource_inventory=build_managed_resource_inventory(plan),
+        )
+        data.update(kwargs)
+        return PlanManifest(**data)
+
+    def test_genuine_isolated_deployment_ownership_succeeds(self):
+        plan = _destroy_plan(
+            "aws_lambda_function.app",
+            "aws_dynamodb_table.orders",
+            before_map={
+                "aws_lambda_function.app": {"id": "mays-orders-rc4-handler", "arn": "arn:aws:lambda:eu-central-1:240571105849:function:mays-orders-rc4-handler", "function_name": "mays-orders-rc4-handler"},
+                "aws_dynamodb_table.orders": {"id": "mays-orders-rc4-orders", "arn": "arn:aws:dynamodb:eu-central-1:240571105849:table/mays-orders-rc4-orders", "name": "mays-orders-rc4-orders"},
+            },
+        )
+        errs = inspect_destroy_plan_resources(
+            plan, project_name="mays-orders-rc4", manifest=self._manifest(plan),
+            expected_account="240571105849", expected_region="eu-central-1",
+            expected_workspace="mays-orders-rc4", expected_state_key="env:/mays-orders-rc4/terraform.tfstate",
+            expected_backend={"type": "s3"},
+        )
+        self.assertEqual(errs, [])
+
+    def test_inventory_derived_from_prior_state_not_delete_targets(self):
+        # Plan proposes deleting only one resource, but prior_state has two managed resources.
+        # Inventory must reflect prior_state (independent evidence), not only delete targets.
+        from installer.core.cleanup_contract import build_managed_resource_inventory
+        plan = _destroy_plan("aws_s3_bucket.app", before_map={"aws_s3_bucket.app": {"id": "bucket-a", "bucket": "bucket-a"}})
+        plan["prior_state"]["values"]["root_module"]["resources"].append(
+            {"address": "aws_s3_bucket.other", "type": "aws_s3_bucket", "mode": "managed", "provider_name": "registry.terraform.io/hashicorp/aws", "values": {"id": "bucket-b", "bucket": "bucket-b"}}
+        )
+        inv = build_managed_resource_inventory(plan)
+        addrs = {e["address"] for e in inv}
+        self.assertIn("aws_s3_bucket.app", addrs)
+        self.assertIn("aws_s3_bucket.other", addrs)
+
+    def test_shared_resources_in_plan_and_manifest_rejected(self):
+        # Even if manifest inventory contains it, protected actual identity must reject.
+        plan = _destroy_plan(
+            "aws_s3_bucket.shared",
+            before_map={"aws_s3_bucket.shared": {"id": "mays-orders-tfstate-central-240571105849", "bucket": "mays-orders-tfstate-central-240571105849"}},
+        )
+        errs = inspect_destroy_plan_resources(plan, project_name="mays-orders-rc4", manifest=self._manifest(plan))
+        self.assertTrue(any("Geschuetzte/gemeinsame Ressource" in e for e in errs))
+
+    def test_empty_or_missing_resource_identity_rejected(self):
+        plan = _destroy_plan("aws_s3_bucket.test", before_map={"aws_s3_bucket.test": {}}, prior_map={"aws_s3_bucket.test": {}})
+        errs = inspect_destroy_plan_resources(plan, project_name="mays-orders-rc4", manifest=self._manifest(plan))
+        self.assertTrue(any("Identitaetsevidenz fehlt oder ist leer" in e for e in errs))
+        # Missing before dict
+        plan2 = _destroy_plan("aws_s3_bucket.test")
+        plan2["resource_changes"][0]["change"]["before"] = None
+        plan2["prior_state"]["values"]["root_module"]["resources"][0]["values"] = None
+        errs2 = inspect_destroy_plan_resources(plan2, project_name="mays-orders-rc4", manifest=self._manifest(plan2))
+        self.assertTrue(any("Identitaetsevidenz fehlt oder ist leer" in e or "prior_state-Identitaetsevidenz fehlt" in e for e in errs2))
+
+    def test_protected_aws_identities_rejected_regardless_of_terraform_address(self):
+        # Address looks benign, but actual AWS identity is protected/shared.
+        plan = _destroy_plan(
+            "aws_s3_bucket.looks_safe",
+            before_map={"aws_s3_bucket.looks_safe": {"id": "mays-orders-terraform-locks", "bucket": "mays-orders-terraform-locks", "arn": "arn:aws:s3:::mays-orders-terraform-locks"}},
+        )
+        errs = inspect_destroy_plan_resources(plan, project_name="mays-orders-rc4", manifest=self._manifest(plan))
+        self.assertTrue(any("Geschuetzte/gemeinsame Ressource" in e for e in errs))
+        self.assertTrue(any("terraform-locks" in e.lower() for e in errs))
+
+    def test_legitimate_read_only_data_source_entries_handled(self):
+        plan = _destroy_plan("aws_s3_bucket.app", before_map={"aws_s3_bucket.app": {"id": "app-bucket", "bucket": "app-bucket"}})
+        plan["resource_changes"].append({
+            "address": "data.aws_caller_identity.current",
+            "mode": "data",
+            "type": "aws_caller_identity",
+            "change": {"actions": ["read"], "before": None, "after": {"id": "240571105849"}},
+        })
+        errs = inspect_destroy_plan_resources(
+            plan, project_name="mays-orders-rc4", manifest=self._manifest(plan),
+            expected_account="240571105849", expected_region="eu-central-1",
+            expected_workspace="mays-orders-rc4", expected_state_key="env:/mays-orders-rc4/terraform.tfstate",
+            expected_backend={"type": "s3"},
+        )
+        self.assertEqual(errs, [])
+
+    def test_missing_independent_ownership_evidence_fails_closed(self):
+        plan = _destroy_plan("aws_s3_bucket.app", include_prior_state=False)
+        # no prior_state in plan
+        errs = inspect_destroy_plan_resources(plan, project_name="mays-orders-rc4", manifest=None)
+        self.assertTrue(any("prior_state" in e for e in errs))
+        self.assertTrue(any("Manifest fehlt" in e or "Ownership-Nachweis unmoeglich" in e for e in errs))
+
+    def test_unauthorized_deletion_never_reaches_execution(self):
+        # CLI-level: protected identity in plan blocks before destroy.
+        from installer.cli.main import InstallerCLI
+        import io, json, tempfile
+        from contextlib import ExitStack, redirect_stdout
+        from pathlib import Path
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock, patch
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            plan_file = Path(tmpdir) / "destroy.tfplan"
+            plan_file.write_bytes(b"plan")
+            bad_plan = _destroy_plan(
+                "aws_s3_bucket.looks_safe",
+                before_map={"aws_s3_bucket.looks_safe": {"id": "mays-orders-tfstate-central-240571105849", "bucket": "mays-orders-tfstate-central-240571105849"}},
+            )
+            manifest = self._manifest(bad_plan)
+            ctx = SimpleNamespace(
+                project_name="mays-orders-rc4", terraform_workspace="mays-orders-rc4", terraform_dir=tmpdir,
+                aws_region="eu-central-1", environment="development", run_id="r1", deployment_version="0.1.0",
+                aws_profile="test", dry_run=True, allow_aws_operations=True,
+                development_phase="H2", development_step=0, development_status="development",
+            )
+            ctx.aws_execution_context = SimpleNamespace(account_id="240571105849")
+            ctx.validate_aws_context = lambda: True
+            ctx.get_deployment_context = lambda: SimpleNamespace(deployment_id=DEPLOYMENT_ID, version="0.1.0", development_state=SimpleNamespace(phase="H2"))
+            runner = MagicMock()
+            runner.show_plan.return_value = SimpleNamespace(success=True, stdout=json.dumps(bad_plan), stderr="")
+            runner.verify_plan_integrity.return_value = (True, "")
+            runner.verify_plan_context_match.return_value = (True, "")
+            runner.init.return_value = SimpleNamespace(success=True, stderr="", stdout="")
+            runner.destroy.return_value = SimpleNamespace(success=True, stderr="")
+            runner.state_list.return_value = SimpleNamespace(success=True, stdout="")
+            parsed = SimpleNamespace(plan=str(plan_file), yes=True, allow_legacy_manifest=False)
+            backend = MagicMock()
+            backend.state_key.return_value = "env:/mays-orders-rc4/terraform.tfstate"
+            backend.comparison_dict.return_value = {"type": "s3"}
+            stdout = io.StringIO()
+            with ExitStack() as stack:
+                stack.enter_context(patch.object(InstallerCLI, "_verify_plan_manifest", return_value=True))
+                stack.enter_context(patch.object(InstallerCLI, "_verify_destroy_plan", return_value=(True, "")))
+                stack.enter_context(patch.object(InstallerCLI, "_verify_execution_boundary", return_value=True))
+                stack.enter_context(patch("installer.cli.main.PlanDiscovery.validate_plan_context", return_value=(True, "")))
+                stack.enter_context(patch("installer.cli.main.PlanMetadata.parse_filename", return_value=None))
+                stack.enter_context(patch("installer.core.plan_contract.load_backend_contract", return_value=backend))
+                stack.enter_context(patch("installer.core.cleanup_contract.validate_cleanup_target", return_value=[]))
+                stack.enter_context(patch("installer.core.plan_manifest.PlanManifest.load", return_value=manifest))
+                stack.enter_context(patch.object(InstallerCLI, "_make_runner", return_value=runner))
+                stack.enter_context(redirect_stdout(stdout))
+                result = InstallerCLI()._cmd_destroy(ctx, parsed, Path(tmpdir))
+            self.assertEqual(result, 1)
+            runner.destroy.assert_not_called()
 
 
 if __name__ == "__main__":

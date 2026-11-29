@@ -569,17 +569,26 @@ class TestDeployCommand(unittest.TestCase):
                         "type": "aws_s3_bucket",
                         "mode": "managed",
                         "provider_name": "registry.terraform.io/hashicorp/aws",
-                        "action": ["delete"],
-                        "identity_fingerprint": "missing",
+                        "identity_fingerprint": "88e258743e476450d28777a09061bdd91ce9e8d8100f938c55c0e441409109ed",
                     }
                 ],
             ).write(plan)
             ctx = _make_installer_context(tmpdir)
             parsed = SimpleNamespace(plan=str(plan), yes=False, allow_legacy_manifest=True)
             runner = _make_runner_mock()
+            plan_json = json.dumps({
+                "resource_changes": [{
+                    "address": "aws_s3_bucket.test", "type": "aws_s3_bucket", "mode": "managed",
+                    "change": {"actions": ["delete"], "before": {"id": "bucket-1", "bucket": "bucket-1"}}
+                }],
+                "prior_state": {
+                    "format_version": "1.0", "terraform_version": "1.6.0", "lineage": "lineage-test", "serial": 1,
+                    "values": {"root_module": {"resources": [{"address": "aws_s3_bucket.test", "type": "aws_s3_bucket", "mode": "managed", "provider_name": "registry.terraform.io/hashicorp/aws", "values": {"id": "bucket-1", "bucket": "bucket-1"}}]}}
+                }
+            })
             runner.show_plan.return_value = SimpleNamespace(
                 success=True,
-                stdout='{"resource_changes":[{"address":"aws_s3_bucket.test","type":"aws_s3_bucket","change":{"actions":["delete"]}}]}',
+                stdout=plan_json,
                 stderr="",
             )
             make_runner = MagicMock(return_value=runner)
