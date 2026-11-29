@@ -1685,6 +1685,7 @@ class InstallerCLI:
                     try:
                         os.unlink(plan_json_path)
                     except OSError:
+                        # Best-effort cleanup of temp plan file
                         pass
         else:
             print("\nSkipping policy gate check (dry-run mode)")

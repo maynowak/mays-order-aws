@@ -24,8 +24,6 @@ from installer.core.deployment_identity import (
 from installer.core.context import ValidationLayer
 
 
-from installer.core.plan_integrity import PlanIntegrityError
-
 from installer.core.recovery import (
     InterruptibleOperation, interruptible_operation,
     RecoveryManager, SignalHandler, GracefulShutdown

@@ -12,7 +12,6 @@ import shutil
 from pathlib import Path
 from typing import Optional, List
 
-from installer.core.context import InstallationContext
 
 
 class RunDirectoryManager:

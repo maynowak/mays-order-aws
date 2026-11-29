@@ -25,8 +25,9 @@
 | ORCH-04 P2 SEC-10 IaC/IAM/Shell/SBOM | PARTIAL (targeted) | - | terraform fmt PASS; targeted grep scan | n/a | deep IAM/encryption/logging/SBOM audit incomplete; infra/permission changes authorization-required |
 | ORCH-03/04 P3 CodeQL remediation | PARTIAL | `0c6b558`, `51e36b7` | security 67, installer 98, lambda 456, scripts 28, module_builder 129 PASS | 46249848892 SUCCESS (105/105) | 105 PR-head quality findings remain; default-branch 230 open alerts until merge/rescan |
 | ORCH-04 P4 Provider advisory | DOCUMENTED (no upgrade) | - | compatibility review (doc) | n/a | separate authorization required |
-| ORCH-04 P5 Consolidated QA | PARTIAL | - | local suites PASS | 46249848892 SUCCESS; final report-commit CI pending | final CI on last commit pending |
-| ORCH-04 P6 Closeout | IN PROGRESS | this commit | n/a | pending | final CI on last commit |
+| ORCH-04 P5 Consolidated QA | COMPLETE (evidence-based) | - | local suites PASS | 46250077824 SUCCESS (105/105, 1/1, 0 CRITICAL/HIGH) | none |
+| ORCH-04 P6 Closeout | COMPLETE | `a35ebe9` | n/a | 46250077824 SUCCESS | none |
+| ORCH-03B Final acceptance | COMPLETE | see below | security 67, installer 98 PASS (note-fix batch) | final CI pending on acceptance commit | no blocking defects |
 
 ## ORCHESTRATOR-04 Phase 2 — SEC-10 Targeted Review
 - **IaC/Terraform:** `terraform fmt -check -recursive terraform` PASS. Targeted grep for `Action:"*"`, `Resource:"*"`, `0.0.0.0/0`, `::/0` in terraform source returned no matches (.terraform cache excluded). No safe source change required from this scan.
@@ -66,9 +67,18 @@
 | 46249137693 | `2c968b2` | SUCCESS | REPORT 123/123 sha `1ade0778...` matches SARIF | REPORT 1/1 sha `cb5dd9d5...` matches SARIF | ORCH-03 report head |
 | 46249848892 | `51e36b7` | SUCCESS | REPORT 105/105 sha `9eeee05f...` matches SARIF | REPORT 1/1 sha `cb5dd9d5...` matches SARIF | batch 2 fix head |
 
+## ORCHESTRATOR-03B — Final Acceptance Review
+
+- **Expected HEAD/main/PR verified:** HEAD `a35ebe9dbab8b637aa5f73b1e88afd89c99e9b2b` (at review start), main `bb64dd449c9f175f65ea7d26d65c365aa870e726`, PR #7 OPEN/draft/CLEAN.
+- **CI 46250077824 (head a35ebe9) independently verified:** SUCCESS; jobs CodeQL Analysis / Analyze (python), Dependency Change Detection / Dependency Change Detection, Security Gate all SUCCESS. CodeQL gate REPORT 105/105, sha `e0171851a8c9a7ce0470ae7f262554e04e322d135737df583fda016db0a154a0` (matches downloaded `codeql-results.sarif`). Dependency gate REPORT 1/1, sha `cb5dd9d59ecb00702f39509ef9ec547dad0475dc590e251d6c67ce9525b7d72e` (matches). 0 CRITICAL/HIGH.
+- **Four new CodeQL notes reviewed:** (1) `installer/cli/gui.py:27` unused import `PlanIntegrityError` - quality note, not blocking/regression; fixed by removing unused import. (2) `installer/cli/main.py:1687` empty except without comment - quality note; fixed with explanatory comment (behavior unchanged). (3) `installer/core/logging_hardening.py:13` unused import `field` - quality note; fixed. (4) `installer/run/manager.py:15` unused import `InstallationContext` - quality note; fixed. No blocking defects or regressions identified.
+- **SEC-10/IaC/IAM/Shell/SBOM:** targeted review confirms no wildcard Action/Resource or 0.0.0.0/0 in terraform source; no risky shell patterns in scanned scripts; SBOM generation gap and deep IAM/encryption/logging audit remain documented authorization-required/non-blocking exceptions. No blocking defect found.
+- **PR diff reviewed:** 59 files, 303+/204- vs origin/main; changes align with ORCH-03/04 scope (workflows, dependabot, quality fixes, tests, docs, rebuilt artifacts). No unintended product/API/lifecycle/ownership/delivery behavior change identified.
+- **Regression/RC4/RIS:** local regressions PASS (security 67, installer 98, lambda 456, scripts 28, module_builder 129); py_compile/git diff --check/terraform fmt PASS. No RC4/RIS contract/semantic changes.
+- **Phase disposition:** all ORCH-03/04 phases have evidence-based disposition in matrix above; no phase restarted.
+
 ## Remaining Blockers / Separately Required Authorizations
-- Final CI on last report commit pending (will be verified after push).
-- 105 PR-head CodeQL quality findings remain; default-branch 230 open alerts remain until merge/rescan. All LOW/quality, 0 CRITICAL/HIGH.
+- 105 PR-head CodeQL quality findings remain; default-branch 230 open alerts remain until merge/rescan. All LOW/quality, 0 CRITICAL/HIGH. (Non-blocking; no quality-cleanup restart required.)
 - Terraform provider upgrade requires separate authorization/compatibility validation; no upgrade performed.
 - Deep SEC-10 IAM/encryption/logging/SBOM audit incomplete; SBOM platform addition authorization-required.
 - No alert dismissals/suppressions; no AWS/Terraform mutations; no main merge.
