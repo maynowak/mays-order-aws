@@ -15,10 +15,10 @@ import shlex
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, List, Dict, Any, Callable
+from typing import Optional, List, Dict, Any
 from enum import Enum
 
-from installer.core.workspace import WorkspaceIntegrity, WorkspaceError
+from installer.core.workspace import WorkspaceIntegrity
 from installer.core.deployment_identity import AWSExecutionContext
 
 

@@ -11,7 +11,6 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest import mock
 
 from installer.core.approval import (
     ApprovalContext,
@@ -154,7 +153,7 @@ class TestApprovalContext(unittest.TestCase):
     def test_approval_gate_denies_interactive_no(self):
         context = _valid_approval_context()
         gate = ApprovalGate(context)
-        with mock.patch("builtins.input", return_value="n") as prompt:
+        with unittest.mock.patch("builtins.input", return_value="n") as prompt:
             proceed, failed = gate.evaluate(SimpleNamespace())
         self.assertFalse(proceed)
         self.assertEqual(failed, ["User declined approval"])

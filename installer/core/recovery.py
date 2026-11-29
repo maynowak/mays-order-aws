@@ -11,7 +11,7 @@ import signal
 import sys
 import threading
 import atexit
-import time
+
 import json
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -20,7 +20,7 @@ from typing import Optional, Dict, Any, Callable, List
 from enum import Enum
 from contextlib import contextmanager
 
-from installer.core.deployment_identity import DeploymentId, DeploymentContext, PlanOperation
+
 
 
 class ExecutionState(Enum):
@@ -62,7 +62,6 @@ class ExecutionStateTracker:
         }
     
     def to_json(self) -> str:
-        import json
         return json.dumps(self.to_dict(), indent=2)
 
 

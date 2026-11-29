@@ -15,8 +15,8 @@ from types import SimpleNamespace
 from unittest.mock import patch, MagicMock
 
 from installer.core.context import InstallationContext, ValidationLayer, ValidationCheck, ValidationResult
-from installer.terraform.runner import TerraformRunner, PlanResult, TerraformResult
-from installer.terraform.plan_analysis import evaluate_plan_safety, analyze_plan_safety
+from installer.terraform.runner import TerraformRunner, PlanResult
+from installer.terraform.plan_analysis import evaluate_plan_safety
 from installer.run.manager import RunDirectoryManager, PlanArtifactManager
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -414,7 +414,6 @@ class TestRunDirectoryManager(unittest.TestCase):
 
         self.assertTrue(path.exists())
         # Verify content
-        import json
         with open(path) as f:
             data = json.load(f)
         self.assertEqual(data["project_name"], "test")
@@ -446,7 +445,6 @@ class TestPlanArtifactManager(unittest.TestCase):
 
     def test_validate_plan_file(self):
         import tempfile
-        import json
 
         with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
             json.dump({"test": "data"}, f)

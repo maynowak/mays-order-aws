@@ -4,9 +4,9 @@ Plan Analysis and Safety Layer.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional, List, Dict, Any
+from typing import List, Dict, Any
 from pathlib import Path
 import json
 
@@ -74,7 +74,6 @@ class SafetyReport:
         }
     
     def to_json(self) -> str:
-        import json
         return json.dumps(self.to_dict(), indent=2)
     
     def summary(self) -> str:

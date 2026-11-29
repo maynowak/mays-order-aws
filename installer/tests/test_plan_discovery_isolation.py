@@ -1,6 +1,6 @@
 import unittest
 from pathlib import Path
-from installer.core.deployment_identity import PlanDiscovery, DeploymentId, PlanOperation, PlanMetadata, SemanticVersion
+from installer.core.deployment_identity import PlanDiscovery, DeploymentId, PlanOperation
 
 class TestPlanDiscovery(unittest.TestCase):
     def test_find_latest_plan_project_isolation(self):

@@ -1629,7 +1629,6 @@ class InstallerCLI:
         runner_dummy = self._make_runner(context)
         plan_json_result = runner_dummy.show_plan(terraform_plan_file)
         if plan_json_result.success:
-            import json
             plan_json = json.loads(plan_json_result.stdout)
             plan_summary = PlanResult.from_plan_json(plan_json, parsed.plan, "deploy")
             print(f"Plan: {plan_summary.add} to add, {plan_summary.change} to change, {plan_summary.destroy} to destroy, {plan_summary.replace} to replace")
@@ -1638,7 +1637,6 @@ class InstallerCLI:
 
         print()
         if plan_json_result.success:
-            import json
             plan_json = json.loads(plan_json_result.stdout)
             plan_summary = PlanResult.from_plan_json(plan_json, parsed.plan, "deploy")
             safety = evaluate_plan_safety(plan_summary, mode="deploy")
@@ -1656,7 +1654,6 @@ class InstallerCLI:
             print("\nRunning policy gate check...")
             import subprocess
             import tempfile
-            import json
 
             # Get plan JSON using terraform show -json
             plan_json_result = self._make_runner(context).show_plan(terraform_plan_file)
@@ -1917,7 +1914,6 @@ class InstallerCLI:
         runner_dummy = self._make_runner(context)
         plan_json_result = runner_dummy.show_plan(terraform_plan_file)
         if plan_json_result.success:
-            import json
             plan_json = json.loads(plan_json_result.stdout)
             plan_summary = PlanResult.from_plan_json(plan_json, parsed.plan, "destroy")
             print(f"Destroy Plan: {plan_summary.add} to add, {plan_summary.change} to change, {plan_summary.destroy} to destroy, {plan_summary.replace} to replace")
@@ -1929,7 +1925,6 @@ class InstallerCLI:
         # Safety evaluation
         plan_json_result = self._make_runner(context).show_plan(terraform_plan_file)
         if plan_json_result.success:
-            import json
             plan_json = json.loads(plan_json_result.stdout)
             plan_summary = PlanResult.from_plan_json(plan_json, parsed.plan, "destroy")
             safety = evaluate_plan_safety(plan_summary, mode="destroy")
@@ -2059,7 +2054,6 @@ class InstallerCLI:
         return 0
     def _cmd_backup(self, context: "InstallationContext", parsed, run_dir: Path) -> int:
         """P3A: Order-DynamoDB-Backup — dry-run nur lokal, execute doppelt gesperrt."""
-        import json
         import os
 
         from installer.core.order_backup import (
@@ -2180,7 +2174,6 @@ class InstallerCLI:
         runner = self._make_runner(context, "terraform")
         result = runner.version()
         if result.success:
-            import json
             version_info = json.loads(result.stdout)
             print("Terraform Version: {}".format(version_info.get("terraform_version", "unknown")))
 
@@ -2203,7 +2196,6 @@ class InstallerCLI:
                     capture_output=True, text=True, timeout=15
                 )
                 if result.returncode == 0:
-                    import json
                     identity = json.loads(result.stdout)
                     print("User ID: {}".format(identity.get("UserId")))
             except Exception:

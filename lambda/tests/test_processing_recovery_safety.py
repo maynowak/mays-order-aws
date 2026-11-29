@@ -6,7 +6,6 @@ import os
 import sys
 import unittest
 from contextlib import redirect_stdout
-from unittest import mock
 
 import sqs_handler
 
@@ -105,7 +104,7 @@ class TestAcknowledgementSemantics(unittest.TestCase):
             {"messageId": "ok", "body": json.dumps({"orderId": "ord_1", "status": "CONFIRMED"})},
             {"messageId": "busy", "body": json.dumps({"orderId": "ord_2", "status": "CONFIRMED"})},
         ]
-        with mock.patch.object(
+        with unittest.mock.patch.object(
             sqs_handler, "_process_order",
             side_effect=[sqs_handler.OUTCOME_PROCESSING_ALREADY_RUNNING,
                          sqs_handler.OUTCOME_HANDLER_FAILED],

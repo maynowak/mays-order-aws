@@ -7,11 +7,11 @@ from __future__ import annotations
 import json
 import os
 import subprocess
-import time
+
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, List, Dict, Any
+from typing import Optional
 import json as json_module
 
 try:
@@ -240,7 +240,6 @@ class AWSProfileValidator:
                     f"Cannot get AWS identity: {result.stderr}"
                 )
             
-            import json
             return json.loads(result.stdout)
         except subprocess.TimeoutExpired:
             raise AWSValidationError("STS call timeout")

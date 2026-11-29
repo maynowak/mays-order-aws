@@ -4,7 +4,6 @@ import os
 import sys
 import types
 import unittest
-from unittest import mock
 
 import index
 import order_service
@@ -61,10 +60,10 @@ class TestHandlerAwsManagedPath(unittest.TestCase):
             "PRIVACY_SECRET_ID": ARN_A,
         }
         self.stack = contextlib.ExitStack()
-        self.stack.enter_context(mock.patch.dict(sys.modules, {"boto3": self.boto3}))
-        self.stack.enter_context(mock.patch.dict(os.environ, self.env, clear=True))
+        self.stack.enter_context(unittest.mock.patch.dict(sys.modules, {"boto3": self.boto3}))
+        self.stack.enter_context(unittest.mock.patch.dict(os.environ, self.env, clear=True))
         self.stack.enter_context(
-            mock.patch(
+            unittest.mock.patch(
                 "order_service._get_dynamodb_resource",
                 return_value=FakeDynamoResource(),
             )

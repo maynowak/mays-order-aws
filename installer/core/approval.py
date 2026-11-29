@@ -7,11 +7,11 @@ Ensures --yes flag only skips interactive prompts, not safety checks.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, List, Set
+
 from enum import Enum
 from pathlib import Path
 
-from installer.core.deployment_identity import DeploymentId, DeploymentContext, PlanOperation, PlanMetadata
+
 from installer.core.context import InstallationContext
 
 

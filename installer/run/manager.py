@@ -7,12 +7,12 @@ from __future__ import annotations
 import json
 import os
 import shutil
-from dataclasses import asdict
-from datetime import datetime
-from pathlib import Path
-from typing import Optional, List, Dict, Any
 
-from installer.core.context import InstallationContext, ValidationResult
+
+from pathlib import Path
+from typing import Optional, List
+
+from installer.core.context import InstallationContext
 
 
 class RunDirectoryManager:
@@ -75,7 +75,6 @@ class RunDirectoryManager:
         if hasattr(plan_result, 'to_json'):
             plan_json = plan_result.to_json()
         else:
-            import json
             plan_json = json.dumps(plan_result, indent=2, default=str)
         
         plan_json_file = run_dir / "plans" / f"{mode}-plan.json"
@@ -97,13 +96,11 @@ class RunDirectoryManager:
         run_dir = Path(run_dir)
         run_dir.mkdir(parents=True, exist_ok=True)
         
-        import json
         from installer.terraform.runner import PlanResult
         
         if hasattr(plan_result, 'to_json'):
             plan_json = plan_result.to_json()
         else:
-            import json
             plan_json = json.dumps(plan_result, indent=2, default=str)
         
         plan_json_file = run_dir / "plans" / f"{mode}-plan.json"
@@ -222,7 +219,6 @@ class PlanArtifactManager:
         using `terraform show -json`, which requires provider plugins to be installed.
         """
         import shutil
-        import json
         import subprocess
         
         output_path = Path(output_path)
@@ -256,7 +252,6 @@ class PlanArtifactManager:
     def validate_plan_file(plan_file: str) -> bool:
         """Validate that a plan file is readable and valid JSON."""
         try:
-            import json
             with open(plan_file, "r") as f:
                 json.load(f)
             return True

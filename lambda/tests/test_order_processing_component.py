@@ -18,7 +18,6 @@ import os
 import re
 import unittest
 from contextlib import ExitStack
-from unittest import mock
 
 import index
 import order_service
@@ -391,12 +390,12 @@ def call_api(
     resource = FakeResource(store)
     with ExitStack() as stack:
         stack.enter_context(
-            mock.patch.object(order_service, "_get_dynamodb_resource", return_value=resource)
+            unittest.mock.patch.object(order_service, "_get_dynamodb_resource", return_value=resource)
         )
-        stack.enter_context(mock.patch.object(index, "_get_sqs_client", return_value=sqs))
-        stack.enter_context(mock.patch.object(index, "SQS_QUEUE_URL", SQS_URL))
+        stack.enter_context(unittest.mock.patch.object(index, "_get_sqs_client", return_value=sqs))
+        stack.enter_context(unittest.mock.patch.object(index, "SQS_QUEUE_URL", SQS_URL))
         stack.enter_context(
-            mock.patch.dict(
+            unittest.mock.patch.dict(
                 os.environ,
                 {"ORDERS_TABLE": TABLE_NAME, "SQS_QUEUE_URL": SQS_URL},
                 clear=False,
@@ -410,10 +409,10 @@ def call_api(
 def call_worker(store, record):
     with ExitStack() as stack:
         stack.enter_context(
-            mock.patch.object(sqs_handler, "_get_dynamodb_client", return_value=FakeClient(store))
+            unittest.mock.patch.object(sqs_handler, "_get_dynamodb_client", return_value=FakeClient(store))
         )
         stack.enter_context(
-            mock.patch.dict(os.environ, {"ORDERS_TABLE": TABLE_NAME}, clear=False)
+            unittest.mock.patch.dict(os.environ, {"ORDERS_TABLE": TABLE_NAME}, clear=False)
         )
         return sqs_handler.handler({"Records": [record]}, None)
 

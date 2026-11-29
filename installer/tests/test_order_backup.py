@@ -671,7 +671,7 @@ class TestCliSafety(unittest.TestCase):
             def __getattr__(self, name):
                 raise AssertionError(f"boto3 must not be used in dry-run: {name}")
 
-        with mock.patch.dict(sys.modules, {"boto3": Exploding()}):
+        with unittest.mock.patch.dict(sys.modules, {"boto3": Exploding()}):
             code = self._run_cli(
                 [
                     "--project-name", "mays-orders",

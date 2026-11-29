@@ -2,7 +2,6 @@
 
 import os
 import unittest
-from unittest import mock
 
 import sqs_handler
 from order_handlers import ProcessingFailure, register
@@ -143,8 +142,8 @@ class FakeDynamo:
 
 
 def run(client, status="CONFIRMED", payload=None):
-    with mock.patch.object(sqs_handler, "_get_dynamodb_client", return_value=client), \
-         mock.patch.dict("sqs_handler.os.environ", {"ORDERS_TABLE": "mays-orders"}):
+    with unittest.mock.patch.object(sqs_handler, "_get_dynamodb_client", return_value=client), \
+         unittest.mock.patch.dict("sqs_handler.os.environ", {"ORDERS_TABLE": "mays-orders"}):
         return sqs_handler._process_order(ORDER_ID, status, payload or {})
 
 

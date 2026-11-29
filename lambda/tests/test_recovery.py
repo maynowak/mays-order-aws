@@ -3,7 +3,7 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from errors import OrderError
+
 from recovery import run_recovery
 
 NOW = datetime(2026, 11, 1, 12, 0, 0, tzinfo=timezone.utc)
