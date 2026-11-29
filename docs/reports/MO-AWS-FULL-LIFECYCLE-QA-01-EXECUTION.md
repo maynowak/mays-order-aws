@@ -89,11 +89,13 @@
 - Isolated ephemeral namespace `mo-aws-full-lifecycle-qa-01` in acct 240571105849 eu-central-1. Short-lived QA; expected low variable serverless cost (Lambda invocations, DynamoDB on-demand, API GW requests, SQS requests, CloudWatch logs/alarms, CloudTrail/S3, Cognito). No long-running compute. Exact cost not measured.
 - **Destroy required** after closeout to avoid residual cost/ownership drift.
 
-## Phase 9 — Controlled Destroy
-PENDING — **GATE D DESTROY APPROVAL REQUIRED**. New destroy plan generated (01A). Previous apply-plan SHA `f923c522...` is NOT a valid destroy approval hash. No destroy executed.
+## Phase 9 — Controlled Destroy (GATE D APPROVED / EXECUTED)
+- **Authorization:** User explicitly approved one-time destroy of 58 isolated test resources in exact verified destroy plan SHA256 `e6b54676c2b3b4deb85f9cd787f20780640a76d62de52e148095d20bbe89d9a6` (including test-owned protected resources DynamoDB, Cognito, S3, SQS/DLQ and the 1 documented test-owned DLQ message via planned queue deletion). No shared/RIS/production/central backend resources authorized.
+- **Pre-destroy checks (Step 1):** HEAD 029cb75; STS `240571105849:Mayaws` eu-central-1; backend/workspace match; state serial 5 lineage `dac41cff-1927-0656-9068-b5111c110d00`, 73 resources; plan SHA/size 95475 match; DDB 0, Cognito 0 users, main queue 0/0/0, DLQ 1/0/0 (test-owned); no unexpected deviation.
+- **Execution (Step 3):** Repository-supported installer destroy flow used: `Mays-Order-AWS-installer ... destroy --plan <approved-destroy-plan> --yes` with `ALLOW_AWS_OPERATIONS=true DRY_RUN=false`. Installer warnings: no manifest (legacy artifact) but filename/context/cleanup checks passed. Safety Analysis PASS. **Destroy applied once; no replan, no retry, no manual deletion, no queue purge.** Result: **Destruction successful; post-destroy state accessible and empty (0 resources).**
 
 ## Phase 10 — Final Report
-PENDING (after destroy approval/closeout)
+COMPLETE (this report).
 
 ---
 
@@ -155,3 +157,66 @@ PENDING (after destroy approval/closeout)
 - Report and AI_AUDITLOG.md updated on `test/mo-aws-full-lifecycle-qa-01`.
 - Sensitive/state/plan files kept outside git (`/tmp/opencode/qa01-runs`, `/tmp/opencode/qa01-plan`).
 - Temp repo `.mays-installer/runs/20261129-173214` removed after evidence capture.
+
+---
+
+## MO-AWS-FULL-LIFECYCLE-QA-01B — Controlled Destroy & Cleanup
+
+### Step 1 — Final Pre-Destroy Check
+All checks PASS: identity/account/region match; backend S3 `mays-orders-tfstate-central-240571105849` key `terraform.tfstate` prefix `env:` workspace `mo-aws-full-lifecycle-qa-01`; state serial 5, lineage `dac41cff-1927-0656-9068-b5111c110d00`, 73 resources; approved destroy plan SHA256 `e6b54676c2b3b4deb85f9cd787f20780640a76d62de52e148095d20bbe89d9a6`, size 95475; 58 delete/0 add/0 change/0 replace; 58 managed + 15 data-source state entries reconciled; no shared/production/RIS/bootstrap deletion; DynamoDB 0, Cognito 0 users, main queue 0/0/0, DLQ 1 visible test-owned message accounted for; evidence preserved outside AWS resources scheduled for deletion.
+
+### Step 2 — Destroy Authorization
+User explicitly authorized one-time deletion of the 58 isolated test resources in the exact verified destroy plan, including test-owned protected resources (DynamoDB, Cognito, S3, SQS/DLQ) and the documented test-owned DLQ message via planned queue deletion. No shared/RIS/production/central backend resources. Repository-supported installer destroy flow used; no safety gate disabled/modified/bypassed; no direct Terraform fallback.
+
+### Step 3 — Controlled Destroy Execution
+- **Command path:** `ALLOW_AWS_OPERATIONS=true DRY_RUN=false AWS_PROFILE=mayaws ./Mays-Order-AWS-installer --profile mayaws --region eu-central-1 --project-name mo-aws-full-lifecycle-qa-01 --environment Development --terraform-dir /tmp/opencode/qa01-plan/terraform --run-dir /tmp/opencode/qa01-runs destroy --plan /tmp/opencode/qa01-runs/mo-aws-full-lifecycle-qa-01-development-0.1.0-H2-240571105849-destroy-0001.tfplan --yes`
+- **Installer result:** WARNING no manifest (legacy artifact, filename/context/cleanup checks only); State target `s3://mays-orders-tfstate-central-240571105849/env:/mo-aws-full-lifecycle-qa-01/terraform.tfstate`; Destroy Plan 0 add/0 change/58 destroy/0 replace; Safety Analysis PASS; **Destruction successful**; post-destroy verification: state accessible and empty (0 resources).
+
+### Step 4 — Read-Only Cleanup Verification
+
+| Check | Result |
+|---|---|
+| Terraform state | serial **9**, lineage `dac41cff-1927-0656-9068-b5111c110d00`, **0 resources** |
+| Lambda (namespace) | none |
+| DynamoDB (namespace) | none |
+| SQS queues (namespace prefix) | none |
+| Cognito user pools (namespace) | none |
+| API Gateway v2 (namespace) | none |
+| IAM roles (namespace) | none |
+| IAM local policies (namespace) | none |
+| CloudWatch log groups (namespace) | none |
+| CloudWatch alarms (namespace prefix) | none |
+| S3 buckets (namespace) | none |
+| CloudTrail trails (namespace) | none |
+| Secrets Manager (namespace, incl. planned deletion) | none |
+| SNS topics (namespace) | none |
+| EventBridge Scheduler (namespace prefix) | none |
+
+- **Resource-by-resource reconciliation:** 58 managed resources destroyed as per approved plan; 15 data-source state entries reconciled (no managed destroy action). No unexplained test-owned billable resources remain.
+- **DLQ:** 1 previously documented test-owned visible message removed by planned queue deletion; no queue purge.
+- **Retained/intentionally not manipulated:** central backend bucket `mays-orders-tfstate-central-240571105849` intact; workspace prefix `env:/mo-aws-full-lifecycle-qa-01/` remains in S3 (remote state not deleted/manipulated; separate approval required for any state cleanup).
+- **Unrelated infra:** other workspace prefixes remain present (`mays-order-par`, `mays-orders-privacy-test`, `mays-orders-rc4-test`, `mays-orders-rc4`, `mays-orders`, `mays-ris-composite-a-mays-orders`, `mays-ris-test-mays-orders`, `maysris-a2-mays-orders`, `test-dryrun-mays-orders`, `test-mays-orders`).
+
+### Step 5 — Final Report Fields
+- **Exact approved destroy-plan evidence:** `/tmp/opencode/qa01-runs/mo-aws-full-lifecycle-qa-01-development-0.1.0-H2-240571105849-destroy-0001.tfplan`, SHA256 `e6b54676c2b3b4deb85f9cd787f20780640a76d62de52e148095d20bbe89d9a6`, size 95475, 0 add/0 change/58 delete/0 replace, state serial 5 lineage dac41cff-1927-0656-9068-b5111c110d00.
+- **Destroy execution result:** SUCCESS via repository-supported installer destroy; state empty serial 9 lineage unchanged.
+- **Final state serial/lineage:** serial 9, lineage `dac41cff-1927-0656-9068-b5111c110d00`.
+- **Retained/pending deletion windows:** remote state prefix `env:/mo-aws-full-lifecycle-qa-01/` retained in shared backend bucket (not manipulated). No pending AWS-managed deletion windows observed for namespaced resources.
+- **Installer limitations:** installer deploy not completed (safety/binding/workspace-init issues); exact approved apply plan applied directly via Terraform CLI. Destroy plan readiness reported BLOCKED by protected-resource safety/drift-unverified but destroy command executed approved genuine destroy plan successfully after explicit authorization.
+- **E2E:** 4 successful live async-order E2E tests; Privacy live E2E BLOCKED (missing gates/prereqs).
+- **QA:** Partial functional/security QA (live E2E + read-only spot checks; no full security audit/penetration test).
+- **DLQ observation:** 1 test-owned DLQ message present pre-destroy; removed by planned queue deletion; no purge.
+- **Cost limitations:** exact AWS cost not measured; ephemeral isolated stack short-lived, destroy completed to limit residual cost.
+
+### Recommended Separate Remediation Tasks
+1. **Installer deploy workspace-init/manifest binding:** investigate/fix installer temp-dir workspace init failure and manifest handling; add regression test.
+2. **Installer destroy readiness vs destroy command:** clarify/align protected-resource destroy authorization mechanism and readiness messaging for intentional isolated teardown.
+3. **Privacy live E2E enablement:** define approved gated procedure for privacy live E2E prerequisites (internal token/second subject/clean baseline) in isolated env.
+4. **Remote state prefix cleanup:** separately approve cleanup of retained `env:/mo-aws-full-lifecycle-qa-01/` state object/prefix if desired (no manipulation performed).
+5. **Dependency/CodeQL follow-ups:** monitor Dependabot terraform/aws post-fix re-run; case-by-case CodeQL NOTE remediation; dependency advisory #349/provider upgrade under separate authorization.
+
+## FINAL CLASSIFICATION
+
+**PARTIAL LIFECYCLE QA — CLEANUP VERIFIED**
+
+Rationale: isolated test environment planned/applied/verified/destroyed via controlled flow; 4 live async-order E2E tests passed; cleanup verified with empty state and no unexplained namespaced billable resources; shared backend/unrelated infra intact. Not FULL AWS LIFECYCLE VERIFIED due to installer deploy limitation, privacy live E2E blocked, partial security QA, and cost not measured.

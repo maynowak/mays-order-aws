@@ -2037,3 +2037,14 @@ Report prepared for commit and push.
 - **Step 3 Pre-destroy verification:** STS 240571105849:Mayaws eu-central-1; workspace mo-aws-full-lifecycle-qa-01; state serial 5 lineage dac41cff-1927-0656-9068-b5111c110d00, 73 resources (58 managed+15 data sources), all namespaced. DynamoDB 0; SQS main 0/0/0; DLQ 1 visible message (test-owned, no purge); Cognito 0 users. No RIS/production/shared bootstrap resources in state.
 - **Step 4 Destroy plan:** `/tmp/opencode/qa01-runs/mo-aws-full-lifecycle-qa-01-development-0.1.0-H2-240571105849-destroy-0001.tfplan`, SHA256 `e6b54676c2b3b4deb85f9cd787f20780640a76d62de52e148095d20bbe89d9a6`, 95475 bytes. Changes: 0 add, 0 change, 58 delete, 0 replace; 15 data-source state entries reconciled. Installer readiness BLOCKED by protected-resource delete safety/drift-unverified (plan artifact generated). Previous apply SHA invalid for destroy.
 - **Step 5:** Report/auditlog updated; temp .mays-installer run artifact removed; plan/state kept outside git.
+
+## 2026-11-29 — MO-AWS-FULL-LIFECYCLE-QA-01B — CONTROLLED DESTROY & CLEANUP
+
+**Status:** `PARTIAL LIFECYCLE QA — CLEANUP VERIFIED / NO FURTHER MUTATION`
+
+- **Authorization:** User explicitly approved one-time destroy of 58 isolated test resources in exact verified destroy plan SHA256 `e6b54676c2b3b4deb85f9cd787f20780640a76d62de52e148095d20bbe89d9a6` (incl. test-owned protected DynamoDB/Cognito/S3/SQS/DLQ and documented test-owned DLQ message via planned queue deletion). No shared/RIS/production/central backend resources.
+- **Pre-destroy check:** HEAD 029cb75; STS 240571105849:Mayaws eu-central-1; backend/workspace/state serial 5 lineage dac41cff-1927-0656-9068-b5111c110d00 (73 resources); plan SHA/size 95475 match; DDB 0, Cognito 0, main queue 0/0/0, DLQ 1 visible (test-owned). No deviation.
+- **Destroy execution:** Repository-supported installer destroy (`destroy --plan <approved> --yes`, ALLOW_AWS_OPERATIONS=true DRY_RUN=false). Warning: no manifest (legacy artifact, filename/context/cleanup checks only). Safety PASS. **Destruction successful; post-destroy state accessible and empty (0 resources).** No replan/retry/manual deletion/queue purge.
+- **Cleanup verification (read-only):** state serial 9 lineage unchanged, 0 resources. No namespaced Lambda/DDB/SQS/Cognito/API GW/IAM/log groups/alarms/S3/CloudTrail/Secrets/SNS/Scheduler resources remain. Backend bucket intact; workspace prefix `env:/mo-aws-full-lifecycle-qa-01/` retained in S3 (not manipulated). Unrelated workspace prefixes intact.
+- **Classification:** PARTIAL LIFECYCLE QA — CLEANUP VERIFIED. Not FULL AWS LIFECYCLE VERIFIED (installer deploy limitation, privacy live E2E blocked, partial security QA, cost not measured).
+- **Evidence:** `docs/reports/MO-AWS-FULL-LIFECYCLE-QA-01-EXECUTION.md` updated.
