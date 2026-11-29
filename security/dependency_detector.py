@@ -470,6 +470,38 @@ def _normalize_constraint_text(constraint: str) -> str:
     return re.sub(r"\s+", "", constraint.strip())
 
 
+def _constraint_semantic_key(op: str, cv: str) -> tuple:
+    """Build a semantic key for one constraint.
+
+    For ``~>`` the number of specified version components is semantically
+    significant (``~> 0.11`` != ``~> 0.11.0``), so include component count.
+    For other operators, Version equality is sufficient.
+    """
+    parsed = Version.parse(cv)
+    if op == "~>":
+        components = tuple(int(p) for p in cv.strip().split("-")[0].split("+")[0].split("."))
+        return (op, parsed, len(components))
+    return (op, parsed)
+
+
+def _constraints_semantically_equal(left: str, right: str) -> bool:
+    """Compare Terraform constraints semantically.
+
+    Normalizes whitespace and version core padding (``6.0`` == ``6.0.0``)
+    while preserving operator and bound semantics. Pessimistic constraints
+    keep their specified component count (``~> 0.11`` != ``~> 0.11.0``).
+    Invalid constraints are not considered equivalent.
+    """
+    try:
+        left_parsed = parse_version_constraints(left)
+        right_parsed = parse_version_constraints(right)
+        left_norm = sorted(_constraint_semantic_key(op, cv) for op, cv in left_parsed)
+        right_norm = sorted(_constraint_semantic_key(op, cv) for op, cv in right_parsed)
+    except ValueError:
+        return False
+    return left_norm == right_norm
+
+
 def _latest_compatible_version(registry: RegistryVersions, declared_constraint: str) -> Optional[str]:
     """Return the newest stable version satisfying the declared constraint."""
     candidates = list(registry.stable)
@@ -521,7 +553,7 @@ def check_terraform_providers(
             details.append(f"lock constraints: {dep.locked_constraints}")
         constraint_drift = bool(
             dep.locked_constraints
-            and _normalize_constraint_text(dep.locked_constraints) != _normalize_constraint_text(dep.current_version)
+            and not _constraints_semantically_equal(dep.locked_constraints, dep.current_version)
         )
         if constraint_drift:
             details.append("lock constraints differ from declared constraint")
