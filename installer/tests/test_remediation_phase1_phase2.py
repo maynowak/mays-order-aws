@@ -227,7 +227,6 @@ class TestExecutionContextBinding(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             plan = Path(tmpdir) / "plan.tfplan"
             plan.write_bytes(b"plan")
-            ctx = self._ctx(tmpdir)
             runner = MagicMock()
             runner.init.return_value = SimpleNamespace(success=False, stderr="init failed", stdout="")
             with patch.object(CLI, "_make_runner", return_value=runner):
