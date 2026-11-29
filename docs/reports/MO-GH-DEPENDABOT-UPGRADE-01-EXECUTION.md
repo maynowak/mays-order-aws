@@ -94,8 +94,14 @@ No new Dependabot update runs observed after main fixes/merges (`60818d82` basel
 - Security Gate: SUCCESS on baseline main CI 46264932149.
 
 ## Phase 7 — PR / CI Evidence
-- Draft PR: created from `feature/mo-gh-dependabot-upgrade-01` (no auto-merge).
-- PR CI checks (exact final remote head): to be recorded after PR creation and CI completion.
+- Draft PR: [#18](https://github.com/maynowak/mays-order-aws/pull/18) (`feature/mo-gh-dependabot-upgrade-01` -> `main`), no auto-merge.
+- PR CI run [46266814981](https://github.com/maynowak/mays-order-aws/actions/runs/46266814981) on head `3279bbe3936228b91f0224d38dfdbcd7c0b7aa29`: **SUCCESS** (5/5 checks).
+  - CodeQL Analysis / Analyze (python): SUCCESS
+  - Dependency Change Detection / Dependency Change Detection: SUCCESS
+  - Security Gate: SUCCESS
+  - CodeQL: SUCCESS
+  - Mays-Orders-AWS Security Dependency Detector: SUCCESS
+- Final remote head after this doc-evidence update will be verified by PR CI before final handoff.
 
 ## Remaining Exceptions / Blockers
 - Dependabot terraform `/terraform` post-fix re-run on main: **PENDING_EXTERNAL_VERIFICATION** (non-blocking external observation).
@@ -109,4 +115,4 @@ After eventual integration of this consolidated PR into main and successful main
 - Do not merge original Dependabot PRs; do not close before consolidated PR is merged/verified.
 
 ## Final Classification
-**READY WITH DOCUMENTED NON-BLOCKING EXCEPTIONS** (pending PR CI verification on exact final remote head)
+**READY FOR INDEPENDENT REVIEW** (pending final-head CI confirmation for this evidence update)
