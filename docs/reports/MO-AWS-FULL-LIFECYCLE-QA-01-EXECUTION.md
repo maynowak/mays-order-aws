@@ -34,7 +34,14 @@
 - No AWS mutation performed.
 
 ## Phase 2 — Terraform Init and Validate
-PENDING
+- Method: read-only fmt-check on repo dirs; isolated temp copies for init/validate (no `-upgrade`, no remote backend). Root temp copy symlinked `lambda/dist` for path-based file hash references.
+- `terraform fmt -check` (root, bootstrap): PASS (clean).
+- `terraform init -backend=false -input=false` (bootstrap temp): PASS; hashicorp/aws **6.74.0** installed (signed).
+- `terraform init -backend=false -input=false` (root temp): PASS; hashicorp/aws **6.65.0**, hashicorp/time **0.14.2** installed (signed).
+- `terraform validate` (bootstrap, root): PASS.
+- Lockfile integrity: root `aws 6.65.0`, `time 0.14.2`; bootstrap `aws 6.74.0`; constraints unchanged.
+- State/backend isolation: no remote backend init, no workspace switch, no `-upgrade`; local `.terraform/environment=mays-orders-rc4` untouched.
+- Module Builder/Installer compatibility: covered by Phase 1 (module_builder 129 PASS, installer 98 PASS).
 
 ## Phase 3 — Terraform Plan
 PENDING (GATE A required before any apply)
