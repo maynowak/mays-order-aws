@@ -1106,14 +1106,6 @@ class InstallerCLI:
 
         return 0
 
-    def _cmd_plan_destroy(self, context, parsed, run_dir) -> int:
-        """Generate destroy plan."""
-        # Reuse plan command with destroy flag
-        parsed.destroy = True
-        # `--out` bleibt unveraendert: kein stiller Default-Pfad. Ein
-        # Remote-Plan verlangt --out ausdruecklich (siehe _cmd_plan).
-        return self._cmd_plan(context, parsed, run_dir)
-
     def _verify_plan_manifest(
         self,
         context,

@@ -393,63 +393,6 @@ def get_installer_logger(name: str = "mays-installer") -> logging.Logger:
     return logger
 
 
-def setup_logging(
-    level: int = logging.INFO,
-    log_file: Optional[Path] = None,
-    structured: bool = True
-) -> logging.Logger:
-    """
-    Configure logging for the installer.
-    
-    Args:
-        level: Log level
-        log_file: Optional log file path
-        structured: Use structured JSON formatting
-        
-    Returns:
-        Configured root logger
-    """
-    # Clear existing handlers
-    root = logging.getLogger()
-    root.handlers.clear()
-    root.setLevel(level)
-    
-    # Console handler
-    console = logging.StreamHandler(sys.stdout)
-    console.setLevel(level)
-    if structured:
-        console.setFormatter(StructuredLogFormatter())
-    else:
-        console.setFormatter(logging.Formatter(
-            '%(asctime)s %(levelname)s %(name)s: %(message)s'
-        ))
-    console.addFilter(SecretFilter())
-    
-    root.addHandler(console)
-    
-    # File handler
-    if log_file:
-        log_file = Path(log_file)
-        log_file.parent.mkdir(parents=True, exist_ok=True)
-        
-        file_handler = RotatingFileHandler(
-            log_file,
-            maxBytes=10 * 1024 * 1024,  # 10MB
-            backupCount=5
-        )
-        file_handler.setLevel(logging.DEBUG)
-        if structured:
-            file_handler.setFormatter(StructuredLogFormatter())
-        else:
-            file_handler.setFormatter(logging.Formatter(
-                '%(asctime)s %(levelname)s %(name)s: %(message)s'
-            ))
-        file_handler.addFilter(SecretFilter())
-        root.addHandler(file_handler)
-    
-    return root
-
-
 def sanitize_log_message(message: str) -> str:
     """
     Sanitize a log message by removing secrets.

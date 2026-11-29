@@ -349,7 +349,7 @@ class SafeSubprocessRunner:
             # Record execution
             exec_record.update({
                 "exit_code": process.returncode,
-                "duration": time.time() - start_time,
+                "duration": duration,
                 "stdout_length": len(process.stdout) if process.stdout else 0,
                 "stderr_length": len(process.stderr) if process.stderr else 0,
                 "success": process.returncode == 0,

@@ -238,13 +238,9 @@ class ShellGUI:
             "Runtime": ["aws_validation_error"],
         }
 
-        for category, check_names in categories.items():
-            if check_names:
-                cat_checks = [c for c in self.context._last_validation.checks if c.name in check_names] if hasattr(self.context, '_last_validation') else []
-            else:
-                cat_checks = [c for c in self.context._last_validation.checks] if hasattr(self.context, '_last_validation') else []
-
+        for _category, _check_names in categories.items():
             # For now, just show all checks
+            pass
 
         # Store validation for display
         self.context._last_validation = result
