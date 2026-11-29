@@ -103,11 +103,17 @@
 - **Semantic equivalence:** `>= 6.0` and `>= 6.0.0` are semantically equivalent Terraform version constraints; locked version/hashes unchanged.
 - **Available Dependabot evidence:** Original failure reproduced from logs; fix addresses exact reported normalization error. Post-merge Dependabot re-run on main not yet observed (requires merge of correction PR / Dependabot schedule/trigger).
 
+### Phase 3 — Controlled Main Integration (ORCH-03E, COMPLETE)
+- **Preflight:** APPROVED_PR #14, APPROVED_HEAD `4277a36263b037b0d37ef4df5224fac437e84234`, EXPECTED_MAIN `05d9130d70e112a24c7f9bf547578b91c7dc8238` verified. PR OPEN/draft/CLEAN, all 5 CI checks SUCCESS (VERIFIED_CI 46255509904). Branch Protection active (required checks present, enforce_admins=true, no force push). PR files: `docs/AI_AUDITLOG.md`, `docs/reports/MO-GH-SEC-ORCHESTRATOR-03-EXECUTION.md`, `terraform/.terraform.lock.hcl` (technical correction lockfile-only; docs included as ORCH-03D evidence). Lockfile diff: only `constraints` normalized `>= 6.0` -> `>= 6.0.0`; `version = "6.65.0"` and all hashes unchanged. No deviation.
+- **Merge:** PR #14 marked ready and merged via protected GitHub PR merge. Merge SHA `c5497433f6d63325f219a9593f753dfafaa699ba`, mergedAt 2026-11-29T11:14:09Z. `origin/main` = merge SHA.
+- **Post-merge verification:** Main CI [46256233101](https://github.com/maynowak/mays-order-aws/actions/runs/46256233101) (head c549743, Security & Dependency Analysis) SUCCESS; CodeQL Analysis / Analyze (python), Dependency Change Detection / Dependency Change Detection, Security Gate all SUCCESS. `origin/main:terraform/.terraform.lock.hcl` confirms `version=6.65.0`, `constraints=">= 6.0.0"`, hashes preserved.
+- **Dependabot evidence:** No new Dependabot terraform `/terraform` update run observed after merge c549743 at verification time; existing runs predate merge (46253156121 failure on 0a18ee5 was original confirmed error). Lockfile normalization cause is fixed on main; actual Dependabot execution **PENDING_EXTERNAL_VERIFICATION**. No automatically generated dependency-update PR merged.
+
 ## Remaining Blockers / Separately Required Authorizations
 - 101 PR/main CodeQL quality LOW findings remain (default-branch open alerts reconciled to 101 CodeQL + 1 dependency advisory). 0 CRITICAL/HIGH. Non-blocking; no quality-cleanup restart required.
 - Terraform provider advisory `SEC01-TERRAFORM_PROVIDER-UPDATE_AVAILABLE` remains; separate authorization/compatibility validation required. No upgrade performed.
 - Deep SEC-10 IAM/encryption/logging/SBOM audit incomplete; SBOM platform addition authorization-required.
-- ORCH-03D correction PR requires independent review and separate merge authorization; Dependabot main re-run evidence pending after merge.
+- Dependabot terraform `/terraform` post-fix re-run on main: **PENDING_EXTERNAL_VERIFICATION** (no new run observed after merge c549743 at closeout time). Do not merge auto dependency-update PRs without separate authorization.
 - No alert dismissals/suppressions; no AWS/Terraform mutations; no RC4 upgrade or RIS deployment.
 
 ## RC4/RIS Compatibility Assessment
