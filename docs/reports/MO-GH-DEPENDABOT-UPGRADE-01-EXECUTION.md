@@ -101,18 +101,34 @@ No new Dependabot update runs observed after main fixes/merges (`60818d82` basel
   - Security Gate: SUCCESS
   - CodeQL: SUCCESS
   - Mays-Orders-AWS Security Dependency Detector: SUCCESS
-- Final remote head `59605add5a4c68d1e7bf6760d1b85b0bdc2dd6e3` PR CI run [46267037415](https://github.com/maynowak/mays-order-aws/actions/runs/46267037415): **SUCCESS** (5/5 checks: CodeQL Analysis / Analyze (python), Dependency Change Detection / Dependency Change Detection, Security Gate, CodeQL, Mays-Orders-AWS Security Dependency Detector).
+- PR CI run [46267037415](https://github.com/maynowak/mays-order-aws/actions/runs/46267037415) on head `59605add5a4c68d1e7bf6760d1b85b0bdc2dd6e3`: **SUCCESS** (5/5 checks).
+- Final PR head (approved/merged): `7b4b847d072c68d7d80f0af4aaa306a183ecf9fb` (corrected full SHA). PR CI run [46267229880](https://github.com/maynowak/mays-order-aws/actions/runs/46267229880): **SUCCESS** (5/5 checks).
+
+## 01A — Controlled Main Integration
+
+- **Preflight:** PR #18 OPEN/DRAFT/CLEAN, head `7b4b847d072c68d7d80f0af4aaa306a183ecf9fb`, base `main`, EXPECTED_MAIN `60818d82ab1b627de27b48bbcfe0ffd276181480` verified. Branch Protection verified (required checks present, strict=false, enforce_admins=true, no force push/deletion). Diff limited to 6 authorized files. PR CI 46267229880 SUCCESS (5/5). PR SARIF artifacts: CodeQL 61/61 REPORT, input sha256 `77d6340408246a4630726de439e3931e07b9777e773bf70da1d0736c0c4b0b50`; Dependency 1/1 REPORT, input sha256 `c4a72b9e4db60ca056d775ff0ac2e697b5f0e99838a3205796413e1e0cedacbb`; 0 CRITICAL/HIGH. Action SHAs pinned as specified; root provider 6.65.0, bootstrap 6.74.0; lambda/cognito zip hashes unchanged. Bootstrap offline compatibility evidence verified (init -backend=false, validate, fmt-check, schema); live infrastructure compatibility remains unverified.
+- **Merge:** PR #18 marked ready and merged via protected GitHub PR merge (`--merge`, `--match-head-commit 7b4b847d072c68d7d80f0af4aaa306a183ecf9fb`). Merge commit `b6b90acba81d8655c9f79d605e1337ac9f7247e7` at 2026-11-29T14:22:07Z. `origin/main`=`b6b90acba81d8655c9f79d605e1337ac9f7247e7`. No bypass/direct main push.
+- **Main verification:** Main CI [46272442791](https://github.com/maynowak/mays-order-aws/actions/runs/46272442791) (Security & Dependency Analysis, head b6b90acb) **SUCCESS**. Jobs: CodeQL Analysis / Analyze (python) SUCCESS, Dependency Change Detection / Dependency Change Detection SUCCESS, Security Gate SUCCESS.
+- **Main SARIF/artifact evidence:** CodeQL 61/61 REPORT, input sha256 `5ee850e202356920dcb2cbd5e4cdde83f5332be8e4e541e79240413102454c5c`; Dependency 1/1 REPORT, input sha256 `c4a72b9e4db60ca056d775ff0ac2e697b5f0e99838a3205796413e1e0cedacbb`; 0 CRITICAL/HIGH, no new actionable ERROR/WARNING.
+- **Main invariants:** actions/setup-python 7.1.0 (`6d4fd22...`), actions/checkout 7.0.1 (`3d3c42e...`), actions/upload-artifact 7.0.2 (`cf430e0...`), actions/download-artifact 8.0.2 (`9000827...`) present on main. Bootstrap AWS Provider 6.74.0; root AWS Provider 6.65.0 unchanged. Lambda zip `90eb668d0fc0f0ce53d287f22f290037ecde8b324573b621a6d9036683946b77`; Cognito Backup zip `0da16f87246340028fd1a380f248a6b130a426f2b926126585cd0f2e2ad8cde1` unchanged.
+- **Dependabot post-fix evidence:** New dynamic runs on b6b90acb: github_actions checkout [46272576028](https://github.com/maynowak/mays-order-aws/actions/runs/46272576028) SUCCESS, github_actions upload-artifact [46272576184](https://github.com/maynowak/mays-order-aws/actions/runs/46272576184) SUCCESS, github_actions download-artifact [46272577604](https://github.com/maynowak/mays-order-aws/actions/runs/46272577604) SUCCESS, terraform/bootstrap [46272578869](https://github.com/maynowak/mays-order-aws/actions/runs/46272578869) SUCCESS. No new root `terraform /terraform` Dependabot run observed; last observed failure remains [46253156121](https://github.com/maynowak/mays-order-aws/actions/runs/46253156121) on old head `0a18ee56`. **PENDING_EXTERNAL_VERIFICATION** retained for root terraform /terraform.
+
+## Original Dependabot PR Disposition (post-merge)
+
+| PR | State | Head | Disposition |
+|---:|---|---|---|
+| #8 | CLOSED (2026-11-29T14:22:09Z), not merged | `690f051d55c0767f70a4040762ad4e360534e022` | **SUPERSEDED / AUTO-CLOSED BY GITHUB-DEPENDABOT** - changes consolidated in PR #18/main b6b90acb. No manual action. |
+| #9 | CLOSED, not merged | `27211e0de0f0988f82955c1cb918507faa12de34` | **SUPERSEDED / AUTO-CLOSED BY GITHUB-DEPENDABOT** - checkout 7.0.1 present on main. No manual action. |
+| #10 | CLOSED, not merged | `86968470be8eb245d6e36e5e0dd12e558df8df6a` | **SUPERSEDED / AUTO-CLOSED BY GITHUB-DEPENDABOT** - upload-artifact 7.0.2 present on main. No manual action. |
+| #11 | CLOSED, not merged | `da88ab59029e8a4215b2188ce99431058615bc45` | **SUPERSEDED / AUTO-CLOSED BY GITHUB-DEPENDABOT** - download-artifact 8.0.2 present on main. No manual action. |
+| #12 | CLOSED, not merged | `6f1e7b41da68bb2fda695c774972aa71b340bf6f` | **SUPERSEDED / AUTO-CLOSED BY GITHUB-DEPENDABOT** - bootstrap aws 6.74.0 lockfile present on main. No manual action. |
 
 ## Remaining Exceptions / Blockers
-- Dependabot terraform `/terraform` post-fix re-run on main: **PENDING_EXTERNAL_VERIFICATION** (non-blocking external observation).
-- 61 CodeQL NOTE findings remain (case-by-case, separate authorization).
-- Dependency advisory #349 `SEC01-TERRAFORM_PROVIDER-UPDATE_AVAILABLE` remains open (separate authorization/compatibility validation).
-- E2E tests not run locally (require deployed infrastructure/credentials per AGENTS.md).
-
-## Recommended Disposition of Original Dependabot PRs (#8-#12)
-After eventual integration of this consolidated PR into main and successful main CI verification:
-- Close #8-#12 as superseded by the consolidated controlled upgrade PR, referencing this report and merge commit.
-- Do not merge original Dependabot PRs; do not close before consolidated PR is merged/verified.
+- Dependabot `terraform /terraform` post-fix re-run on main: **PENDING_EXTERNAL_VERIFICATION** (no new run observed; old failure 46253156121 on 0a18ee56 pre-fix).
+- 61 CodeQL NOTE findings remain on main (38 unused-local-variable, 22 empty-except, 1 unused-global-variable #327 semantically used) — case-by-case, separate authorization.
+- Dependency advisory #349 `SEC01-TERRAFORM_PROVIDER-UPDATE_AVAILABLE` remains open — separate authorization/compatibility validation.
+- Live infrastructure compatibility for bootstrap provider 6.74.0 remains **unverified** (no live Terraform plan/apply/remote state; offline init/validate/fmt/schema only).
+- E2E tests not run locally (deployed infrastructure/credentials required).
 
 ## Final Classification
-**READY FOR INDEPENDENT REVIEW** (final remote head 59605ad CI 46267037415 SUCCESS; this doc commit requires its own PR CI verification)
+**INTEGRATED / READY WITH DOCUMENTED NON-BLOCKING EXCEPTIONS**
