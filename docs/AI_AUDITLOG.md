@@ -1939,3 +1939,13 @@ Report prepared for commit and push.
 - **Phase 6 QA:** security 67 PASS, installer 98 PASS, lambda 456 PASS, module_builder 129 PASS, scripts 28 PASS; py_compile/git diff --check PASS. No RC4/RIS contract/lifecycle changes.
 - **Remaining:** 61 CodeQL NOTE + 1 dependency advisory #332. 38 unused-local-variable, 22 empty-except, 1 unused-global-variable (#327, grep-used, needs semantic confirmation) remain case-by-case; correctness over zero-findings. Default-branch alerts update only after main integration+rescan.
 - **Report:** `docs/reports/MO-GH-CODEQL-QUALITY-REMEDIATION-01-EXECUTION.md`.
+
+## 2026-11-29 — MO-GH-CODEQL-QUALITY-REMEDIATION-01A — TARGETED FINAL CORRECTIONS
+
+**Status:** `IN_PROGRESS / 01A CORRECTIONS PUSHED`
+
+- **Scope:** PR #16 `feature/mo-codeql-quality-remediation-01`, baseline main `4a3be09e`, expected head `5c98876d2c50f8f65c70b20d9d080e162a667445`, CI 46262608578 verified.
+- **Task 1 Evidence reconciliation:** Corrected report final head SHA (was `5c98876ce533...`, actual `5c98876d2c50f8f65c70b20d9d080e162a667445`). Corrected PR CodeQL SARIF count to 64/64 (CI 46262608578 artifacts; 38 unused-local-variable, 22 empty-except, 3 unused-import, 1 unused-global-variable). Identified new note `py/unused-import installer/tests/test_order_backup.py:11` (`re`) - removed. Residual SARIF unused-imports `installer/cli/gui.py:17` and `installer/core/plan_integrity.py:19` removed.
+- **Task 2 Detector false positive:** `security/dependency_detector.py` semantic constraint comparison (`_constraints_semantically_equal`); `>= 6.0` vs `>= 6.0.0` equivalent, `~>` component count preserved, invalid constraints not equivalent. Genuine drift/combined constraints preserved. Regression tests `tests/security/test_dependency_detector.py` 7 PASS; `tests/security` 74 PASS.
+- **Task 3:** Alert #327 `_default_provider_key` semantically verified used (def/read/write) - no removal. Alert #321 reviewed: signature-inspection preserves required-client/expected contract; runtime TypeError path not directly invoked but contract/behavior preserved. Remaining 61 CodeQL notes in PR SARIF after 01A import fixes require case-by-case review; no superficial silencing.
+- **Constraints:** no main merge/push, no alert dismissals/suppressions, no settings changes, no dependency/provider upgrades, no Dependabot merges, no AWS/Terraform mutations, no RC4/RIS changes.

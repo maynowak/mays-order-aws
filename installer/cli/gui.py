@@ -14,11 +14,6 @@ from enum import Enum
 from pathlib import Path
 
 from installer.core.context import InstallationContext
-from installer.core.deployment_identity import (
-    DeploymentId, DeploymentContext, PlanOperation, PlanMetadata,
-    PlanDiscovery, PlanSequenceManager
-)
-
 
 
 from installer.core.context import ValidationLayer

@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Optional, Dict, Any, List
 from enum import Enum
 
-from installer.core.deployment_identity import PlanMetadata
 
 
 class PlanIntegrityError(Exception):

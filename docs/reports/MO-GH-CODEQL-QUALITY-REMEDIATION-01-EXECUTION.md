@@ -30,8 +30,8 @@
 |---:|---:|---:|---:|
 | ERROR | 1 | 1 | 0 |
 | WARNING | 8 | 8 | 0 |
-| NOTE | 92 | 31 | 61 |
-| **CodeQL total** | **101** | **40** | **61** |
+| NOTE | 92 | 28 | 64 (PR SARIF 46262608578) |
+| **CodeQL total** | **101** | **37** | **64** (PR SARIF 46262608578) |
 | Dependency advisory (warning) | 1 | 0 | 1 (#332, unchanged) |
 
 > Default-branch alert state remains unchanged until main integration and successful rescanning. Counts above are baseline minus remediated alerts; final PR CI/SARIF confirms no new CRITICAL/HIGH.
@@ -39,11 +39,12 @@
 ## Remaining Findings (documented)
 
 - **#332** `SEC01-TERRAFORM_PROVIDER-LOCK_CONSTRAINT_DRIFT` (Dependency Detector, warning, terraform/main.tf:1): advisory/provider constraint drift; no provider upgrade authorized. Non-blocking.
-- **61 CodeQL NOTE findings remain** (not blindly remediated for correctness/risk control):
+- **64 CodeQL NOTE findings remain in PR SARIF 46262608578** (net -37 from baseline 101; line-shifted/moved locations counted as present in SARIF):
   - `py/unused-local-variable` (38): includes assignments where RHS may have side effects or removal needs deeper semantic review; to be remediated case-by-case.
   - `py/empty-except` (22): several are best-effort cleanup paths; adding comments solely to silence is disallowed, and behavior-preserving refactors need case review.
   - `py/unused-global-variable` (1): #327 `_default_provider_key` appears used by grep (6 refs) — requires CodeQL/semantic confirmation before change.
-  - `py/unused-import` (0 remaining from targeted set) / `py/import-and-import-from` (0) — targeted alerts remediated; any residuals require fresh scan confirmation.
+  - `py/unused-import` (3 in PR SARIF: `installer/cli/gui.py:17`, `installer/core/plan_integrity.py:19`, `installer/tests/test_order_backup.py:11`) — `re` in test_order_backup.py is a new note introduced during remediation; gui/plan_integrity residuals fixed in 01A.
+  - `py/import-and-import-from` (0).
 
 ## Phase 4 — Scanner Tool Status
 - CodeQL analysis: `/language:python`, latest 2026-11-29T11:40:05Z, results 101, error/warning empty. No active configuration error observed via API.
@@ -67,10 +68,18 @@
 - RC4/RIS: no API/lifecycle/ownership/delivery semantic changes; test-signature/import/dead-code cleanup only.
 
 ## Remaining Blockers / Non-Blocking Exceptions
-- 61 CodeQL NOTE findings remain (case-by-case remediation needed; correctness over zero-findings). Non-blocking per quality severity.
+- 64 CodeQL NOTE findings in PR SARIF 46262608578 (38 unused-local-variable, 22 empty-except, 3 unused-import, 1 unused-global-variable); 01A fixes residual/new unused-imports and detector false positive. Remaining notes require case-by-case remediation; correctness over zero-findings. Non-blocking per quality severity.
 - #332 dependency advisory remains (separate authorization required for provider upgrade).
 - Dependabot terraform /terraform post-fix execution: PENDING_EXTERNAL_VERIFICATION.
 - Default-branch alert counts will update only after main integration + rescan.
+
+## 01A Targeted Final Corrections
+- **Evidence reconciliation:** corrected final PR head SHA to `5c98876d2c50f8f65c70b20d9d080e162a667445`; corrected PR SARIF count to 64/64 (CodeQL) per CI 46262608578 artifacts. Identified 1 new note: `py/unused-import` `installer/tests/test_order_backup.py:11` (`re`) introduced during remediation - removed in 01A.
+- **Residual unused-imports from PR SARIF:** `installer/cli/gui.py:17` deployment_identity block and `installer/core/plan_integrity.py:19` `PlanMetadata` removed in 01A (verified unused).
+- **Alert #327 (`py/unused-global-variable`, `lambda/src/secret_provider.py:747`, `_default_provider_key`):** semantically verified as used (defined line 682; read line 736; written lines 747,756; global declared in get/clear). No code removal.
+- **Alert #321 review:** original test intentionally triggered TypeError for missing injected client; CodeQL flagged wrong arg count. Replacement uses `inspect.signature` to assert `client` and `expected` are required parameters, preserving the contract check without an intentionally invalid call. Runtime behavior remains fail-closed by signature; coverage is meaningful but less direct than runtime invocation.
+- **Task 2 detector false positive:** `security/dependency_detector.py` now compares lock/declared constraints semantically (`_constraints_semantically_equal`), normalizing version padding while preserving `~>` component-count semantics. Equivalent `>= 6.0` vs `>= 6.0.0` no longer classifies as `LOCK_CONSTRAINT_DRIFT`; genuine drift, combined constraints, invalid constraints, and legitimate drift detection preserved. Regression tests added in `tests/security/test_dependency_detector.py` (7 PASS). Security suite 74 PASS.
+- **LOCK_CONSTRAINT_DRIFT #332:** root-cause false positive addressed in detector; default-branch alert will update only after main integration/rescan.
 
 ## Final Classification
 **READY WITH DOCUMENTED NON-BLOCKING EXCEPTIONS**
