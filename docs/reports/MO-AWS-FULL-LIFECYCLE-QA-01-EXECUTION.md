@@ -43,11 +43,24 @@
 - State/backend isolation: no remote backend init, no workspace switch, no `-upgrade`; local `.terraform/environment=mays-orders-rc4` untouched.
 - Module Builder/Installer compatibility: covered by Phase 1 (module_builder 129 PASS, installer 98 PASS).
 
-## Phase 3 — Terraform Plan
-PENDING (GATE A required before any apply)
+## Phase 3 — Terraform Plan (GATE A — APPLY APPROVAL REQUIRED)
+
+- **Mode:** repository-supported installer remote plan (`Mays-Order-AWS-installer --profile mayaws --region eu-central-1 --project-name mo-aws-full-lifecycle-qa-01 --environment Development --terraform-dir /tmp/opencode/qa01-plan/terraform --run-dir /tmp/opencode/qa01-runs plan --remote --out /tmp/opencode/qa01-runs`).
+- **Plan artifact:** `/tmp/opencode/qa01-runs/mo-aws-full-lifecycle-qa-01-development-0.1.0-H2-240571105849-deploy-0001.tfplan`
+- **Plan SHA-256:** `f923c5226a83032d9b8fc22dbc940c87eeca45297dfaad03cb6ef3c7d721fd65`
+- **Plan size:** 57463 bytes
+- **Manifest:** identity `mo-aws-full-lifecycle-qa-01 / Development / 240571105849`, region `eu-central-1`, workspace `mo-aws-full-lifecycle-qa-01`, operation `deploy`, created `2026-11-29T16:14:30.354220+00:00`, git_commit `2ed3973efa46`, git_dirty false.
+- **Backend/state:** S3 `mays-orders-tfstate-central-240571105849`, key `terraform.tfstate`, workspace_key_prefix `env:`; state_key `env:/mo-aws-full-lifecycle-qa-01/terraform.tfstate`. Baseline: NO_STATE, serial 1, resources 0, lineage `dac41cff-1927-0656-9068-b5111c110d00`.
+- **Resource changes:** 64 total; **58 create, 0 update, 0 delete, 0 replace, 6 read (data sources)**. No modifications or deletions of existing infrastructure.
+- **Readiness/Drift:** Drift `NO_DRIFT`, No-op `CHANGES_PLANNED`, Readiness `REVIEW_REQUIRED`, version `UNVERIFIED` (no remote state / fresh install). Backup evidence not required.
+- **Isolation:** unique project/workspace `mo-aws-full-lifecycle-qa-01`; no overlap with observed existing workspace prefixes; local `mays-orders-rc4` untouched. Bootstrap not replanned/applied.
+- **Cost/ownership:** ephemeral isolated test namespace; expected low/variable serverless cost for short-lived QA (API GW, Lambda, DynamoDB on-demand, SQS, Cognito, CloudWatch, CloudTrail/S3, IAM). Max lifetime: this QA session only; destroy required after closeout. Exact cost not guaranteed.
+- **Security/IAM review:** plan is create-only in fresh isolated workspace; IAM/network/encryption/logging resources are part of existing supported architecture. No existing infra modified. Detailed resource review required before explicit apply approval.
+
+**GATE A: STOP — explicit approval of exact saved plan required before any Apply. No apply executed.**
 
 ## Phase 4 — Controlled Apply
-PENDING (explicit approval of exact saved plan required)
+PENDING (explicit approval of exact saved plan `f923c5226a83032d9b8fc22dbc940c87eeca45297dfaad03cb6ef3c7d721fd65` required)
 
 ## Phase 5 — Infrastructure Smoke Tests
 PENDING
