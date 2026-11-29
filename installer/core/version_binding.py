@@ -148,6 +148,7 @@ def check_version_binding(
     installed: InstalledVersion,
     allow_dirty_source: bool = False,
     allow_legacy_source: bool = False,
+    current_deployment_source_fingerprint: Optional[str] = None,
 ) -> VersionCheck:
     """Prueft Manifest-Version gegen aktuellen Kontext (vor Apply).
 
@@ -183,10 +184,19 @@ def check_version_binding(
     elif not manifest.git_commit:
         errors.append(f"{CODE_MISMATCH}: gitCommit fehlt im Manifest.")
     elif manifest.git_commit != identity.commit:
-        errors.append(
-            f"{CODE_MISMATCH}: Quellcode-Commit {identity.commit} weicht vom Plan "
-            f"({manifest.git_commit}) ab — zwischen Plan und Apply geaendert."
+        manifest_fp = getattr(manifest, "deployment_source_fingerprint", None)
+        current_fp = current_deployment_source_fingerprint
+        same_deployment_source = (
+            isinstance(manifest_fp, str)
+            and bool(manifest_fp)
+            and isinstance(current_fp, str)
+            and manifest_fp == current_fp
         )
+        if not same_deployment_source:
+            errors.append(
+                f"{CODE_MISMATCH}: Quellcode-Commit {identity.commit} weicht vom Plan "
+                f"({manifest.git_commit}) ab — zwischen Plan und Apply geaendert."
+            )
 
     if manifest.git_dirty is None or identity.dirty is None:
         errors.append(f"{CODE_MISMATCH}: Dirty-Status nicht vollstaendig gebunden.")

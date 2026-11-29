@@ -955,17 +955,18 @@ class InstallerCLI:
                 if finding.resource_type in PROTECTED_RESOURCE_TYPES
                 and not getattr(finding, "benign", False)
             ]
-            if protected_drift:
+            if protected_drift and not parsed.destroy:
                 blocking_reasons.append(
                     "UPGRADE_BLOCKED_MIGRATION_REQUIRED: Drift an geschuetzten "
                     "Ressourcen: "
                     + ", ".join(f.address for f in protected_drift)
                 )
-            for finding in safety_assessment.findings:
-                blocking_reasons.append(
-                    f"UPGRADE_BLOCKED_MIGRATION_REQUIRED: {finding.address} "
-                    f"({finding.resource_type}) — {finding.reason}"
-                )
+            if not parsed.destroy:
+                for finding in safety_assessment.findings:
+                    blocking_reasons.append(
+                        f"UPGRADE_BLOCKED_MIGRATION_REQUIRED: {finding.address} "
+                        f"({finding.resource_type}) — {finding.reason}"
+                    )
             if compatibility is not None and compatibility.blocked:
                 blocking_reasons.append(
                     f"UPGRADE_BLOCKED_COMPATIBILITY: {compatibility.reason}"
@@ -1059,6 +1060,7 @@ class InstallerCLI:
         # MO-RC4-P02I-E2B: Manifest fuer die Identitaetsbindung (nur Remote-Plan).
         if remote:
             from installer.core.plan_manifest import PlanManifest
+            from installer.core.source_identity import compute_deployment_source_fingerprint
 
             manifest = PlanManifest.create(
                 saved_plan,
@@ -1069,6 +1071,7 @@ class InstallerCLI:
                 backend=backend_contract,
                 variables=var,
                 git_commit=(source_identity.commit if source_identity else None),
+                deployment_source_fingerprint=compute_deployment_source_fingerprint(),
                 source_version=(installed.version if installed and installed.status == "VERIFIED" else None),
                 target_version=context.deployment_version,
                 git_dirty=(source_identity.dirty if source_identity else None),
@@ -1092,6 +1095,11 @@ class InstallerCLI:
             manifest_path = manifest.write(saved_plan)
             print(f"  Plan manifest: {manifest_path}")
             print(f"  Plan sha256: {manifest.plan_sha256}")
+            # Keep manifest adjacent to terraform_dir plan copy for supported execution paths.
+            tf_manifest = Path(str(plan_output) + ".manifest.json")
+            if tf_manifest.resolve() != Path(manifest_path).resolve():
+                import shutil as _shutil
+                _shutil.copy2(manifest_path, tf_manifest)
 
         # Print summary using plan_result directly
         run_plan_path = saved_plan
@@ -1321,7 +1329,10 @@ class InstallerCLI:
         Versionsinformationen. Fehlende/unlesbare Informationen blockieren.
         """
         from installer.core.plan_manifest import PlanManifest
-        from installer.core.source_identity import resolve_source_identity
+        from installer.core.source_identity import (
+            compute_deployment_source_fingerprint,
+            resolve_source_identity,
+        )
         from installer.core.version_binding import (
             check_version_binding,
             detect_installed_version,
@@ -1350,6 +1361,7 @@ class InstallerCLI:
             installed=installed,
             allow_dirty_source=bool(getattr(parsed, "allow_dirty_source", False)),
             allow_legacy_source=bool(getattr(parsed, "allow_legacy_source", False)),
+            current_deployment_source_fingerprint=compute_deployment_source_fingerprint(),
         )
         if not check.ok:
             print(f"Upgrade version binding: BLOCKED ({check.code})")
@@ -1533,7 +1545,11 @@ class InstallerCLI:
         if ".mays-installer/runs/" in str(plan_file) and plan_file.exists():
             import shutil
             terraform_plan = Path(context.terraform_dir) / plan_file.name
+            src_manifest = Path(str(plan_file) + ".manifest.json")
             shutil.copy2(plan_file, terraform_plan)
+            dst_manifest = Path(str(terraform_plan) + ".manifest.json")
+            if src_manifest.exists() and src_manifest.resolve() != dst_manifest.resolve():
+                shutil.copy2(src_manifest, dst_manifest)
             plan_file = terraform_plan
             print(f"Plan copied to {terraform_plan} for terraform execution")
 
@@ -1691,8 +1707,13 @@ class InstallerCLI:
 
         # Apply the plan
         print("\nApplying plan...")
-        runner = self._make_runner(context, "terraform")
-        apply_result = runner.apply(str(Path.cwd() / parsed.plan))
+        runner = self._make_runner(context)
+        init_result = runner.init(backend=True)
+        if not init_result.success:
+            print(f"Terraform init failed before apply: {init_result.stderr}")
+            return 1
+        apply_target = str(plan_file.resolve())
+        apply_result = runner.apply(apply_target)
 
         if not apply_result.success:
             print(f"Deployment failed: {apply_result.stderr}")
@@ -1708,12 +1729,11 @@ class InstallerCLI:
         else:
             print("⚠ Could not verify Terraform state")
 
-        # Verify AWS identity
-        verify_identity = self._make_runner(context, "terraform").version()
+        verify_identity = runner.version()
         if verify_identity.success:
-            print("✓ AWS identity verified")
+            print("✓ Terraform CLI verified")
         else:
-            print("⚠ Could not verify AWS identity")
+            print("⚠ Could not verify Terraform CLI")
 
         print("\nDeployment completed successfully!")
         return 0
@@ -1809,7 +1829,11 @@ class InstallerCLI:
         if ".mays-installer/runs/" in str(plan_file) and plan_file.exists():
             import shutil
             terraform_plan = Path(context.terraform_dir) / plan_file.name
+            src_manifest = Path(str(plan_file) + ".manifest.json")
             shutil.copy2(plan_file, terraform_plan)
+            dst_manifest = Path(str(terraform_plan) + ".manifest.json")
+            if src_manifest.exists() and src_manifest.resolve() != dst_manifest.resolve():
+                shutil.copy2(src_manifest, dst_manifest)
             plan_file = terraform_plan
             print(f"Plan copied to {terraform_plan} for terraform execution")
 
@@ -1939,8 +1963,13 @@ class InstallerCLI:
 
         # Apply the destroy plan
         print("\nApplying destroy plan...")
-        runner = self._make_runner(context, "terraform")
-        destroy_result = runner.destroy(str(Path.cwd() / parsed.plan))
+        runner = self._make_runner(context)
+        init_result = runner.init(backend=True)
+        if not init_result.success:
+            print(f"Terraform init failed before destroy: {init_result.stderr}")
+            return 1
+        destroy_target = str(plan_file.resolve())
+        destroy_result = runner.destroy(destroy_target)
 
         if not destroy_result.success:
             print(f"Destruction failed: {destroy_result.stderr}")
