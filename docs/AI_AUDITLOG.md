@@ -2014,4 +2014,4 @@ Report prepared for commit and push.
 - **Phase 1 matrix (offline):** added `installer/tests/test_remediation_phase1_phase2.py` covering missing manifest, modified plan checksum, incorrect account/workspace/region, apply/destroy operation mismatch, legacy v1 manifest allowed for destroy but not deploy. Existing version_binding tests already cover docs-only commit same fingerprint, changed deployment source fingerprint, missing fingerprint strictness, fingerprint roundtrip.
 - **Phase 2 matrix (offline/static+behavioral):** deploy/destroy init-before-apply/destroy ordering asserted; runner init backend/reconfigure/-input=false asserted. Full TF_DATA_DIR/workspace mismatch/init-failure/state-mismatch behavioral matrix still incomplete.
 - **Tests:** `installer.tests.test_remediation_phase1_phase2` 11 OK.
-- **Commit:** pending push
+- **Commit:** `fc7948ae8346d1a6f457001a3a3f34afc5bcfb4f`
