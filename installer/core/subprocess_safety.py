@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import signal
 import time
 import shlex
 from dataclasses import dataclass, field

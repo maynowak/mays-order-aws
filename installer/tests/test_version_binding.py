@@ -6,7 +6,6 @@ Rein lokal: git/subprocess und der Terraform-Runner werden gemockt.
 from __future__ import annotations
 
 import json
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path

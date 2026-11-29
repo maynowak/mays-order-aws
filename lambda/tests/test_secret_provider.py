@@ -10,7 +10,6 @@ from order_service import create_order_service
 from secret_provider import (
     APP_MANAGED_AUTH_METHOD,
     APP_MANAGED_PROVIDER,
-    ENV_PROVIDER,
     SECRETS_MANAGER_PROVIDER,
     AppKeyInvalid,
     Boto3SecretsManagerFetcher,

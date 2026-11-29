@@ -16,9 +16,7 @@ from hmac_contract import (
 from secret_provider import (
     APP_MANAGED_PROVIDER,
     AppKeyInvalid,
-    AppManagedProvider,
     ProviderConfigurationError,
-    SecretProviderConfig,
     create_secret_provider,
 )
 

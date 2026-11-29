@@ -15,13 +15,12 @@ from typing import Optional
 
 from installer.core.context import InstallationContext, ValidationLayer
 from installer.core.deployment_identity import (
-    DeploymentContext, DeploymentId, SemanticVersion,
-    DevelopmentPhase, PlanOperation, PlanMetadata,
+    PlanOperation, PlanMetadata,
     PlanDiscovery, PlanSequenceManager
 )
 from installer.terraform.runner import TerraformRunner, PlanResult
 from installer.terraform.plan_analysis import evaluate_plan_safety
-from installer.run.manager import RunDirectoryManager, PlanArtifactManager
+from installer.run.manager import RunDirectoryManager
 
 
 def build_plan_variables(context, parsed) -> dict:

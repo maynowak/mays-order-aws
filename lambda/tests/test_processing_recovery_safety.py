@@ -13,7 +13,6 @@ import sqs_handler
 sys.path.insert(0, os.path.dirname(__file__))
 
 from test_processing_lifecycle import (
-    FakeClientError,
     FakeDynamo,
     item,
     processing_handler,

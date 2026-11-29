@@ -11,13 +11,13 @@ import os
 import re
 import tempfile
 import unittest
+import unittest.mock
 from datetime import datetime, timezone
 from pathlib import Path
 
 from installer.core import order_backup as ob
 from installer.core.order_backup import (
     BACKUP_AVAILABLE,
-    BACKUP_CREATING,
     BACKUP_FAILED,
     BACKUP_TIMEOUT,
     CODE_ACCESS_DENIED,
@@ -670,7 +670,6 @@ class TestCliSafety(unittest.TestCase):
 
     def test_cli_dry_run_never_imports_boto3(self) -> None:
         import sys
-        from unittest import mock
 
         class Exploding:
             def __getattr__(self, name):
