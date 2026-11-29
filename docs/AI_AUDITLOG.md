@@ -2039,3 +2039,10 @@ Report prepared for commit and push.
 
 - **CI 46299132453 (HEAD 318515ac7d545af8fde6f32629bcdcec64490366):** SUCCESS, all 5 PR checks pass. Security Gate logs inspected: CodeQL 62 findings (39 py/unused-local-variable, 22 py/empty-except, 1 py/unused-global-variable) 0 CRITICAL/HIGH, SARIF `12deb69471009b375fdd0fbb0cf2f0d84f91b84b2a9129aeecfac0eaae4bc06b`; Dependency 1 LOW (advisory #349) 0 CRITICAL/HIGH, SARIF `c4a72b9e4db60ca056d775ff0ac2e697b5f0e99838a3205796413e1e0cedacbb`.
 - **CodeQL root-cause follow-up:** compared against prior SARIF 46291673231; removed unused-import fixed, but new `py/unused-local-variable` `ctx` introduced at `installer/tests/test_remediation_phase1_phase2.py:230`. Fixed by removing unused variable; no suppression. Final remote-head CI on fix commit pending.
+## 2026-11-29 — MO-INSTALLER-LIFECYCLE-REMEDIATION-01B (final remote-head CI verified)
+
+- **Final HEAD:** `9a141d6287a0cc82e42fe3eaf20b719b64840459` · **PR:** #20 retained (draft) · **Run:** [46299574625](https://github.com/maynowak/mays-order-aws/actions/runs/46299574625) SUCCESS.
+- **5/5 PR checks pass:** CodeQL, CodeQL Analysis / Analyze (python), Dependency Change Detection / Dependency Change Detection, Mays-Orders-AWS Security Dependency Detector, Security Gate.
+- **Security Gate logs inspected:** CodeQL `DEBUG_NUM_FINDINGS:61 TOTAL_RESULTS:61` (38 py/unused-local-variable, 22 py/empty-except, 1 py/unused-global-variable) 0 CRITICAL/HIGH, SARIF `5e6f27dcd044f2a9f3cd2d824d636e8903f2b492fe568543700ca07ed569b527`; Dependency `DEBUG_NUM_FINDINGS:1 TOTAL_RESULTS:1` 0 CRITICAL/HIGH, SARIF `c4a72b9e4db60ca056d775ff0ac2e697b5f0e99838a3205796413e1e0cedacbb` (advisory #349).
+- **CodeQL:** unused-import introduced/fixed and subsequent unused-local-var introduced/fixed within 01B batch; no suppressions; baseline restored to 61.
+- **Status:** BLOCKED — mandatory live/evidence gates pending (MO-AWS-FULL-LIFECYCLE-QA-02, privacy live E2E, DLQ root cause unresolved). Mandatory safety requirements not classified as non-blocking exceptions.
