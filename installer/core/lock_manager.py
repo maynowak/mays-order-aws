@@ -119,8 +119,24 @@ class RunLock:
         self._check_stale_lock()
         
         # Open lock file
-        self._lock_fd = os.open(self.lock_file, os.O_CREAT | os.O_WRONLY, 0o644)
-        
+        self._lock_fd = os.open(self.lock_file, os.O_CREAT | os.O_WRONLY, 0o600)
+        try:
+            os.fchmod(self._lock_fd, 0o600)
+        except OSError as exc:
+            # Do not silently accept insecure existing permissions.
+            try:
+                current_mode = os.fstat(self._lock_fd).st_mode & 0o777
+            except OSError:
+                os.close(self._lock_fd)
+                self._lock_fd = None
+                raise LockError(f"Unable to verify lock file permissions: {self.lock_file}") from exc
+            if current_mode & 0o077:
+                os.close(self._lock_fd)
+                self._lock_fd = None
+                raise LockError(
+                    f"Insecure lock file permissions {oct(current_mode)} for {self.lock_file}"
+                ) from exc
+
         try:
             if blocking:
                 # Try to acquire with timeout

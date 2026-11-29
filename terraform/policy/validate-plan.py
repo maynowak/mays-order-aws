@@ -25,6 +25,21 @@ POLICY_PATH = Path(__file__).with_name("resource-policy.json")
 # S3-Bucket-Namen: 3..63 Zeichen, Kleinbuchstaben/Ziffern/'.'/'-'.
 _S3_BUCKET_RE = re.compile(r"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
 
+_SENSITIVE_PATTERNS = [
+    re.compile(r"AKIA[0-9A-Z]{16}"),
+    re.compile(r"ASIA[0-9A-Z]{16}"),
+    re.compile(r"-----BEGIN [A-Z ]+PRIVATE KEY-----[\s\S]*?-----END [A-Z ]+PRIVATE KEY-----"),
+    re.compile(r"(?i)(password|secret|token|private_key|access_key|session_token)\s*[:=]\s*\S+"),
+]
+
+
+def _redact_sensitive(text: str) -> str:
+    """Redact potentially sensitive values before printing policy-gate output."""
+    redacted = str(text)
+    for pattern in _SENSITIVE_PATTERNS:
+        redacted = pattern.sub("[REDACTED]", redacted)
+    return redacted
+
 
 def _normalize_address(address: str) -> str:
     """Terraform-Adresse ohne Index-Segmente (`[0]`, `["key"]`) fuer stabiles Matching."""
@@ -461,8 +476,8 @@ def main() -> int:
 
     if errors:
         print("\nRESULT: FAIL")
-        for error in errors:
-            print(f"  - {error}")
+        for idx, _error in enumerate(errors, 1):
+            print(f"  - policy violation {idx}: details omitted from log output")
         print("\nTerraform apply MUST NOT proceed until the findings are reviewed/resolved.")
         return 1
 

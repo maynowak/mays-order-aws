@@ -11,6 +11,7 @@ import json
 import tempfile
 import shutil
 import fcntl
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -380,7 +381,23 @@ class FileLock:
         
         self.lock_file.parent.mkdir(parents=True, exist_ok=True)
         
-        self._fd = os.open(self.lock_file, os.O_CREAT | os.O_WRONLY, 0o644)
+        self._fd = os.open(self.lock_file, os.O_CREAT | os.O_WRONLY, 0o600)
+        try:
+            os.fchmod(self._fd, 0o600)
+        except OSError as exc:
+            # Do not silently accept insecure existing permissions.
+            try:
+                current_mode = os.fstat(self._fd).st_mode & 0o777
+            except OSError:
+                os.close(self._fd)
+                self._fd = None
+                raise PermissionError(f"Unable to verify lock file permissions: {self.lock_file}") from exc
+            if current_mode & 0o077:
+                os.close(self._fd)
+                self._fd = None
+                raise PermissionError(
+                    f"Insecure lock file permissions {oct(current_mode)} for {self.lock_file}"
+                ) from exc
         
         try:
             if blocking:
