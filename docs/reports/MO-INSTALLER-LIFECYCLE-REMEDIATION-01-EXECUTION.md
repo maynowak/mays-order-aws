@@ -66,6 +66,7 @@
 |---|---:|---|
 | installer.tests.test_version_binding + test_plan_manifest (targeted) | 55 OK | `PYTHONPATH=. python3 -m unittest installer.tests.test_version_binding installer.tests.test_plan_manifest` |
 | installer.tests.test_destroy_policy (Step 3) | 10 OK | `PYTHONPATH=. python3 -m unittest installer.tests.test_destroy_policy` |
+| installer.tests.test_remediation_phase1_phase2 (Step 1/2 matrix) | 11 OK | `PYTHONPATH=. python3 -m unittest installer.tests.test_remediation_phase1_phase2` |
 | installer full discover | 706 OK, 2 skipped | `PYTHONPATH=. python3 -m unittest discover -s installer/tests` |
 | lambda compileall | PASS | `python3 -m compileall -q lambda/src lambda/tests` |
 | lambda unit tests | 456 OK | `PYTHONPATH=lambda/src python3 -m unittest discover -s lambda/tests` |

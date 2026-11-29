@@ -2007,3 +2007,11 @@ Report prepared for commit and push.
 - **Tests:** `installer.tests.test_destroy_policy` 10 OK (new); `installer.tests.test_plan_manifest` updated (missing-manifest destroy fail-closed); `installer.tests.test_installer` destroy-approval test updated with manifest-bound plan; full installer discover **706 OK, 2 skipped**. No AWS mutations/live Terraform/remote state operations.
 - **Remaining:** Phase 1-2 regression matrices incomplete; Phase 3 ownership/scope/readiness harmonization/actionable messages/regression matrix incomplete; Phase 4 privacy readiness procedure+offline regressions not authored; Phase 5 DLQ bounded read-only diagnostics not authored; Phase 6 full regression matrix+QA-02 procedure incomplete; draft PR and final-head CI/Security Gate verification incomplete.
 - **Commit:** `6c8c3480d25bf7c99b0b3f044f5bfb13af5ff477`
+
+## 2026-11-29 — MO-INSTALLER-LIFECYCLE-REMEDIATION-01A (Phase 1/2 matrix batch)
+
+- **Branch:** `feature/mo-installer-lifecycle-remediation-01` · **No AWS mutations / no live Terraform / no remote state ops.**
+- **Phase 1 matrix (offline):** added `installer/tests/test_remediation_phase1_phase2.py` covering missing manifest, modified plan checksum, incorrect account/workspace/region, apply/destroy operation mismatch, legacy v1 manifest allowed for destroy but not deploy. Existing version_binding tests already cover docs-only commit same fingerprint, changed deployment source fingerprint, missing fingerprint strictness, fingerprint roundtrip.
+- **Phase 2 matrix (offline/static+behavioral):** deploy/destroy init-before-apply/destroy ordering asserted; runner init backend/reconfigure/-input=false asserted. Full TF_DATA_DIR/workspace mismatch/init-failure/state-mismatch behavioral matrix still incomplete.
+- **Tests:** `installer.tests.test_remediation_phase1_phase2` 11 OK.
+- **Commit:** pending push
