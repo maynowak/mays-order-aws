@@ -180,8 +180,46 @@ No alert dismissals. No dependency version updates.
 - Run 46195950220 (bd61c6b, code fix): **SUCCESS** (CodeQL Analysis SUCCESS, Dependency Change Detection SUCCESS, Security Gate SUCCESS). Findings report 15283552135: CodeQL REPORT 229/229, 0 HIGH/CRITICAL, sha256 `39ae70a80588eae507b1e5120890f219c21e9cf8fc727d5aa9c7e4f4117c0a13`; Dependency REPORT 1/1 LOW quality, sha256 `cb5dd9d59ecb00702f39509ef9ec547dad0475dc590e251d6c67ce9525b7d72e`.
 - Run 46196084741 (f7c168e, final remote HEAD, docs-only): **SUCCESS**. Jobs: CodeQL Analysis / Analyze (python) SUCCESS, Dependency Change Detection / Dependency Change Detection SUCCESS, Security Gate SUCCESS. Artifacts: codeql-sarif 15284035960, dependency-sarif 15283172975, findings-report 15284085861, dependency-report 15283646831. CodeQL gate: REPORT, 229/229, 0 HIGH/CRITICAL, sha256 `8bad0c7aa186e1454567ab1d7bc104b9d8fd29fafbbe5e47e6dc13839ea9038f`, no test-rule2 contamination. Dependency gate: REPORT, 1/1 LOW quality.
 
+## MO-GH-SEC-ORCHESTRATOR-02D — Independent Verification / Reconciliation
+
+### Task 1 — SARIF artifact hash verification (run 46196084741, final 02C head f7c168e)
+
+| Artifact | Artifact ID | Downloaded file | SHA-256 | Gate report `input_sarif_sha256` | Match |
+|---|---:|---|---|---|---|
+| codeql-sarif | 15284035960 | `codeql-results.sarif` | `8bad0c7aa186e1454567ab1d7bc104b9d8fd29fafbbe5e47e6dc13839ea9038f` | `8bad0c7aa186e1454567ab1d7bc104b9d8fd29fafbbe5e47e6dc13839ea9038f` | YES |
+| dependency-sarif | 15283172975 | `dependency_result.sarif` | `cb5dd9d59ecb00702f39509ef9ec547dad0475dc590e251d6c67ce9525b7d72e` | `cb5dd9d59ecb00702f39509ef9ec547dad0475dc590e251d6c67ce9525b7d72e` | YES |
+
+Gate reports (findings-report 15284085861): CodeQL REPORT 229/229, 0 HIGH/CRITICAL; Dependency REPORT 1/1 LOW quality. No contamination indicated.
+
+### Task 2 — Remaining MEDIUM/LOW findings disposition
+
+- **CodeQL (229 results, all REPORT/LOW quality, no security-severity):** quality findings only (unused imports/vars/globals, repeated imports, empty-except, mixed-returns, unreachable statements, unnecessary pass, import-and-import-from, etc.). **No vulnerabilities** identified in gate-classified results; no MEDIUM/HIGH/CRITICAL.
+- **Dependency (1 result):** `SEC01-TERRAFORM_PROVIDER-UPDATE_AVAILABLE` (LOW, quality/drift advisory, no security-severity). Classified as **dependency drift/advisory**, not an exploitable code vulnerability. No dependency version upgrade performed (constraint).
+- **Conclusion:** no CRITICAL/HIGH/MEDIUM security vulnerabilities reported by gates; remaining items are quality/dependency-drift and outside 02D remediation scope.
+
+### Task 3 — Regression suites (02D, local)
+
+- `python3 -m unittest discover -s tests/security` — **67 PASS**.
+- `python3 -m unittest installer.tests.test_installer` — **98 PASS**.
+- `cd lambda && PYTHONPATH=src python3 -m unittest discover -s tests` — **456 PASS**.
+- `cd scripts && python3 -m unittest discover -s tests` — **28 PASS**.
+
+### Task 4 — PR #2 diff review (origin/main...HEAD)
+
+- `git diff --stat origin/main...HEAD`: 29 files, 5943 insertions(+), 530 deletions(-).
+- Scope aligns with MO-GH-SEC remediation series: security workflows/gate/detector, lock hardening, policy log redaction, tests, remediation reports, auditlog, supporting wiki/status docs. No AWS/Terraform runtime mutation, no provider upgrade, no new architecture/feature code. `.terraform.lock.hcl` change is metadata constraint reconciliation (`~> 6.0` -> `>= 6.0`) already documented; provider version/hashes unchanged.
+- No unintended product/runtime changes identified in review.
+
+### Task 5 — Historical alert reconciliation
+
+| Alert | Severity | Rule | Path | Feature-branch status | Default-branch status | Disposition |
+|---:|---|---|---|---|---|---|
+| #1 | HIGH | `py/clear-text-logging-sensitive-data` | `terraform/policy/validate-plan.py` | Remediated on PR branch (redaction/no plan-derived sensitive logging) | **OPEN** on default branch | Pending controlled main integration / next successful default-branch scan; no dismissal |
+| #145 | HIGH | `py/overly-permissive-file` | `installer/core/atomic_ops.py` | Remediated on PR branch (`0o600`/fchmod hardening/fail-closed) | **OPEN** on default branch | Pending controlled main integration / next successful default-branch scan; no dismissal |
+| #146 | HIGH | `py/overly-permissive-file` | `installer/core/lock_manager.py` | Remediated on PR branch (`0o600`/fchmod hardening/fail-closed) | **OPEN** on default branch | Pending controlled main integration / next successful default-branch scan; no dismissal |
+
 ## Remaining Blockers / Pending
 
-- **No blocking PR findings identified on final verified head.** CI run 46196084741 (f7c168e) green; gate reports show 0 HIGH/CRITICAL.
-- Historical default-branch alerts #1/#145/#146 remain open pending controlled main integration/next successful default-branch scan; no dismissals performed. Reported separately.
-- PR #2 remains draft; no main merge. **READY FOR INDEPENDENT REVIEW.**
+- **No blocking PR findings identified on final verified head.** CI green on verified heads; gate reports show 0 HIGH/CRITICAL; SARIF hashes match gate provenance.
+- Historical default-branch alerts #1/#145/#146 remain **OPEN** on default branch pending controlled main integration/next successful default-branch scan; no dismissals performed. Feature-branch remediation is complete.
+- PR #2 remains draft; no main merge. **READY FOR CONTROLLED MAIN INTEGRATION** (after independent review/approval).
