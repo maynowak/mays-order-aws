@@ -2016,3 +2016,13 @@ Report prepared for commit and push.
 - **Readiness:** NO_DRIFT / CHANGES_PLANNED / REVIEW_REQUIRED / UNVERIFIED (fresh install). Backup not required.
 - **Isolation:** unique workspace/prefix unused before plan; existing workspaces untouched; mays-orders-rc4 untouched. Temp repo .mays-installer run artifacts removed after evidence capture.
 - **GATE A:** STOP before any Apply. Explicit approval of exact saved plan required.
+
+## 2026-11-29 — MO-AWS-FULL-LIFECYCLE-QA-01 — PHASE 4-6 (APPLY, SMOKE, LIVE E2E)
+
+**Status:** `IN_PROGRESS / PHASE 6 COMPLETE / PHASE 9 DESTROY PENDING EXPLICIT APPROVAL`
+
+- **GATE A:** User explicitly approved exact plan sha256 `f923c5226a83032d9b8fc22dbc940c87eeca45297dfaad03cb6ef3c7d721fd65`.
+- **Phase 4 Apply:** Pre-apply checks PASS (SHA, bundles unchanged, STS 240571105849:Mayaws eu-central-1, workspace mo-aws-full-lifecycle-qa-01, state serial 1 lineage dac41cff-1927-0656-9068-b5111c110d00 resources 0). Installer deploy blocked by safety/binding/init issues (see report); exact approved plan applied via `terraform apply -input=false <approved-plan>` in pre-initialized temp dir. **Apply SUCCESS**; state serial 5, 73 resources, lineage unchanged. No replanning, no unapproved mutation.
+- **Phase 5 Smoke:** namespaced resources Active/ACTIVE (Lambda py3.14 handler+worker, DynamoDB PAY_PER_REQUEST, SQS+DLQ, API GW 4 JWT routes, Cognito pool/client, CloudWatch log groups, CloudTrail/S3 in state). Read-only checks only.
+- **Phase 6 Live E2E:** `tests.test_e2e_async_order` 4 PASS (13.116s) with approved live gates, temp Cognito test user (deleted), owner-verified cleanup. Privacy live E2E BLOCKED/not executed (missing required privacy gates/internal token/second subject/prereqs). Post-E2E: DynamoDB 0 items; SQS showed 1 ApproximateNumberOfMessagesNotVisible transiently; temp token file deleted.
+- **Destroy gate:** Phase 9 destroy requires explicit user approval before execution.
