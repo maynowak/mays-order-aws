@@ -16,8 +16,8 @@
 - Synthetic tests use a test-only RSA key. No production mapping or key exists.
 - Focused evidence: Mays Lambda suite **591 passed** before the newest test-only
   additions; focused identity + owner-assertion tests subsequently passed.
-  RIS/Mays XRepo contract: **5 passed** with explicit `MO_ORDERS_SRC`; focused
-  RIS Orders/adapter tests: **59 passed**. Full
+  RIS/Mays XRepo contract: **4 passed** with explicit `MO_ORDERS_SRC`; focused
+  RIS Orders/adapter tests: **58 passed**. Full
   post-change suite/build remains in progress.
 
 ## DSGVO Implementation 03 — Package B checkpoint (2026-11-30)
