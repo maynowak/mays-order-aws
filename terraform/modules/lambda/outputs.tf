@@ -16,5 +16,10 @@ output "invoke_arn" {
 
 output "log_group_name" {
   description = "Name der CloudWatch Log Group der Lambda-Funktion."
-  value       = aws_cloudwatch_log_group.handler[0].name
+  # Partial-state recovery (MO-INSTALLER-LIFECYCLE-REMEDIATION-01D): the
+  # count-guarded resource can be absent from state during a refresh-only plan
+  # of a partly installed stack. try(..., null) keeps completed-installation
+  # values and plan-time unknowns unchanged and yields null only when the
+  # instance is genuinely unavailable/disabled.
+  value = try(aws_cloudwatch_log_group.handler[0].name, null)
 }
