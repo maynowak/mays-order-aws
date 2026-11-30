@@ -1,5 +1,23 @@
 # Project Status — May's Orders
 
+## RIS–Mays DSGVO evidence reconciliation 09 (2026-11-30)
+
+- Current consolidation HEAD is `dc4d4a3`; active RIS pin remains
+  `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. They are separate evidence
+  baselines. Provider native inspect/export/erase actions exist at the active
+  pin; the persistent HMAC ledger and expanded anonymization exist only in
+  the consolidated candidate and remain default-off without approved
+  retention.
+- Mays candidate post-revert Lambda suite: **587 passed**. Existing provider
+  test source includes `test_order_service.py` privacy inspect/export/erase,
+  `test_index.py`, and `test_ownership.py`. Exact-pin RIS XREPO: **134 passed,
+  0 failed/skipped, 4 subtests**; this is RIS XRepo evidence, not a Mays
+  source-suite result.
+- Temporary `RIS-MO-OWNER/1` implementation and its earlier evidence are
+  withdrawn/not current. No replacement route or provider functionality was
+  implemented. Separate documentation handoffs CR-MO-DSGVO-09A/09B are in
+  `docs/reports/MO-RIS-DSGVO-INTEGRATION-05-CANDIDATE.md`.
+
 ## RIS-MO-OWNER/1 withdrawal from consolidation branch (2026-11-30)
 
 - The newly developed Mays-side `POST /delegated/orders` / RIS-MO-OWNER/1

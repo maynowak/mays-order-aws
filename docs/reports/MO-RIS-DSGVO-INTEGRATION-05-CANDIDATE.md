@@ -5,6 +5,17 @@
 **Status:** isolated local candidate; not a release, deployment, or activation
 approval.
 
+> **Evidence reconciliation 09 (2026-11-30):** Current consolidated branch
+> HEAD is `dc4d4a3`; active RIS integration pin is still `db4f9e7` and does
+> not include the candidate-only ledger or expanded anonymization. The
+> temporary `RIS-MO-OWNER/1` route and its evidence were reverted in
+> `9adb2fe`, `5a55a05`, and `83e6c00`; they are **WITHDRAWN / NOT CURRENT**.
+> The 587-test result below is the post-revert candidate suite. The existing
+> native inspect/export/erase actions and original tests are provider-owned;
+> see `RIS-MO-DSGVO-EVIDENCE-RECONCILIATION-09.md` in RIS for the exact-pin
+> comparison and separate change-request handoff. No release/pin adoption,
+> retention approval, or real-data acceptance is implied.
+
 ## Composition
 
 - Privacy implementation source: Package B commit `0cedc20` and Package C
@@ -65,3 +76,28 @@ integration branch report. These are local-only and do not activate the ledger.
 - Candidate builder support is for local generation/validation only. No module
   was installed into a live target, no Terraform apply/plan against AWS ran, and
   the active provider pin and main branches remain unchanged.
+
+## Separate Mays-Orders change-request handoff
+
+These requests are documentation-only handoffs to independent Mays-Orders
+owners; no implementation is authorized or included in this RIS task.
+
+### CR-MO-DSGVO-09A — candidate extension adoption review
+
+Review the existing `dc4d4a3` persistent HMAC-pseudonymized erasure ledger and
+expanded complete anonymization against active pin `db4f9e7`; provide a
+provider-owned test-coverage and release/version disposition. Do not duplicate
+the already implemented candidate code. Preserve default-off behavior. Do not
+set a TTL or retention period without owner/legal policy approval.
+
+### CR-MO-DSGVO-09B — conditional trusted subject linkage
+
+Only if product scope changes to real personal-data processing, define a
+versioned provider-owned method to bind an approved opaque subject reference
+and invoke internal privacy operations without trusting caller-supplied body
+identity or treating a RIS service principal as the data subject. Public HTTP
+routes must remain Cognito-JWT authenticated; the withdrawn IAM-only
+`/delegated/orders` route is not a proposed contract. Until a separately
+approved contract and provider version exist, DSAR coverage for that future
+scope is blocked. The existing synthetic RIS-owned Orders Reader integration
+does not require this additional route.
