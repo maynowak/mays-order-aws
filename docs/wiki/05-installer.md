@@ -66,6 +66,13 @@ FAIL im Policy Gate wird nicht umgangen. Destroy wird separat geplant und
 geprüft; nach dem Rückbau State und AWS-Ressourcen kontrollieren. Keine
 Handbuchseite ersetzt die Freigabe für einen konkreten Einsatz.
 
+## Plan-, Run- und Metadaten-Vertrag
+
+Verbindlich festgelegt: autoritatives Plan-Artefakt liegt unter `<run-base>/<run-id>/plans/`
+mit Manifest daneben. Deploy und Destroy wenden genau diesen verifizierten Pfad an, es gibt
+keine Kopie im Terraform-Verzeichnis. Details, Lücken und Entscheidungen:
+[`docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md`](../contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md).
+
 ## Namenskollisionen
 
 Der read-only `aws_project_collision`-Preflight sucht nach
