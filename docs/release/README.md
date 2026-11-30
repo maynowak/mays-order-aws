@@ -32,6 +32,17 @@ Historical release documents are retained unchanged under this convention.
 | Technical detail package | `MAYS-ORDERS-AWS-v0.6.0-rc.1.pdf` |
 | Release images | `img/`, `RELEASE-v0.5.0-rc.2-COVER.png` |
 
+## RC4 Security Patch Package
+
+| Item | Path |
+|---|---|
+| Package index | [`rc4-security-patch/README.md`](rc4-security-patch/README.md) |
+| Consolidated PDF dossier | [`rc4-security-patch/RC4-SECURITY-PATCH-DOSSIER.pdf`](rc4-security-patch/RC4-SECURITY-PATCH-DOSSIER.pdf) |
+| Source of the dossier | [`rc4-security-patch/dossier/`](rc4-security-patch/dossier/) |
+
+Pre-release `rc4-security-patch`: production approval pending. The package does not replace
+the `v0.6.0-rc.1` assets.
+
 ## Relocated Internal Documents
 
 The following internal RC4 documents were moved out of `docs/release/` to
@@ -71,7 +82,14 @@ This is a pre-existing documentation gap. No replacement graphic was
 generated and no historical release document was rewritten. The gap remains
 documented rather than silently repaired.
 
-## No Additional Subdirectories
+## Subdirectories
 
-This policy intentionally creates no new subdirectories. The existing
-`img/` directory remains the release-image location.
+The directory policy creates no new subdirectories, with one documented exception:
+
+- `rc4-security-patch/` holds the consolidated RC4 Security Patch package
+  (documentation date 30 November 2026, tag `rc4-security-patch`). The release
+  owner requested this structure explicitly. It contains the Markdown documents,
+  the PDF dossier and its build source in `rc4-security-patch/dossier/`.
+
+No other subdirectory is added by this policy. The existing `img/` directory remains
+the release-image location.

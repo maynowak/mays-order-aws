@@ -270,6 +270,8 @@ remain separate owner gates.
 
 ## Documentation
 
+- [RC4 Security Patch — release package](docs/release/rc4-security-patch/README.md) (tag `rc4-security-patch`, pre-release, production approval pending)
+- [RC4 Security Patch — PDF dossier](docs/release/rc4-security-patch/RC4-SECURITY-PATCH-DOSSIER.pdf)
 - [Release Notes](docs/RELEASE_NOTES.md)
 - [Official Release Document](docs/release/RELEASE-v0.6.0-rc.1.md)
 - [Official Release PDF](docs/release/RELEASE-v0.6.0-rc.1.pdf)
