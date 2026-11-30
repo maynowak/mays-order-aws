@@ -1,0 +1,11 @@
+{
+  "candidate_id": "mo-ris-dsgvo-integration-05",
+  "version": "0.1.0-alpha.1",
+  "status": "isolated-local-candidate-not-for-deployment",
+  "privacy_baseline": "64e1341138eaae0107b811e0140db58f229d3e5c",
+  "transport_source": "fab567f",
+  "active_ris_provider_pin": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+  "ledger_default_enabled": false,
+  "retention_deadlines_authoritative": false,
+  "aws_mutations_authorized": false
+}
