@@ -11,7 +11,7 @@ all provisioned via Terraform. Repo docs are mostly German; status enums are Eng
 - `docs/PROJECT_STATUS.md` — declared single source of truth for progress. May lag reality
   (dated header vs. newer work); verify against `git log` and update it after checkpoints.
 - `docs/AI_AGENT_PLAYBOOK.md` — standard workflow for repeated agent tasks.
-- Topic SoT: state machine `order-lifecycle/`, API contract `api/endpoints.md`,
+- Topic SoT: installer plan/run/metadata contract `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md`, state machine `order-lifecycle/`, API contract `api/endpoints.md`,
   data model `database/`, ADRs `architecture/architecture-decisions.md`, IAM `security/`.
 
 ## Verified commands

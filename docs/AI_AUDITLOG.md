@@ -1987,3 +1987,12 @@ Report prepared for commit and push.
 - **Original Dependabot PRs:** #8 CLOSED 2026-11-29T14:22:09Z not merged (690f051d); #9 CLOSED (27211e0d); #10 CLOSED (8696847); #11 CLOSED (da88ab5); #12 CLOSED (6f1e7b4). All auto-closed by GitHub/Dependabot as superseded; no manual closure/merge performed.
 - **Docs:** `docs/reports/MO-GH-DEPENDABOT-UPGRADE-01-EXECUTION.md` updated with 01A closeout/corrected final SHA; no report index files found. Separate doc PR created from `docs/mo-gh-dependabot-upgrade-01a-closeout`, no auto-merge.
 - **Non-blocking exceptions:** terraform /terraform Dependabot post-fix PENDING_EXTERNAL_VERIFICATION; 61 CodeQL NOTE remain; dependency advisory #349 open; bootstrap 6.74.0 live infra compatibility unverified; E2E not run locally.
+
+## 2026-11-30 — MO-INSTALLER-PLAN-METADATA-CONSOLIDATION-01 (Orders side)
+
+- **Branch:** `feature/mo-installer-plan-metadata-consolidation-01` from `origin/main` `e9e2926`. Execution log: `docs/reports/MO-INSTALLER-PLAN-METADATA-CONSOLIDATION-01-EXECUTION_LOG.md`.
+- **Change (code):** fail-closed run membership in `TerraformRunner.verify_plan_integrity` (removed str/`is_relative_to` fail-open); unreadable plan fails closed in `verify_plan_context_match`; deploy/destroy apply the verified path (no Terraform-dir copy); duplicate timestamp-dir plan copy removed; `--run-dir` honoured in `RunDirectoryManager.create_run_dir`.
+- **Tests:** 14 new regression tests (12 fail against the old code); full installer suite 705 OK, 2 skipped; compileall OK; `git diff --check` OK.
+- **Contract:** `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md` (authoritative). Gaps G1–G10 recorded, not silently changed.
+- **Correction found:** `rc4-security-patch` release documentation states destroy gates (manifest-bound ownership, drift block, refusal without manifest) that exist only on PR #20, not on the release revision. No republication performed; correction pending owner decision.
+- **Not done:** no AWS operation, no remote plan, no apply/destroy, no state change, no artefact deletion, no main merge, no tag change.

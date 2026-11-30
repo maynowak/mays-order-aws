@@ -136,6 +136,22 @@ Projektbezogene Terraform-Workspaces trennen die State-Dateien, auch wenn ein ge
 
 Cognito-Backup-Module können optional sein. Die Privacy-Testinstallation nutzte deaktivierte Backup-Module; andere Installationen können davon abweichen.
 
+## 8b. Plan-, Run- und Metadaten-Vertrag
+
+Verbindliche Definition von Run-Verzeichnis, autoritativem Plan-Artefakt, Manifest,
+Metadatenquellen und Lebenszyklus: [`docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md`](contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md).
+
+Kernregeln (seit MO-INSTALLER-PLAN-METADATA-CONSOLIDATION-01 erzwungen):
+
+- Autoritatives Artefakt ist `<run-base>/<run-id>/plans/<identity>.tfplan` plus Manifest daneben.
+  `--run-dir` wählt die Basis; es wird keine zweite Kopie in einem Zeitstempel-Verzeichnis erzeugt.
+- `deploy` und `destroy` wenden exakt den verifizierten Pfad an; es gibt keine Kopie im Terraform-Verzeichnis.
+- Pläne außerhalb `<run-base>/*/plans/` werden fail-closed abgelehnt.
+- Ein nicht lesbarer Plan kann seinen AWS-Kontext nicht belegen und wird abgelehnt.
+
+Offene Entscheidungen (Lücken G1 bis G9 im Vertrag): Destroy akzeptiert weiterhin Legacy-Pläne ohne
+Manifest mit Warnung; Versions-/Phasen-Abweichungen warnen nur.
+
 ## 8a. Controlled Remote Plan (`--remote`)
 
 Ein **Remote-Plan** nutzt das konfigurierte S3-Backend und den Projekt-Workspace. Er ist
