@@ -1,5 +1,20 @@
 # Project Status — May's Orders
 
+## Datenschutz-Prüfcheckpoint 2026-11-30
+
+- `MO-DSGVO-FINAL-VERIFICATION-01`: Prüfbranch basiert auf main
+  `e9e2926681f133b877c069903aff6c8aae6fae8c`; Matrix:
+  `docs/reports/MO-DSGVO-FINAL-VERIFICATION-01.md`.
+- Lambda `compileall` PASS; Lambda **460/460**, Privacy-Harness **16/16** PASS.
+  Opt-in Live-E2E sicher blockiert/übersprungen (0 Live-Tests; Voraussetzungen
+  und konkrete Freigaben fehlen). Keine AWS-Aufrufe oder Mutationen.
+- Gezielte Fehlerlog-Redaktion und synthetische Regression ergänzt; keine
+  Privacy-/Auth-Semantik geändert. Technische Gesamt-/Cross-Repo-Abnahme bleibt
+  **BLOCKED**: aktuelle Live-Evidence, Retention-Entscheidung, Restore-Ledger,
+  RIS Subject/Consumer-Bindung und Jobsearch-Evidence fehlen.
+- RIS-Pin bleibt `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; Mays-Orders PR #20
+  bleibt offen und ungemergt. Keine Deployment-/Merge-Freigabe.
+
 > **Single Source of Truth für den Entwicklungsstand.**
 > Nach jedem Checkpoint aktualisieren. Fachliche Entscheidungen liegen in den
 > jeweiligen Bereichs-Dokumenten (`requirements/`, `architecture/`, `api/`, …).

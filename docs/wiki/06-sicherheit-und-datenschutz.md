@@ -79,6 +79,17 @@ einfügen.
 
 ## Datenminimierung in der API
 
+### Aktueller technischer Prüfstand (2026-11-30)
+
+Die lokale Privacy-Regression auf Mays-Orders `main` `e9e2926` besteht mit
+460 Lambda-Tests und 16 Harness-Tests. Der aktuelle Live-E2E wurde wegen
+fehlender expliziter Freigaben/Ressourcenbindung nicht ausgeführt. Der historische
+B2-Live-Bericht auf `7b6c3afe` ist kein Nachweis für den aktuellen Quellstand
+oder den RIS-Pin. Restore-feste Löschung bleibt wegen fehlender persistenter
+Erasure-Ledger-/Reconciliation-Verifikation gesperrt. RIS-Direktschreibungen ohne
+MO-`subjectId`/`consumerId` sind für MO-Privacy-Funktionen nicht auffindbar.
+Details und die vollständige Nachweismatrix: [MO-DSGVO-FINAL-VERIFICATION-01](../reports/MO-DSGVO-FINAL-VERIFICATION-01.md).
+
 `customer.name`, `customer.email` und `orderDescription` können personenbezogen
 sein. Freitext nur mit erforderlichen Informationen füllen. Tokens, interne
 Secrets, unnötige Gesundheits-/Bewerbungsdaten oder sonstige sensible Inhalte

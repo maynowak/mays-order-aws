@@ -101,7 +101,7 @@ def fail(error: Any) -> Dict[str, Any]:
             "headers": JSON_HEADERS,
             "body": json.dumps(error_body(error), separators=(",", ":"), default=_json_default),
         }
-    print(f"Unexpected error: {error}", file=sys.stderr)
+    print(f"Unexpected error: {type(error).__name__}", file=sys.stderr)
     err = internal_error()
     return {
         "statusCode": err.http_status,
@@ -180,7 +180,7 @@ def _mark_delivery(service: Any, order_id: str, state: str) -> None:
     try:
         service.mark_delivery_state(order_id, state)
     except Exception as exc:
-        print(f"Delivery state update failed for {order_id}: {exc}")
+        print(f"Delivery state update failed for {order_id}: {type(exc).__name__}")
 
 
 def _handle_recovery(event: Dict[str, Any]) -> Dict[str, Any]:

@@ -30,6 +30,7 @@ Wiki-Nachweise.
 | Was ist Datenschutz-/Security-Status? | `docs/security/`, `docs/reports/MAYS-ORDERS-DSGVO-*`, `docs/reports/MO-RC4-P00-*` |
 | Was wurde wann geprüft? | `docs/AI_AUDITLOG.md` |
 | Was belegt die RIS-Orders-Integration? | [`docs/reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md`](../reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md); zentraler RIS-Nachweis und Status sind dort verlinkt |
+| Was belegt den aktuellen technischen Privacy-Prüfstand? | [`MO-DSGVO-FINAL-VERIFICATION-01.md`](../reports/MO-DSGVO-FINAL-VERIFICATION-01.md); lokale Tests, Live-/Restore-Blocker und Cross-Repo-Lücken |
 
 ## Leseregeln
 

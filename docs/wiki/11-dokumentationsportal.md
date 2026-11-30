@@ -76,6 +76,7 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 | APP_MANAGED HMAC Contract | HMAC-Payload-/Schlüsselvertrag | [`MO-RC4-P00-D-HMAC-PAYLOAD-CONTRACT.md`](../contracts/MO-RC4-P00-D-HMAC-PAYLOAD-CONTRACT.md) |
 | IAM-Design | Least Privilege, Rollen, Grenzen | [`security/iam-design.md`](../../security/iam-design.md) |
 | DSGVO-/Privacy-Reports | Erasure, Retention, Restore-Gates | [`docs/security/`](../security/) |
+| Final Verification 01 | aktuelle Nachweismatrix, lokale Testläufe, Live-/Restore-/Cross-Repo-Blocker | [`MO-DSGVO-FINAL-VERIFICATION-01.md`](../reports/MO-DSGVO-FINAL-VERIFICATION-01.md) |
 | Datenschutz-Entscheidungen | Erasure/Retention/Backup-Gates | [`ORDER-ERASURE-RETENTION-DECISIONS.md`](../security/ORDER-ERASURE-RETENTION-DECISIONS.md) |
 
 ## Wiki-spezifische Nachweise
