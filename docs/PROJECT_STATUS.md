@@ -1,5 +1,21 @@
 # Project Status — May's Orders
 
+## RIS-MO-OWNER/1 withdrawal from consolidation branch (2026-11-30)
+
+- The newly developed Mays-side `POST /delegated/orders` / RIS-MO-OWNER/1
+  feature was reverted from this consolidation branch in commits `9adb2fe`,
+  `5a55a05`, and `83e6c00`. The branch retains the pre-existing consolidated
+  Mays extensions; it was not deleted or rewritten.
+- The pinned integration provider remains
+  `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; historical integration evidence
+  and that pin were not modified. RIS repository/branch was not changed.
+- Historical owner-assertion implementation/test evidence is retained at
+  `docs/reports/MO-RIS-MO-OWNER-IMPLEMENTATION-01.md`, explicitly marked
+  **WITHDRAWN / NOT CURRENT** and not evidence for this branch's current code.
+- No replacement provider functionality was implemented. Any future provider
+  requirement must be submitted as a separate change request to the independent
+  Mays-Orders development stream.
+
 ## DSGVO Implementation 03 — Package B checkpoint (2026-11-30)
 
 - Mays Package B lokal implementiert auf `feature/mo-dsgvo-final-verification-01`:

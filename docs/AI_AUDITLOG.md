@@ -1990,3 +1990,15 @@ Report prepared for commit and push.
 - **Original Dependabot PRs:** #8 CLOSED 2026-11-29T14:22:09Z not merged (690f051d); #9 CLOSED (27211e0d); #10 CLOSED (8696847); #11 CLOSED (da88ab5); #12 CLOSED (6f1e7b4). All auto-closed by GitHub/Dependabot as superseded; no manual closure/merge performed.
 - **Docs:** `docs/reports/MO-GH-DEPENDABOT-UPGRADE-01-EXECUTION.md` updated with 01A closeout/corrected final SHA; no report index files found. Separate doc PR created from `docs/mo-gh-dependabot-upgrade-01a-closeout`, no auto-merge.
 - **Non-blocking exceptions:** terraform /terraform Dependabot post-fix PENDING_EXTERNAL_VERIFICATION; 61 CodeQL NOTE remain; dependency advisory #349 open; bootstrap 6.74.0 live infra compatibility unverified; E2E not run locally.
+
+## 2026-11-30 — RIS-MO-OWNER/1 scoped rollback
+
+**Status:** Owner-assertion provider feature withdrawn from the consolidation branch; branch and pre-existing consolidated work retained.
+
+- Reviewed `deccdd8` (feature), `22b94c7` and `3b94711` (feature evidence refreshes); all three were direct descendants of consolidation state `c0b39d4`.
+- Applied ordinary revert commits `9adb2fe`, `5a55a05`, and `83e6c00`, in reverse order. No reset, force-push, or branch deletion.
+- Removed only the new Mays route, verifier/assertion code, synthetic key/test, assertion transaction extension, and associated current API/docs statements. Existing pre-feature consolidated changes remain.
+- Preserved original pinned integration provider `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` and historical pinned proof. Owner-assertion report is retained as `WITHDRAWN / NOT CURRENT`.
+- No replacement provider functionality implemented. Future provider-side requirements must be submitted as a separate change request to independent Mays-Orders development.
+- RIS repository/branch was not changed. No Terraform/AWS operation, deployment, or main merge.
+- Detailed execution record: `docs/reports/MO-RIS-MO-OWNER-ROLLBACK-01-EXECUTION_LOG.md`.
