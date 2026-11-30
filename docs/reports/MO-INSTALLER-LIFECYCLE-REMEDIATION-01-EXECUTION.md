@@ -280,3 +280,63 @@ This classification authorizes **preparing** MO-AWS-FULL-LIFECYCLE-QA-02 Phase 0
 **Code verification HEAD:** `428ed6d5b208e30f1600158424a73a2eb52228ab` (CI [46308031717](https://github.com/maynowak/mays-order-aws/actions/runs/46308031717) SUCCESS).
 **Doc verification HEAD:** `b4b478141070c4c7e3d02a514b9d271d4021a80e` (CI [46308364855](https://github.com/maynowak/mays-order-aws/actions/runs/46308364855) SUCCESS).
 **Exact final remote HEAD:** recorded in final 01C closeout commit (CI verified before QA-02 Phase 0).
+
+## 2026-11-30 — MO-INSTALLER-LIFECYCLE-REMEDIATION-01D (TARGETED_PARTIAL_STATE_OUTPUT_HARDENING)
+
+**Status:** `READY FOR QA-02 RECOVERY RE-ACCEPTANCE` (offline scope complete; no live recovery resumed).
+
+**Authorization/scope:** `TARGETED_PARTIAL_STATE_OUTPUT_HARDENING`. PR #20 `feature/mo-installer-lifecycle-remediation-01` (base `main`, draft retained). Start HEAD `c7aa606b330d58962f1b0b6fe282e4a9c430679b` verified against `EXPECTED_HEAD`; `EXPECTED_MAIN=e9e2926681f133b877c069903aff6c8aae6fae8c`; evidence `origin/test/mo-aws-full-lifecycle-qa-02` @ `553bc68e8e20d4f7d591713e5ab2eac0c609c82c` read via `git show` (QA-02H/QA-02I sections). QA branch **not** merged. No AWS calls/mutations, no live Terraform plan/apply/destroy, no refresh-only apply, no state change/import, no provider upgrade, no safety relaxation, no new PR, no main merge.
+
+**Source revision:** `a61d0c8fe2db77832d7f5fc20ee7d2397e0d6318` — `fix: harden count-guarded outputs for partial-state refresh plans` (pushed). **Deployment source fingerprint:** `d8b27e08f69bac7a36b85edc9d14ca16cdef10e6cc1004109a8daee44ec23634` (baseline `2392f2411765fdd339982b28aaba3660c6d9635a6e6d005b186f50d390d1c811`). Provider locks and all three deployment ZIPs byte-identical to baseline (7/7 `sha256sum -c OK`).
+
+### Task 1 — Minimal output correction
+Root cause (QA-02I): six output expressions index `[0]` into `count=1` resources absent from state in the partial installation (17 outstanding creates), producing `Invalid index` during refresh-only planning. Corrections (all output names, descriptions, types and referenced resources preserved; no architecture change):
+
+| File | Outputs | Change |
+|---|---|---|
+| `terraform/modules/lambda/outputs.tf` | `log_group_name` | `try(aws_cloudwatch_log_group.handler[0].name, null)` |
+| `terraform/modules/monitoring/outputs.tf` | `dashboard_name`, `dashboard_arn` | existing ternary wrapped in `try(..., null)` |
+| `terraform/modules/monitoring/outputs.tf` | `alarm_lambda_errors_arn`, `alarm_lambda_duration_arn`, `alarm_lambda_throttles_arn` | existing ternary wrapped in `try(..., null)` |
+| `terraform/modules/monitoring/outputs.tf` | `alarm_api_5xx_arn`, `alarm_api_4xx_arn`, `alarm_dynamodb_throttled_arn` | **directly related siblings**, identical defect pattern, same fix |
+
+Precedent: `terraform/outputs.tf:135` already used `try(module.privacy_secret[0].arn, null)`. Scope deliberately limited to these nine optional, feature-flag-gated outputs; mandatory outputs (`aws_lambda_function.handler`, DynamoDB, IAM, Cognito) are **not** wrapped, so a missing mandatory resource cannot be concealed during completed-installation acceptance. `git diff`: 2 HCL files, 9 expressions, 21 insertions/9 deletions.
+
+### Task 2 — Regression tests (real Terraform expression evaluation)
+Added `installer/tests/test_terraform_partial_state_outputs.py` (9 tests) plus offline fixtures `installer/tests/fixtures/terraform_partial_state/{hardened,legacy}/main.tf`. The fixture uses only the built-in `terraform_data` provider in a fresh temp dir — no AWS provider, no remote backend, no network. Every scenario is evaluated by the Terraform engine and asserted from `terraform show -json` / `terraform output -json`, not by static string matching:
+
+| Scenario | Verified result |
+|---|---|
+| Enabled resource present | real string value retained; plan `no-op` |
+| Disabled optional resource | output `null` (Terraform omits null from `output -json`) |
+| Enabled but missing from partial state, refresh-only | plan exits 0, `errored=false`, output `null` |
+| **Negative control (unfixed `legacy` fixture)** | refresh-only exits 1 with `Invalid index` / `empty tuple` — proves test is non-vacuous |
+| Unknown during normal create planning | `after_unknown=true`, unknown preserved (not collapsed to null) |
+| Refresh-only with complete state | real value retained (`before == after`) |
+| Destroy evaluation | plan exits 0, actions `delete`, value resolved from state |
+| Source contract | all 9 outputs keep names/references and every `[0]` is inside `try(..., null)` |
+| Downstream/consumer contract | root `outputs.tf` re-exports none of them; Module Builder sources and `cleanup_contract.py` do not consume the values (only identity string) |
+
+Module Builder suite 129 OK; no consumer signature changed; RC4/RIS compatibility unaffected (no provider/registry/state changes, fingerprint re-acceptance required by QA-02).
+
+### Task 3 — Full local QA
+| Check | Result |
+|---|---:|
+| `terraform fmt -check -recursive terraform installer/tests/fixtures` | PASS |
+| Offline `terraform init -backend=false` + `terraform validate` (clean isolated copy, no credentials) | PASS — `Success! The configuration is valid.` |
+| Installer full suite | 753 OK, 2 skipped |
+| Module Builder suite | 129 OK |
+| Security suite (`tests/security`) | 74 OK |
+| Lambda suite | 456 OK |
+| Seed-tool suite (`scripts`) | 28 OK |
+| Privacy harness | 16 OK, 1 skipped |
+| `py_compile` + `compileall` (installer, lambda, module_builder, scripts) | PASS |
+| `git diff --check` | PASS |
+
+Note: an initial `terraform init -backend=false` was attempted in a copied directory that still contained `.terraform/` backend metadata; Terraform attempted backend state access and received `AccessDeniedException` (DynamoDB lock/state table) — **no state read/write, no AWS mutation**. The check was then repeated correctly in a clean copy with `.terraform/` excluded and AWS credentials unset; no further backend contact occurred. This is disclosed for evidence completeness.
+
+### Task 4 — CI / handover
+All five required PR checks on source revision `a61d0c8…` (workflow run [46422712101](https://github.com/maynowak/mays-order-aws/actions/runs/46422712101), PR #20, `refs/pull/20/merge` SHA `03ac41c2…`): `CodeQL`, `CodeQL Analysis / Analyze (python)`, `Dependency Change Detection / Dependency Change Detection`, `Mays-Orders-AWS Security Dependency Detector`, `Security Gate` — all `success`. Actual Security Gate logs inspected: CodeQL `DEBUG_NUM_FINDINGS:60 TOTAL_RESULTS:60`, SARIF SHA256 `36edb2b69f7789fe1944ef4203af42b81e240fd7ca7757535d87ab58b31b00d7`, all LOW quality findings (`py/empty-except`, `py/unused-local-variable`); Dependency `DEBUG_NUM_FINDINGS:1 TOTAL_RESULTS:1`, SARIF SHA256 `c4a72b9e4db60ca056d775ff0ac2e697b5f0e99838a3205796413e1e0cedacbb` (known advisory #349 / `SEC01-TERRAFORM_PROVIDER-UPDATE_AVAILABLE`, LOW). Both gates reported `no CRITICAL/HIGH findings`; `codeql_gate_outcome=success`, `dependency_gate_outcome=success`. Matching baseline: CodeQL 60, Dependency 1, CRITICAL/HIGH 0. No suppressions added.
+
+**Handover:** QA-02 must regenerate a fresh installer plan (new plan SHA256 and manifest) against the new fingerprint `d8b27e08…` and obtain renewed explicit source authorization before any recovery apply. **Do not automatically resume live recovery.**
+
+**FINAL STATUS: READY FOR QA-02 RECOVERY RE-ACCEPTANCE**
