@@ -30,9 +30,34 @@
 
 **Phase 0 conclusion:** all mandatory offline acceptance conditions satisfied; accepted revision pinned. QA-02 prepared — no restart of installer remediation, no AWS calls in Phase 0.
 
-## Phase 1 — Full local regression (pending)
+## Phase 1 — Full local regression (executed, no AWS mutation)
 
-## Phase 2 — Terraform validation (pending)
+On pinned QA-02 head `992d232` (= accepted source `c7aa606b` + Phase 0 doc commit). All commands from repo root unless noted.
+
+| Suite / check | Command | Result |
+|---|---|---:|
+| Installer (full, incl. safety regressions) | `PYTHONPATH=. python3 -m unittest discover -s installer/tests` | **744 OK, 2 skipped** |
+| Lambda compile | `python3 -m compileall -q lambda/src lambda/tests` | PASS |
+| Lambda tests | `PYTHONPATH=lambda/src python3 -m unittest discover -s lambda/tests` | **456 OK** |
+| Module builder | `PYTHONPATH=. python3 -m unittest discover -s module_builder/tests` | **129 OK** |
+| Scripts/seed | `cd scripts && python3 -m unittest discover -s tests` | **28 OK** |
+| Security | `PYTHONPATH=. python3 -m unittest discover -s tests/security` | **74 OK** |
+| E2E harness (offline) | `PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_e2e_*.py'` | **20 OK, 4 skipped** |
+| Privacy harness (offline) | `PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_privacy_*.py'` | **16 OK, 1 skipped** |
+| Cognito backup (script tests) | `PYTHONPATH=. python3 cognito_backup/tests/test_manifest.py` + `test_restore.py` | **2 PASS** |
+
+Integrity:
+- Deployment ZIPs: `lambda/dist/lambda.zip` sha256 `90eb668d0fc0f0ce53d287f22f290037ecde8b324573b621a6d9036683946b77`; `lambda/dist/cognito_backup.zip` sha256 `0da16f87246340028fd1a380f248a6b130a426f2b926126585cd0f2e2ad8cde1` (unchanged from QA-01 baseline).
+- Plan/manifest/state integrity regressions: included in installer 744 OK (manifest checksum/account/region/workspace/operation, source fingerprint, prior_state ownership, lineage/serial, execution boundary, fail-closed cases).
+- Provider locks: root `terraform/.terraform.lock.hcl` aws **6.65.0** (constraint `>= 6.0.0`) + time **0.14.2**; bootstrap `terraform/bootstrap/.terraform.lock.hcl` aws **6.74.0** (constraint `>= 6.0.0`) — unchanged.
+- No AWS calls/mutations, no live plan/apply/destroy, no remote state access in Phase 1.
+
+## Phase 2 — Terraform validation (executed, no remote backend)
+
+- Method: `terraform fmt -check -recursive terraform` → PASS. Offline `terraform init -backend=false -input=false` + `terraform validate` in isolated temp copies (`/tmp/opencode/qa02-tf-vMwy71`), no `-upgrade`, no remote backend, local `.terraform/environment=mays-orders-rc4` untouched. Root temp copy symlinks `lambda/dist` for `filebase64sha256` references; inherited `.terraform` backend metadata removed in temp copy (first attempt without removal attempted remote lock and was denied — no remote mutation; corrected offline copy used).
+- Bootstrap: init PASS (`hashicorp/aws 6.74.0` from lock, signed); validate PASS (`Success! The configuration is valid.`).
+- Root: init PASS (`hashicorp/aws 6.65.0`, `hashicorp/time 0.14.2` installed/signed from lock); validate PASS (`Success! The configuration is valid.`).
+- No provider upgrades, no remote init/workspace switch/state access, no plan/apply/destroy. Phase 1+2 committed/pushed separately below.
 
 ## Phase 3 / GATE A — AWS preflight (pending)
 
