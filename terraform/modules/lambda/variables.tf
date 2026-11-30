@@ -96,3 +96,21 @@ variable "additional_environment" {
     error_message = "additional_environment must not override reserved runtime variables."
   }
 }
+
+variable "erasure_ledger_enabled" {
+  description = "Enables ledger-backed ERASE/ANONYMIZE execution; default false."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_ledger_table_name" {
+  description = "Independent ledger table name, empty while disabled."
+  type        = string
+  default     = ""
+}
+
+variable "erasure_ledger_hmac_secret_arn" {
+  description = "Separate HMAC key secret ARN, never the key value."
+  type        = string
+  default     = ""
+}

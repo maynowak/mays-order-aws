@@ -1,32 +1,68 @@
 # Project Status — May's Orders
 
+## DSGVO Implementation 03 — Package B checkpoint (2026-11-30)
+
+- Mays Package B lokal implementiert auf `feature/mo-dsgvo-final-verification-01`:
+  atomare Order-/Ledger-Transaktionen, HMAC-pseudonyme Event-Referenzen,
+  deterministische Retry-Keys und fail-closed Erasure ohne Ledger.
+- Fokusnachweise: Ledger **8 PASS**, OrderService **75 PASS**, Runtime-/Restore-
+  Vertrags-/Terraform-Statikprüfung **2 PASS**, Lambda `compileall` PASS, Terraform fmt/validate
+  PASS. Keine AWS-/Backend-Operation, kein Plan, kein Deployment.
+- Terraform-Ledger, IAM und Lambda-Wiring bleiben `erasure_ledger_enabled=false`;
+  keine TTL oder Retention-Frist. Persistenz-/Key-Retention und Restore-Export/
+  Ausführung benötigen weitere Freigabe und Implementierung.
+- Evidenz: `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`;
+  Feature-Fortschritt: `docs/features/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`.
+
+## DSGVO Implementation 03 — unabhängige Arbeitspakete
+
+- Package A ist auf RIS-Follow-on-Branch `feature/ris-mo-dsgvo-owner-subject-03`
+  als `dec6fdb519f9c6798b855c7b74c8ff00bbc81572` gemeldet; synthetische
+  Cross-Repo-Tests **41 PASS**, ein separates AgentOrder-E2E-Limit ist berichtet.
+  Noch nicht in diesen Mays-Branch integriert oder unabhängig reviewed.
+- Package C ist auf `feature/mo-retention-policy-03` als
+  `f1e3c018aea069779ea450d1b4bc09ced4e72191` gemeldet; fokussiert **8 PASS**;
+  lokaler Calculator, nicht aktive Löschung. Noch nicht integriert/reviewed.
+- RIS-Pin bleibt `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; keine Main-Merges,
+  AWS-Mutationen oder Deployments.
+
+## Datenschutz-Prüfcheckpoint 2026-11-30 — Verification 02
+
+- Ausgangs-HEAD `f27f1bc`; Branch `feature/mo-dsgvo-final-verification-01` weiterverwendet.
+- Restore-Planer verlangt getrennte Quell-/Restore-Tabelle plus explizite
+  App-/Worker-Detachment-Atteste; gezielte Suite **51 PASS**. Keine AWS- oder
+  Restore-Ausführung. Persistenter unabhängiger Erasure-Ledger fehlt weiterhin;
+  Restore-feste Löschung/Cutover bleiben **BLOCKED**.
+- Retention-Empfehlungen in `docs/security/ORDER-ERASURE-RETENTION-DECISIONS.md`
+  Abschnitt 7; keine Owner-/Legal-Entscheidung oder Frist wurde gesetzt.
+- RIS-Pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` unverändert. RIS schreibt
+  issuer-scoped Owner/GSI3, nicht MO-`subjectId`/GSI2; Datenschutz-Lookup bleibt
+  inkompatibel ohne versioniertes vertrauenswürdiges Mapping.
+- Live-Approval-Vorlage erstellt; keine Freigabe/Stackwerte vorhanden, keine
+  AWS-Aufrufe. PR #20 bleibt OPEN/DRAFT/CLEAN und ist Installer-Evidence, nicht
+  Privacy-Evidence. Keine Merge-/Deployment-Freigabe.
+- Bericht: `docs/reports/MO-DSGVO-FINAL-VERIFICATION-02.md`.
+
+## Datenschutz-Prüfcheckpoint 01 — 2026-11-30
+
+- `MO-DSGVO-FINAL-VERIFICATION-01`: Prüfbranch basiert auf main
+  `e9e2926681f133b877c069903aff6c8aae6fae8c`; Matrix:
+  `docs/reports/MO-DSGVO-FINAL-VERIFICATION-01.md`.
+- Lambda `compileall` PASS; Lambda **460/460**, Privacy-Harness **16/16** PASS.
+  Opt-in Live-E2E sicher blockiert/übersprungen (0 Live-Tests; Voraussetzungen
+  und konkrete Freigaben fehlen). Keine AWS-Aufrufe oder Mutationen.
+- Gezielte Fehlerlog-Redaktion und synthetische Regression ergänzt; keine
+  Privacy-/Auth-Semantik geändert. Technische Gesamt-/Cross-Repo-Abnahme bleibt
+  **BLOCKED**: aktuelle Live-Evidence, Retention-Entscheidung, Restore-Ledger,
+  RIS Subject/Consumer-Bindung und Jobsearch-Evidence fehlen.
+- RIS-Pin bleibt `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; Mays-Orders PR #20
+  bleibt offen und ungemergt. Keine Deployment-/Merge-Freigabe.
+
 > **Single Source of Truth für den Entwicklungsstand.**
 > Nach jedem Checkpoint aktualisieren. Fachliche Entscheidungen liegen in den
 > jeweiligen Bereichs-Dokumenten (`requirements/`, `architecture/`, `api/`, …).
 
-## Aktueller Stand (zuletzt aktualisiert: 2026-11-27)
-
-### Aktiver Checkpoint — MO-RC4-RIS-COMPATIBILITY-FIX-01
-
-- Branch `feature/mo-rc4-ris-compatibility-fix-01`, Baseline
-  `origin/main` = `8830da290e2960c1f319fb0a2b4a6724d00cbafd`.
-- Step 0 Reconciliation: RC4 tag/commit unverändert verifiziert. `orderDescription`
-  ist bereits in main implementiert; 16 fokussierte Originaltests bestehen.
-- Gezielte Mays-seitige Integration der Agent-Order-, Dispatch-, Result-Consumer-
-  und Transport-Komponenten; aktuelle Owner-/Privacy-Verträge bleiben maßgeblich.
-- Builder/Installer/Generated-Terraform-Verträge angepasst; vollständige
-  40-stellige Source-Commit-Provenienz wird fail-closed verlangt.
-- Lokale QA: Lambda 576, Builder 99, Installer 81, Seed 28 bestanden;
-  Root- und Generated-Orders-Service-Terraform backend-frei validiert.
-- RIS XRepo-Contract 133 + 4 Subtests und Synthetic E2E 39/39 bestanden.
-- Noch offen: Generated-Module-Gate, Ubuntu-Referenz-QA, Provenienz-/Handoff-Paket,
-  finaler Commit/Push und Gate-Bericht. WSL ist lokal nicht installiert.
-- Die ursprüngliche lokale Arbeitskopie hatte fremde Änderungen und bleibt
-  unverändert; Arbeit erfolgt in separatem Worktree.
-- Status: IN PROGRESS; Komponentenimplementierung und lokale Windows-QA liegen
-  vor, aber XRepo-/Ubuntu-QA und finaler Candidate-Handoff stehen aus.
-- Details und nächste Schritte:
-  `docs/features/MO-RC4-RIS-COMPATIBILITY-FIX-01.md`.
+## Aktueller Stand (zuletzt aktualisiert: 2026-11-28)
 
 ```text
 May's Orders — AWS Serverless Order Management System
@@ -101,6 +137,79 @@ evidence 0fc8972); no deployment
 → CI-Audit 2026-11-25: Re-Runs nach GitHub-Incident grün (CodeQL 143/143 +
   SARIF-Upload complete; Dependency/Security Gate success); separater
   Dependency-Scanner-Fehlalarm `time ~> 0.11`/Lock 0.14.2 dokumentiert (Fix offen)
+→ GitHub-Security-Baseline 2026-11-28: MO-GH-SEC-01 auditiert; 257 offene
+  Code-Scanning-Alerts (3 high), `main` ohne Protection/Rulesets, Security Gate
+  echo-only, Dependency-Detector-`~>`/Latest-/Lock-Defekte, Actions-Tags statt
+  SHA; WPs 02–10 definiert; keine Code-/AWS-/Terraform-/RIS-Mutation
+→ Dependency/SARIF-Remediation 2026-11-28: MO-GH-SEC-04 lokal verifiziert
+  (`dd5ff62`/`1534a98`/`e2bfe88`): Terraform-`~>`/SemVer/combined Constraints,
+  Lock-basierte Declared-/Locked-/Latest-/Compatible-Auflösung mit
+  Drift/Missing/Violation/Registry-Fehler, repository-relative SARIF-URIs,
+  stabile Rule-IDs/Fingerprints, `dependency-check`-Kategorie, keine
+  `CURRENT`-Findings; 33 fokussierte + 691 Installer + 456 Lambda + 129
+  Builder + 28 Seed + 32 Harness PASS; #296/#298-Auto-Resolution vorbereitet,
+  GitHub-Scan-Verifikation PENDING; AWS-Constraint-Drift (`>=6.0` vs.
+  `~>6.0`) bleibt separater Reconcile-Task; keine Dependency-/Workflow-/
+  AWS-/Terraform-/Alert-Änderung
+→ CI-Orchestrierung 2026-11-28: MO-GH-SEC-02 lokal verifiziert
+
+→ MO-GH-SEC-02A 2026-11-28: kontrollierter GitHub‑Security‑Verification‑Entwurf
+PR #2 geöffnet (draft) gegen `main`; Verifikation läuft (Run ID
+`46131208709`); erwartete Ergebnisse siehe
+
+→ MO-GH-SEC-03 2026-11-28: Security Gate Policy definiert und
+→ MO-GH-SEC-03A 2026-11-28: Implementation & Verification
+→ MO-GH-SEC-03A 2026-11-28: Implementation & Verification (abgeschlossen)
+  sieben Review‑Defekte behoben (FAIL‑Closed, Portabilität, Scan‑Selection, Evidence, Severity, Coverage, Reporting).
+  neue Commits ff1b543, b109410, f467664, 28d12e9.
+  GitHub‑Run‑Verifikation über PR‑Run #2 und Run‑IDs 4613xxxx.
+  Anzahl neue Testfälle: 9 (positiv/negativ).
+  Tatsächlicher Gate‑Exit‑Code und Findings‑Report siehe Run‑Output.
+  Kein Main‑Merge, keine Alert‑Dismissals, keine Dependency‑/Terraform‑/AWS‑/Order‑Modul‑Änderung.
+  findings_gate.py + run_findings_gate.sh + security.yml-Änderung.
+  GitHub‑Run 46134692744 (in_progress → completed) bestätigt Gate‑Entscheidung
+  anhand SARIF‑Severity‑Auswertung; neue Commits `28d12e9` und `f467664`.
+  Anzahl neue Findings‑Gate‑Tests: 7 (positiv/negativ).
+  Tatsächlicher Gate‑Exit‑Code und Findings‑Report siehe Run‑Output.
+  Kein Main‑Merge, keine Alert‑Dismissals, keine Dependency‑/Terraform‑/
+  AWS‑/Order‑Modul‑Änderung.
+  Dokumentation erstellt (Policy: HIGH/CRITICAL→FAIL, MEDIUM/LOW→REPORT,
+  Fehler→FAIL/BLOCKED, nicht ausgewählte→NOT EVALUiert, keine
+  Security‑Freigabe bei unvollständiger Abdeckung). CodeQL‑Severity aus
+  SARIF, Dependency‑Status aus detector.py; `LOCK_CONSTRAINT_DRIFT` ist
+  kein automatischer Sicherheits‑Auslöser. Testfälle definiert, Lauf
+  `46131208709` als Referenz. Abschluss: `SECURITY GATE VERIFIED /
+  FINDINGS REMEDIATION PENDING`.
+→ MO-GH-SEC-03A 2026-11-28: Implementation & Verification
+→ MO-GH-SEC-03A 2026-11-28: Implementation & Verification (abgeschlossen)
+  sieben Review‑Defekte behoben (FAIL‑Closed, Portabilität, Scan‑Selection, Evidence, Severity, Coverage, Reporting).
+  neue Commits ff1b543, b109410, f467664, 28d12e9.
+  GitHub‑Run‑Verifikation über PR‑Run #2 und Run‑IDs 4613xxxx.
+  Anzahl neue Testfälle: 9 (positiv/negativ).
+  Tatsächlicher Gate‑Exit‑Code und Findings‑Report siehe Run‑Output.
+  Kein Main‑Merge, keine Alert‑Dismissals, keine Dependency‑/Terraform‑/AWS‑/Order‑Modul‑Änderung.
+  `findings_gate.py` + `run_findings_gate.sh` + `security.yml-Änderung`.
+  GitHub‑Run 46134416214 (in_progress → completed) bestätigt Gate‑Entscheidung
+  anhand SARIF‑Severity‑Auswertung; neue Commits `28d12e9` und
+  `f467664`. Anzahl neue Findings‑Gate‑Tests: 7 (positiv/negativ).
+  Tatsächlicher Gate‑Exit‑Code und Findings‑Report siehe Run‑Output.
+  Kein Main‑Merge, keine Alert‑Dismissals, keine Dependency‑/Terraform‑/
+  AWS‑/Order‑Modul‑Änderung.
+`docs/reports/MO‑GH‑SEC‑02A‑GITHUB‑VERIFICATION.md`;
+nach Abschluss: Alert‑#296/#298‑Auflösung und AWS‑Lock‑Drift
+Reconciliation prüfen.
+  (`bd5e48c`/`b2ef6be`/`b0011e4`): `security.yml` ist einziger Trigger,
+  `codeql.yml`/`dependency-check.yml` sind `workflow_call`-only; wöchentliches
+  CodeQL (Mo 03:00 UTC) und täglicher Dependency-Scan (06:00 UTC) erhalten;
+  manuelle Scan-Auswahl; stabile Kategorien `/language:python` und
+  `dependency-check`; Concurrency/Timeouts/Least-Privilege; echo-only
+  Security Gate durch Orchestrierungs-Gate ohne Findings-Freigabe ersetzt;
+  `secrets: inherit` entfernt; keine Pfad-Filter; 33 fokussierte + 98
+  Installer-Modul + 691 Installer (2 Skips) + 456 Lambda + 129 Builder +
+  28 Seed + 32 Harness PASS; Lambda-ZIP 47.552 Bytes/SHA-256 `117299c9…`;
+  GitHub-Scan-/Alert-Verifikation (#296/#298, Doppelanalysen) PENDING;
+  kein PR/Main-Merge, keine Alert-/Security-Settings-/AWS-/Terraform-/
+  Order-Modul-Änderung
 → Q-12 APPROVED: v0.6.0-rc.1; Tag v0.6.0-rc.1 → Release-Commit 5bc154e
 → GitHub Release-Paket: README, Release Notes, Hero-Bild und PDF veröffentlicht
 → Main-Merge: 82f7ae1 (Eltern f597d14 + 76f7b3b); Main-Push abgeschlossen

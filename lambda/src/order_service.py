@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 from errors import conflicted_update, invalid_transition, json_default, order_not_found, validation_error
+from erasure_ledger import ErasureLedgerError, configured_ledger
 from processing_result import (
     FIELD_PROCESSING_ATTEMPT_ID,
     FIELD_PROCESSING_ERROR,
@@ -230,10 +231,12 @@ class OrderService:
         table_name: str,
         client: Any = None,
         secret_provider: Optional[SecretProvider] = None,
+        erasure_ledger: Any = None,
     ) -> None:
         self._table_name = table_name
         self._table = client if client is not None else _get_dynamodb_resource().Table(table_name)
         self._secret_provider = secret_provider
+        self._erasure_ledger = erasure_ledger
 
     def _resolve_privacy_secret(self) -> str:
         """Resolve the internal privacy secret through the process-wide provider.
@@ -1015,6 +1018,24 @@ class OrderService:
                 "limitations": ["Missing explicit retention policy"],
                 "completedAt": now_iso(),
             }
+        ledger = None
+        if policy in ("ERASE", "ANONYMIZE"):
+            try:
+                ledger = self._resolve_erasure_ledger()
+            except ErasureLedgerError:
+                return {
+                    "operationId": operation_id,
+                    "subjectId": subject_id,
+                    "status": "BLOCKED",
+                    "affectedRecords": len(affected),
+                    "deletedRecords": 0,
+                    "anonymizedRecords": 0,
+                    "retainedRecords": 0,
+                    "skippedRecords": 0,
+                    "failedRecords": 0,
+                    "limitations": ["Persistent erasure ledger unavailable"],
+                    "completedAt": now_iso(),
+                }
         # EXECUTE mode
         deleted = 0
         anonymized = 0
@@ -1032,51 +1053,16 @@ class OrderService:
                     retained += 1
                     continue
                 if policy == "ERASE":
-                    version = item.get("version")
-                    cond_values = {":sid": subject_id}
-                    cond_expr = "subjectId = :sid"
-                    if version is not None:
-                        cond_values[":ver"] = version
-                        cond_expr += " AND version = :ver"
-                    self._table.delete_item(
-                        Key={"pk": pk, "sk": sk},
-                        ConditionExpression=cond_expr,
-                        ExpressionAttributeValues=cond_values,
-                    )
+                    consumer_id = item.get("consumerId")
+                    if not consumer_id:
+                        raise ErasureLedgerError("Consumer identity missing for ledger event")
+                    ledger.record_mutation(item, subject_id, consumer_id, "ERASE")
                     deleted += 1
                 elif policy == "ANONYMIZE":
-                    version = item.get("version")
-                    cond_values = {":sid": subject_id}
-                    cond_expr = "subjectId = :sid"
-                    if version is not None:
-                        cond_values[":ver"] = version
-                        cond_expr += " AND version = :ver"
-                    self._table.update_item(
-                        Key={"pk": pk, "sk": sk},
-                        UpdateExpression=(
-                            "SET #c.#n = :anon, #c.#e = :anon_email "
-                            "REMOVE subjectId, consumerId, ownerType, ownerId, actorType, "
-                            "actorId, identityVersion, identityVerification, gsi2pk, gsi2sk, "
-                            "#result, #perr, #patt, gsi3pk, gsi3sk, #desc, #processing, "
-                            "#agent, #fingerprint, #work, #dispatch"
-                        ),
-                        ConditionExpression=cond_expr,
-                        ExpressionAttributeNames={
-                            "#c": "customer", "#n": "name", "#e": "email",
-                            "#desc": "orderDescription",
-                            "#processing": "processing",
-                            "#agent": "agentOrder",
-                            "#fingerprint": "agentOrderFingerprint",
-                            "#work": "expectedWorkId",
-                            "#dispatch": "dispatch",
-                            # MO-RC4-P02G-A: Ergebnisse werden NICHT selektiv
-                            # bereinigt, sondern vollstaendig entfernt.
-                            "#result": "result",
-                            "#perr": "processingError",
-                            "#patt": "processingAttemptId",
-                        },
-                        ExpressionAttributeValues={":anon": "ANONYMIZED", ":anon_email": "anonymized@example.com", **cond_values},
-                    )
+                    consumer_id = item.get("consumerId")
+                    if not consumer_id:
+                        raise ErasureLedgerError("Consumer identity missing for ledger event")
+                    ledger.record_mutation(item, subject_id, consumer_id, "ANONYMIZE")
                     anonymized += 1
             except Exception as err:
                 # MO-RC4-P02: Idempotenz. Wurde der Datensatz zwischen Query und
@@ -1106,6 +1092,20 @@ class OrderService:
             "limitations": list(scope_limitations),
             "completedAt": now_iso(),
         }
+
+    def _resolve_erasure_ledger(self) -> Any:
+        """Return the separately configured atomic ledger or fail closed."""
+        if self._erasure_ledger is None:
+            try:
+                client = getattr(getattr(self._table, "meta", None), "client", None)
+                if client is None:
+                    raise ErasureLedgerError("DynamoDB transaction client unavailable")
+                self._erasure_ledger = configured_ledger(client, self._table_name)
+            except ErasureLedgerError:
+                raise
+            except Exception as exc:
+                raise ErasureLedgerError("Persistent erasure ledger unavailable") from exc
+        return self._erasure_ledger
 
 
 def create_order_service(

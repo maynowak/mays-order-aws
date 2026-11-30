@@ -77,6 +77,8 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 | IAM-Design | Least Privilege, Rollen, Grenzen | [`security/iam-design.md`](../../security/iam-design.md) |
 | DSGVO-/Privacy-Reports | Erasure, Retention, Restore-Gates | [`docs/security/`](../security/) |
 | Datenschutz-Entscheidungen | Erasure/Retention/Backup-Gates | [`ORDER-ERASURE-RETENTION-DECISIONS.md`](../security/ORDER-ERASURE-RETENTION-DECISIONS.md) |
+| Persistent Erasure Ledger | lokaler Transaktionsvertrag, Pseudonymisierung und Aktivierungsgrenzen | [`ORDER-ERASURE-LEDGER-PERSISTENCE.md`](../security/ORDER-ERASURE-LEDGER-PERSISTENCE.md) |
+| Implementation 03 Package B | Implementierung/Testnachweis; Aktivierung und Restore weiter blockiert | [`MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md) |
 
 ## Wiki-spezifische Nachweise
 

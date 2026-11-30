@@ -3,9 +3,34 @@ import json
 import os
 import unittest
 from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import patch
 
 os.environ.setdefault("ORDERS_PROJECT_NAME", "mays-orders")
 os.environ.setdefault("PRIVACY_INTERNAL_SECRET", "test-secret")
+_LEDGER_TEST_ENV = {
+    "ERASURE_LEDGER_ENABLED": "true",
+    "ERASURE_LEDGER_TABLE": "synthetic-erasure-ledger",
+    "ERASURE_LEDGER_HMAC_SECRET_ARN": "",
+    "ERASURE_LEDGER_HMAC_KEY": "synthetic-ledger-key-material-for-tests-only-0001",
+    "ERASURE_LEDGER_HMAC_KEY_ID": "test-v1",
+}
+_ORIGINAL_LEDGER_TEST_ENV = {}
+
+
+def setUpModule():
+    # Never inherit a live secret ARN/profile or resolve a remote secret.
+    for key, value in _LEDGER_TEST_ENV.items():
+        _ORIGINAL_LEDGER_TEST_ENV[key] = os.environ.get(key)
+        os.environ[key] = value
+
+
+def tearDownModule():
+    for key, value in _ORIGINAL_LEDGER_TEST_ENV.items():
+        if value is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = value
 
 from errors import OrderError, json_default
 from identity import OrderIdentity
@@ -18,6 +43,7 @@ class FakeTable:
 
     def __init__(self, handlers):
         self._handlers = handlers
+        self.meta = SimpleNamespace(client=FakeTransactionClient(self))
 
     def put_item(self, **kwargs):
         handler = self._handlers.get("put_item")
@@ -38,6 +64,45 @@ class FakeTable:
     def delete_item(self, **kwargs):
         handler = self._handlers.get("delete_item")
         return {} if handler is None else handler(**kwargs)
+
+
+class FakeTransactionClient:
+    """Test adapter that executes the order member of a DynamoDB transaction."""
+
+    def __init__(self, table):
+        self.table = table
+        self.transactions = []
+
+    @staticmethod
+    def _decode(values):
+        decoded = {}
+        for key, value in values.items():
+            kind, raw = next(iter(value.items()))
+            decoded[key] = raw
+        return decoded
+
+    def transact_write_items(self, **kwargs):
+        self.transactions.append(kwargs)
+        if len(kwargs.get("TransactItems", [])) != 2:
+            raise AssertionError("order mutation and ledger event must share one transaction")
+        mutation = kwargs["TransactItems"][0]
+        if "Delete" in mutation:
+            action = mutation["Delete"]
+            handler = self.table._handlers.get("delete_item")
+            return {} if handler is None else handler(
+                Key=self._decode(action["Key"]),
+                ConditionExpression=action["ConditionExpression"],
+                ExpressionAttributeValues=self._decode(action["ExpressionAttributeValues"]),
+            )
+        action = mutation["Update"]
+        handler = self.table._handlers.get("update_item")
+        return {} if handler is None else handler(
+            Key=self._decode(action["Key"]),
+            UpdateExpression=action["UpdateExpression"],
+            ConditionExpression=action["ConditionExpression"],
+            ExpressionAttributeNames=action["ExpressionAttributeNames"],
+            ExpressionAttributeValues=self._decode(action["ExpressionAttributeValues"]),
+        )
 
 
 class FakeClientError(Exception):
@@ -479,6 +544,43 @@ class TestPrivacyExport(unittest.TestCase):
 
 
 class TestPrivacyErase(unittest.TestCase):
+    def test_execute_erase_fails_closed_when_persistent_ledger_disabled(self):
+        item = make_order(orderId="ord_ledger_gate", subjectId="user-123")
+        deletes = []
+        table = make_client({
+            "query": lambda **kwargs: {"Items": [item]},
+            "delete_item": lambda **kwargs: deletes.append(kwargs),
+        })
+        service = create_order_service(table_name="mays-orders", client=table)
+        with patch.dict(os.environ, {"ERASURE_LEDGER_ENABLED": "false"}):
+            result = service.erase_subject(
+                "user-123",
+                context={"project": "mays-orders", "authorized": True,
+                         "privacy_erase": True, "internal_token": "test-secret"},
+                options={"mode": "EXECUTE", "policy": "ERASE"},
+            )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["deletedRecords"], 0)
+        self.assertEqual(deletes, [])
+
+    def test_erase_transaction_failure_does_not_report_success(self):
+        item = make_order(orderId="ord_ledger_retry", subjectId="user-123")
+        table = make_client({
+            "query": lambda **kwargs: {"Items": [item]},
+            "delete_item": lambda **kwargs: (_ for _ in ()).throw(RuntimeError("transaction failed")),
+        })
+        service = create_order_service(table_name="mays-orders", client=table)
+        result = service.erase_subject(
+            "user-123",
+            context={"project": "mays-orders", "authorized": True,
+                     "privacy_erase": True, "internal_token": "test-secret"},
+            options={"mode": "EXECUTE", "policy": "ERASE"},
+        )
+        self.assertEqual(result["status"], "PARTIALLY_COMPLETED")
+        self.assertEqual(result["deletedRecords"], 0)
+        self.assertEqual(result["failedRecords"], 1)
+        self.assertEqual(len(table.meta.client.transactions), 1)
+
     def test_erase_preview_no_mutation(self):
         items = [make_order(orderId="ord_1")]
 

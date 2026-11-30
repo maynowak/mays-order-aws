@@ -9,6 +9,16 @@ output "table_arn" {
   value       = aws_dynamodb_table.orders.arn
 }
 
+output "erasure_ledger_table_name" {
+  description = "Independent erasure ledger table name, empty while the feature gate is disabled."
+  value       = try(aws_dynamodb_table.erasure_ledger[0].name, "")
+}
+
+output "erasure_ledger_table_arn" {
+  description = "Independent erasure ledger table ARN, empty while the feature gate is disabled."
+  value       = try(aws_dynamodb_table.erasure_ledger[0].arn, "")
+}
+
 output "table_stream_arn" {
   description = "ARN des DynamoDB-Streams (falls aktiviert)."
   value       = aws_dynamodb_table.orders.stream_arn

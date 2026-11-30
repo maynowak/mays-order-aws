@@ -65,3 +65,21 @@ variable "privacy_kms_key_arn" {
   type        = string
   default     = ""
 }
+
+variable "erasure_ledger_enabled" {
+  description = "Enables exact-ARN permissions for atomic order/ledger transactions."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_ledger_table_arn" {
+  description = "Exact ARN of the independent erasure-ledger table."
+  type        = string
+  default     = ""
+}
+
+variable "erasure_ledger_hmac_secret_arn" {
+  description = "Exact ARN of the separately managed HMAC key secret."
+  type        = string
+  default     = ""
+}

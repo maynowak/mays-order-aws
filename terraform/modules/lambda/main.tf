@@ -28,6 +28,11 @@ resource "aws_lambda_function" "handler" {
         PRIVACY_KMS_KEY_ARN = var.privacy_kms_key_arn
       } : {},
       var.additional_environment,
+      var.erasure_ledger_enabled ? {
+        ERASURE_LEDGER_ENABLED         = "true"
+        ERASURE_LEDGER_TABLE           = var.erasure_ledger_table_name
+        ERASURE_LEDGER_HMAC_SECRET_ARN = var.erasure_ledger_hmac_secret_arn
+      } : {},
     )
   }
 
