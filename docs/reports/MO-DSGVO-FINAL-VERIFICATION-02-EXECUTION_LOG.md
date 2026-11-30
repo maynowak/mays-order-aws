@@ -2,10 +2,11 @@
 
 ## Current status
 
-**Status:** Restore-gate code checkpoint pushed; blocker reports and approval template validated, pending documentation commit.
+**Status:** Restore-gate code and blocker documentation checkpoints pushed; overall blocker closure remains partial.
 **Date:** 2026-11-30
 **Branch / start HEAD:** `feature/mo-dsgvo-final-verification-01` / `f27f1bc93dec2061e97b58d1f8d1febf569e3f6f`
 **Current HEAD:** `93c5840b8494143334cf080b6713929a687a8b5b`
+**Final documentation HEAD:** `eaae1a63b84cd5f53e0e59357084004b792d8f25`
 **Scope:** close concrete retention, restore, RIS-owner, and live-evidence blockers; no general inventory, AWS calls, deployment, or main merge.
 
 ## Completed checkpoint — restore gate increment
@@ -45,7 +46,12 @@ live approval request, retention decision register, restore privacy gates, and
 Wiki security/privacy, sources, and portal. No full test suite is needed; no
 further code changed after the focused 51-test run.
 
-**Resume point:** commit/push this documentation checkpoint and update this log
-with final SHA/clean status. Full closure
-requires owner/legal decisions, a persistent out-of-band ledger design/approval,
-and explicit AWS live-test approval; none is assumed.
+**Final checkpoint:** documentation commit `eaae1a63b84cd5f53e0e59357084004b792d8f25`
+pushed to the existing branch; worktree clean. `git diff --check`, changed-doc
+link check, targeted secret-pattern audit, and focused 51-test restore suite
+passed. No AWS, Terraform, full-suite rerun, merge, or deployment.
+
+**Resume point:** request owner/legal decisions, approve an independent durable
+ledger design and retention, resolve RIS's versioned trusted identity mapping,
+and provide explicit live-test target/approval. Until then the remaining
+blockers stay closed operationally (disabled/gated), not technically verified.
