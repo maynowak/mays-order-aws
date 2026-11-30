@@ -454,3 +454,14 @@ Reproduced the causal condition from existing evidence only: parsed all six erro
 Report + auditlog + index updated; failed refresh-only plan evidence preserved unchanged. Offline checks: `git diff --check` PASS, `terraform fmt -check -recursive terraform` PASS, drift tests (53) OK, runner-timeout tests (15) OK, privacy harness (16 OK/1 skipped). Docs-only change; no source/state/infra modification.
 
 **Recommended minimal correction:** Option A — separate feature branch hardening the six outputs with `try(…, null)`, regression-tested and re-accepted; then regenerate an installer plan (new SHA/manifest) for a fresh recovery approval. **STOP — RECOVERY DECISION REQUIRED:** no apply/destroy/import/state edit/source change until the human selects a path and issues separate explicit authorization.
+
+## QA-02J — Controlled source re-acceptance + authorized refresh-only plan
+
+**Authorization:** `CONTROLLED_SOURCE_REACCEPTANCE_AND_REFRESH_PLAN`. QA-02H (failed non-applyable saved plan) and QA-02I (root-cause diagnosis) accepted as completed; neither repeated, failed plan not reused. Explicit approval covers only: controlled adoption of verified 01D source into the existing QA-02 test branch, read-only state preflight, and **one** new saved refresh-only plan for QA-02 (backend init, workspace selection, temporary state locks, provider reads). Excluded: refresh-only/regular apply, destroy, import, manual state edit, provider upgrade, safety relaxation, live E2E, QA-01 cleanup, RIS/production mutation, main merge, automatic retry.
+
+### Step 1 — Source re-acceptance (COMPLETE)
+- Exact remote heads verified: QA `553bc68e8e20d4f7d591713e5ab2eac0c609c82c`, source `473884e321c55c2f0cf6fa2e360d6c4bb94c6daa`, main `e9e2926681f133b877c069903aff6c8aae6fae8c`; source CI run `46423390346` on that exact SHA: all 5 required checks `success`.
+- Nine targeted corrections (six confirmed + three directly related siblings) present; offline fixtures `installer/tests/fixtures/terraform_partial_state/{hardened,legacy}/main.tf` + `test_terraform_partial_state_outputs.py` with negative control present.
+- Integration: cherry-pick of source revision `a61d0c8fe2db77832d7f5fc20ee7d2397e0d6318` and its 01D docs commit onto QA branch; two additive `AI_AUDITLOG.md` conflicts resolved by retaining **both** QA history and 01D evidence. No QA→installer/main merge.
+- Recomputed deployment fingerprint on QA branch: `d8b27e08f69bac7a36b85edc9d14ca16cdef10e6cc1004109a8daee44ec23634` = accepted source fingerprint. All deployment-relevant files byte-identical to source branch; no unrelated source changes.
+- Targeted regression 9/9 OK; `terraform fmt -check -recursive terraform installer/tests/fixtures` PASS; clean isolated offline init+validate in `/tmp/opencode/qa02j-validate` (`.terraform` metadata excluded, AWS credentials unset) → `Success! The configuration is valid.`
