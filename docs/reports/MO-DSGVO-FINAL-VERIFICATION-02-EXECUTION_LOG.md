@@ -2,12 +2,13 @@
 
 ## Current status
 
-**Status:** Verification 02 historical checkpoint retained; Package B pushed and Package C reviewed/cherry-picked; Package A remains isolated on its RIS branch.
+**Status:** Verification 02 remains historical; Implementation 03 Packages B/C are pushed on the Mays feature branch; Package A is pushed on its RIS follow-on branch. Overall technical closure remains partial.
 **Date:** 2026-11-30
 **Branch / start HEAD:** `feature/mo-dsgvo-final-verification-01` / `f27f1bc93dec2061e97b58d1f8d1febf569e3f6f`
 **Verification 02 final HEAD:** `80f340b61d6f3e3f8efa3c6acdc82840c6c08f77`
 **Package B commit:** `0cedc208cf8ae52fca8ffb09ca82e56064c25765`
-**Current local HEAD:** `f32f2b68f094b7c64dfb7191c9ffaae416217e70` (Package C cherry-pick; docs update pending)
+**Current Mays HEAD before this final log update:** `d79cf3555ef5e739329554f5b2d86d549e32b3b5`
+**Package A RIS HEAD:** `dec6fdb519f9c6798b855c7b74c8ff00bbc81572`
 **Scope:** close concrete retention, restore, RIS-owner, and live-evidence blockers; no general inventory, AWS calls, deployment, or main merge.
 
 ## Completed checkpoint — restore gate increment
@@ -79,3 +80,17 @@ cherry-picked onto the same Mays feature branch as `f32f2b6`. Its pure deadline
 calculator has no default period, TTL, deletion, or legacy mutation; its focused
 suite is 8/8 PASS. It reports `execution_authorized=false` for every outcome.
 Retention operation remains unimplemented pending decisions and separate scope.
+
+Package A was implemented in RIS on `feature/ris-mo-dsgvo-owner-subject-03`
+(`dec6fdb`). Its reported 41 focused tests include a synthetic RIS create to
+the pinned Mays `80f340b` service, then Inspect/Export/Erase PREVIEW/EXECUTE,
+plus foreign subject/consumer isolation and legacy-unbound handling. The report
+records 7 PASS/2 failure for broader AgentOrder E2E due unavailable
+`result_envelope`/`dispatch` imports. No RIS/Mays deployment or pin change.
+
+## Final Implementation 03 checkpoint
+
+The package summary is `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03.md`.
+Changed-document links, targeted secret scan, and `git diff --check` passed.
+This log update records the final Mays documentation checkpoint; no full suite,
+Terraform plan, AWS operation, main merge, or deployment is included.
