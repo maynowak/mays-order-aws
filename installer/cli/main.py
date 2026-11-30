@@ -472,8 +472,8 @@ class InstallerCLI:
         # Create context
         context = self._create_context(parsed)
 
-        # Create run directory manager
-        run_manager = RunDirectoryManager()
+        # Create run directory manager (honours --run-dir)
+        run_manager = RunDirectoryManager(parsed.run_dir)
         run_dir = run_manager.create_run_dir(context.run_id)
         context.run_dir = str(run_dir)
 
@@ -1049,13 +1049,6 @@ class InstallerCLI:
         deployment_context_path = run_dir / "plans" / f"{plan_file_name}.context.json"
         deployment_context_path.write_text(deployment_context.to_json())
 
-        from installer.run.manager import PlanArtifactManager
-        PlanArtifactManager.save_plan_safely(
-            str(plan_output),
-            Path(f".mays-installer/runs/{datetime.now().strftime('%Y%m%d-%H%M%S')}/plans/{plan_file_name}"),
-            sanitize=False  # Skip sanitization to avoid provider initialization
-        )
-
         # MO-RC4-P02I-E2B: Manifest fuer die Identitaetsbindung (nur Remote-Plan).
         if remote:
             from installer.core.plan_manifest import PlanManifest
@@ -1529,14 +1522,9 @@ class InstallerCLI:
             print("ERROR: --yes cannot bypass deployment identity mismatch.")
             return 1
 
-        # If plan is in run directory, copy to terraform/ for relative path resolution
-        if ".mays-installer/runs/" in str(plan_file) and plan_file.exists():
-            import shutil
-            terraform_plan = Path(context.terraform_dir) / plan_file.name
-            shutil.copy2(plan_file, terraform_plan)
-            plan_file = terraform_plan
-            print(f"Plan copied to {terraform_plan} for terraform execution")
-
+        # One authoritative artifact: the verified run-dir plan is applied
+        # directly (no copy into the Terraform working directory).
+        plan_file = plan_file.resolve()
         if not plan_file.exists():
             print(f"Plan file not found: {plan_file}")
             return 1
@@ -1553,7 +1541,9 @@ class InstallerCLI:
             terraform_plan_file = plan_path
 
         # Verify plan integrity
-        is_valid, error_msg = runner.verify_plan_integrity(terraform_plan_file, context.run_id)
+        is_valid, error_msg = runner.verify_plan_integrity(
+            terraform_plan_file, context.run_id, run_base=Path(getattr(parsed, "run_dir", ".mays-installer/runs"))
+        )
         if not is_valid:
             print(f"Plan integrity check failed: {error_msg}")
             return 1
@@ -1692,7 +1682,7 @@ class InstallerCLI:
         # Apply the plan
         print("\nApplying plan...")
         runner = self._make_runner(context, "terraform")
-        apply_result = runner.apply(str(Path.cwd() / parsed.plan))
+        apply_result = runner.apply(str(plan_file))
 
         if not apply_result.success:
             print(f"Deployment failed: {apply_result.stderr}")
@@ -1805,14 +1795,8 @@ class InstallerCLI:
             print("ERROR: --yes cannot bypass deployment identity mismatch.")
             return 1
 
-        # If plan is in run directory, copy to terraform/ for relative path resolution
-        if ".mays-installer/runs/" in str(plan_file) and plan_file.exists():
-            import shutil
-            terraform_plan = Path(context.terraform_dir) / plan_file.name
-            shutil.copy2(plan_file, terraform_plan)
-            plan_file = terraform_plan
-            print(f"Plan copied to {terraform_plan} for terraform execution")
-
+        # One authoritative artifact: the verified run-dir destroy plan is applied directly.
+        plan_file = plan_file.resolve()
         if not plan_file.exists():
             print(f"Destroy plan file not found: {plan_file}")
             return 1
@@ -1829,7 +1813,9 @@ class InstallerCLI:
             terraform_plan_file = plan_path
 
         # Verify plan integrity
-        is_valid, error_msg = runner.verify_plan_integrity(terraform_plan_file, context.run_id)
+        is_valid, error_msg = runner.verify_plan_integrity(
+            terraform_plan_file, context.run_id, run_base=Path(getattr(parsed, "run_dir", ".mays-installer/runs"))
+        )
         if not is_valid:
             print(f"Destroy plan integrity check failed: {error_msg}")
             return 1
@@ -1940,7 +1926,7 @@ class InstallerCLI:
         # Apply the destroy plan
         print("\nApplying destroy plan...")
         runner = self._make_runner(context, "terraform")
-        destroy_result = runner.destroy(str(Path.cwd() / parsed.plan))
+        destroy_result = runner.destroy(str(plan_file))
 
         if not destroy_result.success:
             print(f"Destruction failed: {destroy_result.stderr}")

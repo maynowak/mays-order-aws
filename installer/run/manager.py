@@ -26,7 +26,7 @@ class RunDirectoryManager:
     
     def create_run_dir(self, run_id: str) -> Path:
         """Create a new run directory."""
-        run_dir = Path(".mays-installer") / "runs" / run_id
+        run_dir = self.base_dir / run_id
         run_dir.mkdir(parents=True, exist_ok=True)
         
         # Create subdirectories
@@ -34,7 +34,7 @@ class RunDirectoryManager:
         (run_dir / "plans").mkdir(exist_ok=True)
         (run_dir / "artifacts").mkdir(exist_ok=True)
         
-        return Path(".mays-installer/runs") / run_id
+        return run_dir
     
     def save_context(self, run_dir: Path, context) -> Path:
         """Save InstallationContext to run directory."""
