@@ -1,7 +1,7 @@
 # MO RIS-MO-OWNER/1 rollback — execution log
 
 **Date:** 2026-11-30  
-**Status:** Reverted, validated, committed and pushed.  
+**Status:** Reverted, validated, committed and pushed.
 **Classification:** YELLOW — scoped rollback of newly developed candidate code.  
 **Branch:** `feature/mo-dsgvo-integration-05-candidate`  
 **Starting HEAD:** `3b94711`  
