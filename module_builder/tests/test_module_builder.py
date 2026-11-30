@@ -952,10 +952,10 @@ class TestOrdersServiceModule(unittest.TestCase):
         # Artefakte modulrelativ (path.module statt path.root)
         self.assertEqual(main_tf.count('${path.module}/lambda/dist/lambda.zip'), 3)
         self.assertNotIn("path.root", main_tf)
-        # Tag-Parität: alle 7 Modulblöcke nutzen local.default_tags (Maker/Environment)
+        # Tag-Parität: alle Orders-Service-Module nutzen local.default_tags.
         self.assertEqual(main_tf.count("tags         = local.default_tags")
                          + len(re.findall(r"tags\s*=\s*local\.default_tags", main_tf)) >= 1
-                         and len(re.findall(r"tags\s*=\s*local\.default_tags", main_tf)), 8)
+                          and len(re.findall(r"tags\s*=\s*local\.default_tags", main_tf)), 9)
 
     def test_variables_contract(self):
         variables = set(re.findall(r'^variable\s+"([a-z_]+)"',
@@ -998,7 +998,7 @@ class TestOrdersServiceModule(unittest.TestCase):
             "cognito_user_pool_group_name", "mo_version",
         ]:
             self.assertIn(required, outputs, f"Output fehlt: {required}")
-        self.assertEqual(len(outputs), 26)
+        self.assertEqual(len(outputs), 27)
         # GAP-02: der Queue-Name stammt aus dem vorhandenen sqs-Modul-Output
         # (keine zweite Namenskonstruktion, kein hartcodierter Projektname).
         block = re.search(
@@ -1045,7 +1045,7 @@ class TestOrdersServiceModule(unittest.TestCase):
         main_tf = (self.target / "main.tf").read_text()
         iam_block = main_tf.split('module "iam" {')[1].split("\n}")[0]
         self.assertRegex(iam_block, r"(?m)^\s*sqs_enabled\s*=\s*true\s*$")
-        self.assertIn("sqs_queue_arn      = module.sqs.queue_arn", iam_block)
+        self.assertRegex(iam_block, r"(?m)^\s*sqs_queue_arn\s*=\s*module\.sqs\.queue_arn\s*$")
         self.assertNotIn("sqs_enabled = module.", iam_block)
         # Öffentliche Inputs: die 6 Vertrags-Inputs plus die 5 Root-Variablen,
         # die das Vertrags-Wiring tatsächlich referenziert (Fix 07B).
@@ -1064,6 +1064,8 @@ class TestOrdersServiceModule(unittest.TestCase):
             "sqs_max_receive_count",
             "additional_environment", "enable_agent_transport",
             "ris_result_producer_role_arns",
+            "privacy_secret_enabled", "privacy_kms_key_arn",
+            "erasure_ledger_enabled", "erasure_ledger_hmac_secret_arn",
         })
 
     def test_versions_tf_contains_terraform_block(self):
@@ -1080,7 +1082,7 @@ class TestOrdersServiceModule(unittest.TestCase):
         self.assertEqual(manifest["preset"], "orders-service")
         self.assertEqual(manifest["modules"],
                          ["agent_transport", "api", "cognito", "dynamodb", "iam", "lambda",
-                          "sqs", "sqs_worker"])
+                          "privacy_secret", "sqs", "sqs_worker"])
         self.assertEqual(manifest["project_name"], "contract-orders")
         self.assertIn("lambda/dist/lambda.zip", manifest["artifacts_sha256"])
 
