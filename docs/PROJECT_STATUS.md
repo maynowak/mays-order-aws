@@ -2,7 +2,8 @@
 
 ## RIS–Mays DSGVO evidence reconciliation 09 (2026-11-30)
 
-- Current consolidation HEAD is `dc4d4a3`; active RIS pin remains
+- Consolidated candidate code baseline is `dc4d4a3` (latest documentation-only
+  checkpoint `8af486e`); active RIS pin remains
   `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`. They are separate evidence
   baselines. Provider native inspect/export/erase actions exist at the active
   pin; the persistent HMAC ledger and expanded anonymization exist only in

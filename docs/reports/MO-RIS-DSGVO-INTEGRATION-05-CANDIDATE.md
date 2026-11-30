@@ -5,8 +5,9 @@
 **Status:** isolated local candidate; not a release, deployment, or activation
 approval.
 
-> **Evidence reconciliation 09 (2026-11-30):** Current consolidated branch
-> HEAD is `dc4d4a3`; active RIS integration pin is still `db4f9e7` and does
+> **Evidence reconciliation 09 (2026-11-30):** Consolidated candidate code
+> baseline is `dc4d4a3` (the later documentation-only reconciliation commit is
+> `8af486e`); active RIS integration pin is still `db4f9e7` and does
 > not include the candidate-only ledger or expanded anonymization. The
 > temporary `RIS-MO-OWNER/1` route and its evidence were reverted in
 > `9adb2fe`, `5a55a05`, and `83e6c00`; they are **WITHDRAWN / NOT CURRENT**.
