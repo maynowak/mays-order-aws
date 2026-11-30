@@ -631,3 +631,33 @@ Report + auditlog + index updated; failed refresh-only plan evidence preserved u
 - **GATE-Status:** Plan/Manifest technisch erzeugt und scope-konform (41 QA-02 Deletes only). Readiness bleibt wegen CRITICAL protected-delete Klassifikation blockiert/approval-pflichtig; keine automatische Destroy-Freigabe.
 
 **STOP — GATE D: DESTROY APPROVAL. Separater expliziter Destroy-Apply-Freigabe erforderlich.**
+
+## QA-02O — Controlled Destroy und Final Verify
+
+**Mode:** `CONTROLLED_DESTROY_AND_FINAL_VERIFY`. Ausgeführt: genau ein `destroy --plan` (manifestgebunden, `--yes`, `ALLOW_AWS_OPERATIONS=true`, `DRY_RUN=false`, Timeout 1200000 ms, kein Retry). Keine Installer-Änderung, keine Neuplanung, kein nativer Terraform-Apply, keine State-Manipulation, keine Löschung des State-Keys, kein Main-Merge.
+
+### Preflight (read-only, PASS)
+- Branch `test/mo-aws-full-lifecycle-qa-02`, HEAD `86f32fbbe5cb49e05077a4f0e04b48a32e6c5ece`, Workingtree clean.
+- Fingerprint `3d00e6a01cf6e64e61e2b9395489ae5c2b1e3a7d27a544582f67e37ffc2791a9` (unverändert).
+- Plan SHA-256 `6527390e53d19d44347e08597e3dc11c2bdaa6e105d7e365cc8514337631f50b`; Manifest SHA-256 `ee4722dd3182ec8286d4099c19ef3d4137ac7dfa9fd043f88493a4bcc0c1745a` (unverändert).
+- Account `240571105849`, Region `eu-central-1`, Workspace `mo-aws-full-lifecycle-qa-02`, State VersionId `2cUfcF_eHaxF5_lJpzIf7WqHcN32L4m3`, Serial 8, Lineage `1e25b69a-d3bf-db10-e218-9fdc78f865a8`, 41 managed.
+- Lock: `GetItem` null, Lock-Tabelle nur `-md5`-Digests.
+- Policy Gate (`terraform/policy/validate-plan.py` auf `terraform show -json` des Destroy-Plans): **RESULT: PASS, exit 0**.
+- Destroy-Plan: 0 add / 0 change / 41 destroy / 0 replace. Safety Analysis: PASS. Deletion-Inventory: 41 Ressourcen, alle QA-02. Manifest `drift_status=NO_DRIFT`; Installer-Scope- und Cleanup-Checks passed (Installer-Ausgabe).
+- Readiness-Bericht vom Plan (BLOCKED/CRITICAL wegen geschützter Testdaten-Deletes) war bekannt; der Destroy-Pfad prüft Readiness nicht als Blocker, sondern Safety/Scope/Manifest/Cleanup. Keine Umgehung.
+
+### Destroy-Ausführung
+- Befehl: `ALLOW_AWS_OPERATIONS=true DRY_RUN=false AWS_PROFILE=mayaws ./Mays-Order-AWS-installer --profile mayaws --region eu-central-1 --project-name mo-aws-full-lifecycle-qa-02 --environment Development --terraform-dir /tmp/opencode/qa02-plan/terraform --run-dir /tmp/opencode/qa02n-runs destroy --plan .mays-installer/runs/20261130-151354/plans/...destroy-0002.tfplan --yes`
+- Run: `.mays-installer/runs/20261130-165046`. Log: `/tmp/opencode/qa02o-runs-destroy.log`.
+- Execution boundary OK (workspace, state binding, plan integrity). **Destruction successful.** Installer: `Terraform state accessible and empty (0 resources)`. **Exit 0.**
+
+### Residual Audit (read-only)
+- State: `terraform state pull` → **serial 11**, **lineage unverändert** `1e25b69a-d3bf-db10-e218-9fdc78f865a8`, **0 resources**, SHA-256 `3fb1c1767fe92a0ad840350201ff24e687d8132c597996ea4c0aaab48d887ef7`. Serial-Sprung 8→11 durch Destroy-Schreibvorgänge; nicht als Fehler bewertet. State-Historie erhalten: 11 S3-Objektversionen unter dem QA-02 State-Key (kein Löschen des Keys).
+- Lock: `GetItem` null, Lock regulär freigegeben.
+- QA-02-Restressourcen (Namens-/Pattern-Suche, read-only): Lambda, DynamoDB, SQS, Cognito User Pools, API Gateway v2, S3-Buckets, CloudWatch Log Groups, SNS, CloudWatch Alarms, IAM Roles, CloudTrail — **keine Treffer mit `qa-02`/`qa02`/`mo-aws-full-lifecycle-qa-02`**.
+- Einschränkung: Suche ist namens-/musterbasiert und Listen wurden ohne vollständige Paginierung abgefragt (Cognito max 60). Maßgeblicher Nachweis ist der leere State; die Namenssuche ist ergänzend.
+- Andere Workspaces / Backend: `mo-aws-full-lifecycle-qa-01` LastModified `2026-11-29T16:43:17Z` unverändert; `mays-orders-rc4` `2026-11-14T21:27:12Z`, `mays-orders-rc4-test` `2026-11-11T17:52:56Z` unverändert. Lock-Tabelle enthält weiterhin nur die vier `-md5`-Digests (kein Lock). Gemeinsames Backend (Bucket/Lock-Tabelle) nicht verändert.
+- RIS / Produktion: nicht berührt (keine Mutation in deren Scope; nicht separat per Ressourcen-Inventar geprüft, da keine Mutation erfolgte).
+
+### Final Status
+**QA-02 — PARTIAL LIFECYCLE / RECOVERY TEST COMPLETED / CLEANUP VERIFIED** (mit Einschränkung: Residual-Suche namens-/musterbasiert; leerer State ist der maßgebliche Nachweis).

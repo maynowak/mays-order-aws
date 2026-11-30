@@ -2247,3 +2247,10 @@ Report prepared for commit and push.
 - **State binding:** 240571105849/eu-central-1/mo-aws-full-lifecycle-qa-02, serial 8, lineage `1e25b69a-d3bf-db10-e218-9fdc78f865a8`, VersionId `2cUfcF_eHaxF5_lJpzIf7WqHcN32L4m3`, 41 managed, no active lock.
 - **plan-destroy --remote (once, exit 0):** run `.mays-installer/runs/20261130-151354`, plan `...destroy-0002.tfplan` SHA256 `6527390e53d19d44347e08597e3dc11c2bdaa6e105d7e365cc8514337631f50b`, manifest SHA256 `ee4722dd3182ec8286d4099c19ef3d4137ac7dfa9fd043f88493a4bcc0c1745a`. Drift NO_DRIFT, 41 delete/0 add/0 update/0 replace, resource_drift absent, manifest generated. Readiness BLOCKED/CRITICAL with empty blockingReasons (protected-delete classification); no foreign/shared resources.
 - **STOP:** GATE D DESTROY APPROVAL required.
+
+## 2026-11-30 — MO-AWS-FULL-LIFECYCLE-QA-02O (Controlled destroy and final verify)
+
+- **Preflight PASS:** HEAD `86f32fbb…`, fingerprint `3d00e6a0…`, Plan `6527390e…`, Manifest `ee4722dd…`, State serial 8 / lineage `1e25b69a…` / VersionId `2cUfcF_e…`, no lock, Policy Gate PASS (exit 0), Safety PASS, 41 delete / 0 add/change/replace.
+- **Destroy (once, exit 0):** `destroy --plan … --yes` with ALLOW_AWS_OPERATIONS=true DRY_RUN=false, run `20261130-165046`. Installer: destruction successful; state empty (0 resources).
+- **Residual:** state serial 11, lineage unchanged, 0 resources, sha256 `3fb1c1767fe92a0ad840350201ff24e687d8132c597996ea4c0aaab48d887ef7`; lock null; no QA-02 names in audited AWS services (name/pattern based, pagination limited); other workspaces qa-01/rc4/rc4-test state objects unchanged; lock table only md5 digests.
+- **Final:** QA-02 — PARTIAL LIFECYCLE / RECOVERY TEST COMPLETED / CLEANUP VERIFIED.
