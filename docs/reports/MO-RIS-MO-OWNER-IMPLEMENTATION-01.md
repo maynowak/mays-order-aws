@@ -38,8 +38,8 @@ implementation and synthetic validation was confirmed by the requester.
   signature, invalid signature/tampering, request/operation/body binding,
   assertion expiry, key-rotation `kid` overlap, disabled-by-default route, and
   transactional replay/idempotency collision outcomes.
-- RIS focused Orders/XRepo suite: **58 passed**; cross-repository contract test
-  **4 passed** with `MO_ORDERS_SRC` explicitly set. Without that integration
+- RIS focused Orders/XRepo suite: **52 passed**; cross-repository contract test
+  **3 passed** with `MO_ORDERS_SRC` explicitly set. Without that integration
   source, only the cross-repo test skips; no global source-path mixing.
 - Terraform formatting check for the changed API module passed. No Terraform
   init/plan/apply or AWS API was run.
