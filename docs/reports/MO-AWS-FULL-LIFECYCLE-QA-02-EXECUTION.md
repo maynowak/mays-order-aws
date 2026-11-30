@@ -568,3 +568,30 @@ Report + auditlog + index updated; failed refresh-only plan evidence preserved u
 - **Root cause 2 (12 updates):** 10/12 are benign tag-normalization convergence (**B**); 2/12 are policy updates with `after_unknown` due data-source reads (**A/B boundary**) with no evident privilege expansion but not provable from plan JSON alone. Do **not** suppress them. Do **not** authorize apply.
 - **Recommended path:** (1) fix classifier with positive refresh-evidence signal; (2) regenerate a fresh installer remote plan through regular installer under same accepted fingerprint; (3) if plan shows 17 create / 0 update / 0 destroy / 0 replace with manifest and no blocking findings → separate GATE B-RECOVERY-APPLY authorization. If 12 updates persist as real planned changes, explicitly review and separately authorize only the justified updates (with data-source render/effective-permission evidence) — do **not** force 17/0/0/0 by suppressing legitimate changes. (4) Controlled teardown only if safe completion cannot be demonstrated.
 - **STOP — RECOVERY DECISION REQUIRED.** No remote plan/apply/destroy/import/state mutation/source change performed.
+
+## QA-02M — B2 Controlled Teardown: destroy plan only (BLOCKED / STOP)
+
+**Decision:** `B2_CONTROLLED_TEARDOWN`. Read-only preflight completed; one installer `plan-destroy --remote` executed once (authorized). **No destroy apply, no regular apply, no import, no state manipulation, no source change, no provider upgrade, no gate relaxation, no main merge. 01E remains documented backlog.**
+
+### Preflight (PASS, read-only)
+- HEAD `ebf1b1297616ae59dc035538a2edcefcc2108b9a` matches. Fingerprint `d8b27e08f69bac7a36b85edc9d14ca16cdef10e6cc1004109a8daee44ec23634`. STS `arn:aws:iam::240571105849:user/Mayaws`, account `240571105849`, region `eu-central-1`.
+- Backend/workspace identity: `s3://mays-orders-tfstate-central-240571105849/env:/mo-aws-full-lifecycle-qa-02/terraform.tfstate`, lock table `mays-orders-terraform-locks`, workspace `mo-aws-full-lifecycle-qa-02`, staged dir `/tmp/opencode/qa02-plan/terraform`.
+- State: VersionId `2cUfcF_eHaxF5_lJpzIf7WqHcN32L4m3`, ETag `cfdd7559c8d3a853df54427b00d43333`, 132278 B, LastModified `2026-11-30T13:22:28Z`; pull: serial **8**, lineage `1e25b69a-d3bf-db10-e218-9fdc78f865a8`, **41 managed / 15 data**. No active QA-02 lock (`GetItem` null); lock table contains only 4 `-md5` digests. No local terraform/installer/aws_provider processes.
+
+### Destroy plan execution (once, authorized)
+- Command: `AWS_PROFILE=mayaws ./Mays-Order-AWS-installer --profile mayaws --region eu-central-1 --project-name mo-aws-full-lifecycle-qa-02 --environment Development --terraform-dir /tmp/opencode/qa02-plan/terraform --run-dir /tmp/opencode/qa02m-runs plan-destroy --remote --out /tmp/opencode/qa02m-runs` (timeout 1200000 ms, tee log, PIPESTATUS captured).
+- **Exit 1 / BLOCKED.** `UPGRADE_DRIFT_UNVERIFIED: Drift konnte nicht belastbar bewertet werden (kein Refresh-Nachweis).` `Drift: DRIFT_UNKNOWN | No-op: CHANGES_PLANNED`. Run `.mays-installer/runs/20261130-145614`. **No manifest generated** (fail-closed). No retry/workaround performed.
+
+### Plan artifact inspection (read-only)
+- Plan: `/tmp/opencode/qa02m-runs/mo-aws-full-lifecycle-qa-02-development-0.1.0-H2-240571105849-destroy-0001.tfplan`
+- **SHA-256:** `06d16c586303267eab64e12fee7a04cb94ee2d51c2d4e51e1aaf425fd708fdfd` | **Size:** 82924 B
+- **Manifest:** NONE generated (blocked before manifest emission).
+- `terraform show -json`: `errored=false`, `complete=true`, `applyable=true`, `resource_drift` key absent. Counts: **41 delete / 0 create / 0 update / 0 replace** (total 41). Delete set == all 41 prior managed state resources (exact set equality, no diff).
+- Safety content check: no shared backend resources, no lock table, no QA-01/RIS/prod/rc4 identifiers in resource changes; cognito user group `staff` is scoped to QA-02 pool `eu-central-1_BUal1UTTa` (QA-02 managed). No create/update/replace actions.
+
+### Safety assessment / gate
+- Plan content meets the requested resource-scope criteria (41 QA-02 deletes only; no create/update/replace; no shared backend/foreign workspace/RIS/prod/QA-01).
+- **However, installer readiness is BLOCKED** by `UPGRADE_DRIFT_UNVERIFIED` and **no manifest was generated**; therefore the artifact is **NOT approval-ready** under the existing destroy gate/cleanup contract. Destroy apply must not proceed on this artifact.
+- Per instruction: existing destroy path blocked → **STOP, no spontaneous installer correction, no workaround, no replan.**
+
+**STOP — GATE D: DESTROY APPROVAL REQUIRED cannot be issued for an unmanifested/blocked artifact. Separate decision required (classifier-fix track enabling manifest-bound destroy plan, or explicitly authorized alternative within contract).**
