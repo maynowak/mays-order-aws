@@ -373,6 +373,12 @@ def load_ledger(data: Optional[Dict[str, Any]]) -> ErasureLedger:
 
 @dataclass(frozen=True)
 class RestoreContext:
+    """Identity and operator-attested isolation for an offline restore plan.
+
+    Detachment flags are prerequisites, not independently verified AWS facts.
+    The planner never executes reconciliation or authorizes cutover.
+    """
+
     restore_table_name: str
     restore_table_arn: str
     aws_account: str
@@ -381,6 +387,8 @@ class RestoreContext:
     backup_created_at: str
     source_table_name: str = ""
     expected_restore_table_arn: Optional[str] = None
+    application_detached: bool = False
+    workers_detached: bool = False
 
     @classmethod
     def create(
@@ -392,8 +400,10 @@ class RestoreContext:
         region: str,
         restore_at: Any,
         backup_created_at: Any,
-        source_table_name: str = "",
+        source_table_name: str,
         expected_restore_table_arn: Optional[str] = None,
+        application_detached: bool = False,
+        workers_detached: bool = False,
     ) -> "RestoreContext":
         restore_dt = _parse_iso(restore_at)
         backup_dt = _parse_iso(backup_created_at)
@@ -427,6 +437,8 @@ class RestoreContext:
             backup_created_at=_iso(backup_dt),
             source_table_name=source_table_name,
             expected_restore_table_arn=expected_restore_table_arn,
+            application_detached=application_detached,
+            workers_detached=workers_detached,
         )
 
 
@@ -553,10 +565,14 @@ def _restore_context_error(restore: RestoreContext) -> Optional[Tuple[str, str]]
         return CODE_RESTORE_IDENTITY_MISMATCH, "Restore-Tabellenname weicht ab"
     if "-restore-" not in restore.restore_table_name:
         return CODE_RESTORE_IDENTITY_MISMATCH, "Restore-Tabellenname folgt nicht der Konvention"
-    if restore.source_table_name and not restore.restore_table_name.startswith(
+    if not restore.source_table_name:
+        return CODE_RESTORE_IDENTITY_MISMATCH, "Quelltabellenname fehlt"
+    if restore.restore_table_name == restore.source_table_name or not restore.restore_table_name.startswith(
         f"{restore.source_table_name}-restore-"
     ):
         return CODE_RESTORE_IDENTITY_MISMATCH, "Restore-Tabelle gehoert nicht zur Quelltabelle"
+    if not restore.application_detached or not restore.workers_detached:
+        return CODE_RESTORE_IDENTITY_MISMATCH, "Anwendung und Worker muessen vor Reconciliation getrennt sein"
     backup_dt = _parse_iso(restore.backup_created_at)
     if backup_dt is None or backup_dt > restore_dt:
         return CODE_INVALID_CHRONOLOGY, "Backup-Zeitpunkt ist ungueltig"
