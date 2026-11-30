@@ -1,6 +1,6 @@
 # MO-RC4-SECURITY-PATCH-DOCUMENTATION-01 — EXECUTION LOG
 
-**Status:** documentation package built and pushed; publication gate in progress (see §7).
+**Status:** DOCUMENTED / TAGGED / PUBLISHED AS PRE-RELEASE — PRODUCTION APPROVAL PENDING.
 **Mode:** CONSOLIDATED_RELEASE_DOCUMENTATION. No source-code change, no installer change, no AWS operation, no main merge, no production deployment.
 **Release:** RC4 – Security Patch · tag `rc4-security-patch` · pre-release · production approval pending.
 
@@ -58,17 +58,22 @@ PDF verification: 17 pages, A4; cover, table of contents, two diagrams, tables a
 - **Language:** the package is in English, as requested. Wiki additions are short German entries that link to it.
 - **Asset:** `MAYS-ORDERS-AWS-v0.6.0-rc.1.pdf` is not replaced. The new PDF is an additional asset of the new pre-release.
 
-## 7. Publication gate (status)
+## 7. Publication gate (verified)
 
-| Step | Status |
+| Step | Result (verified) |
 |---|---|
-| Final documentation commit | pending (group C) |
-| Draft PR for CI on the exact head (no merge) | pending |
-| CI on the exact head | pending |
-| Fingerprint re-verified on final head | pending |
-| Annotated tag `rc4-security-patch` on the documented commit | pending |
-| Workflow trigger check (no tag or release trigger exists) | verified: `.github/workflows/` contains no `tags:`, `release:` or `workflow_run` trigger |
-| GitHub pre-release with notes and PDF asset | pending |
+| Documentation-only change since `e9e2926` | 0 non-documentation paths (`git diff --name-only e9e2926 8d2aeba`) |
+| Fingerprint on tagged head | `eb7051c52b4334cb00ef7a4ca37d386901c60c204ecb23c415923112dd142640` — unchanged |
+| Draft PR for CI (no merge) | PR #21, draft, open, head `8d2aeba2bf90d19f0e6119ef6d3828b426ae6777` |
+| CI on exact head | run `46487270057` (event `pull_request`), conclusion success; checks CodeQL, CodeQL Analysis (python), Dependency Change Detection, Security Dependency Detector, Security Gate — all pass |
+| Workflow trigger check | `.github/workflows/` contains no `tags:`, `release:` or `workflow_run` trigger; tag push starts no workflow |
+| Annotated tag | `rc4-security-patch` (tag object) → commit `8d2aeba2bf90d19f0e6119ef6d3828b426ae6777`; no existing tag overwritten |
+| GitHub pre-release | `rc4-security-patch`, prerelease=true, draft=false; notes link package, dossier, prior release, evidence and handbook |
+| PDF asset | `RC4-SECURITY-PATCH-DOSSIER.pdf`, 3929429 B, SHA-256 `6b19c629b92e8f8ed6bbc9eb162095e4df30efb7473d7d15fd8c69bbaa8d1262` (identical to repository file) |
+| Existing asset | `MAYS-ORDERS-AWS-v0.6.0-rc.1.pdf` on `v0.6.0-rc.1` unchanged |
+| Link reachability (tag-based) | HTTP 200: package README, dossier PDF, security report, `RELEASE-v0.6.0-rc.1.md`, `AI_AUDITLOG.md` |
+
+Note: the branch `docs/rc4-security-patch-release-01` has one commit after the tag (this evidence commit, documentation only). The tag remains on `8d2aeba`.
 
 ## 8. Open questions and risks
 
@@ -78,4 +83,4 @@ PDF verification: 17 pages, A4; cover, table of contents, two diagrams, tables a
 
 ## 9. Resume point
 
-Continue with §7 in order: CI on the pushed head via a draft PR, fingerprint check, annotated tag, pre-release with PDF, then a post-publication audit entry.
+Publication complete. Open items for the release owner: decide on PR #21 (draft, CI-only, not merged — close or keep), PR #20 merge decision, production approval (pending).

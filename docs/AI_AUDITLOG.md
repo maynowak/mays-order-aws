@@ -2000,3 +2000,13 @@ Report prepared for commit and push.
 - **Commits (pushed):** A `238cf7e` (package + dossier), B `ac16716` (links), C = this documentation commit (PROJECT_STATUS, AUDITLOG, execution log).
 - **Publication gate:** CI on exact head via draft PR, fingerprint re-check, annotated tag `rc4-security-patch`, GitHub pre-release with PDF asset — recorded in the execution log §7 and in a follow-up audit entry after publication.
 - **Status:** DOCUMENTED / PENDING PUBLICATION GATE / PRODUCTION APPROVAL PENDING.
+
+## 2026-11-30 — MO-RC4-SECURITY-PATCH-DOCUMENTATION-01 — publication evidence (post-tag)
+
+- **Tag:** annotated `rc4-security-patch` → `8d2aeba2bf90d19f0e6119ef6d3828b426ae6777` (documentation commit on `docs/rc4-security-patch-release-01`, on top of source `origin/main` `e9e2926`). Tag verified as peeled commit on remote.
+- **CI on exact tagged head:** PR #21 (draft, not merged), run `46487270057`, event `pull_request`, success; 5/5 checks pass.
+- **Documentation-only:** 0 non-documentation paths since `e9e2926`; deployment fingerprint `eb7051c5…2640` unchanged.
+- **GitHub pre-release:** `rc4-security-patch` (prerelease, not draft) with notes and asset `RC4-SECURITY-PATCH-DOSSIER.pdf` (3929429 B, SHA-256 `6b19c629…1262`, identical to repository file). Prior asset of `v0.6.0-rc.1` unchanged.
+- **Link check:** tag-based links to package README, dossier, security report, RC4 release doc and audit log return HTTP 200.
+- **Workflow triggers:** no tag, release or workflow_run trigger; no AWS operation; no main merge; no source or installer change.
+- **Status:** RC4 – SECURITY PATCH · DOCUMENTED / TAGGED / PUBLISHED AS PRE-RELEASE · PRODUCTION APPROVAL PENDING.
