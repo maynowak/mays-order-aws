@@ -22,6 +22,7 @@ Wiki-Nachweise.
 | Was ist aktuell erledigt/blockiert? | `docs/PROJECT_STATUS.md`, `docs/roadmap/ROADMAP.md` |
 | Was umfasst das veröffentlichte RC4? | `docs/RELEASE_NOTES.md`, `docs/release/RELEASE-v0.6.0-rc.1.md`, `docs/release/RC4-MODULE-RELEASE-CANDIDATE.md` |
 | Welche API-Verträge gelten? | `api/endpoints.md`, `api/test-cases.md` |
+| Wie funktioniert die isolierte RIS-Worker-Assertion? | [`api/endpoints.md` §2.0.1](../../api/endpoints.md); Handler/Verifier in `lambda/src/owner_assertion.py`; technische Freigabe und Grenzen in `docs/PROJECT_STATUS.md` |
 | Wie ändern sich Order-Status? | `order-lifecycle/` |
 | Wie sehen Schema und Zugriffsmuster aus? | `database/` und `docs/diagnostics/dynamodb/` |
 | Wie ist die Infrastruktur entworfen? | `architecture/`, `terraform/`, `docs/architecture/` |

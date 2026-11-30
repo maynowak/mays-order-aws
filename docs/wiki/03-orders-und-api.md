@@ -37,8 +37,11 @@ ist der Code in `order-lifecycle/` sowie die RC4-Statusmaschine maßgeblich.
 | `GET` | `/orders/{orderId}` | eine Order abrufen |
 | `GET` | `/orders` | paginierte Liste lesen |
 | `PATCH` | `/orders/{orderId}/status` | erlaubte Statusänderung anfordern |
+| `POST` | `/delegated/orders` | isolierter RIS-Worker-Pfad; AWS_IAM + signierte Assertion, standardmäßig aus |
 
-Alle beschriebenen API-Routen erfordern ein Cognito-JWT. Der öffentliche
+Die vier bestehenden Benutzer-Routen erfordern unverändert ein Cognito-JWT.
+Der zusätzliche Kandidatenpfad verwendet IAM-Serviceauthentifizierung plus
+RIS-MO-OWNER/1 und bleibt per Feature-Flag deaktiviert. Der öffentliche
 API-Vertrag steht in [`api/endpoints.md`](../../api/endpoints.md); konkrete
 Fehlercodes, Header und Antwortfelder dort prüfen.
 

@@ -1,5 +1,25 @@
 # Project Status — May's Orders
 
+## RIS-MO-OWNER/1 local implementation checkpoint (2026-11-30)
+
+- Cross-repository technical-owner approval confirmed for local implementation
+  and synthetic tests only. Candidate branch remains isolated from RC4/main;
+  no provider pin, deploy, activation, or AWS mutation.
+- Added candidate `POST /delegated/orders` with API Gateway AWS_IAM plus signed
+  RIS-MO-OWNER/1 verification; direct Cognito routes remain unchanged. Route
+  handler requires `RIS_MO_OWNER_ENABLED=true` (unset by default) and public
+  JWKS/issuer/audience configuration. A versioned resolver claim is mandatory.
+- Order create, unique assertion `jti`, and idempotency response are written in
+  one conditional DynamoDB transaction. Duplicate keys compare request digest
+  and owner/consumer/tenant/operation/order/work binding. Replay rows have no
+  TTL yet; retention/deletion approval is still required before any activation.
+- Synthetic tests use a test-only RSA key. No production mapping or key exists.
+- Focused evidence: Mays Lambda suite **591 passed** before the newest test-only
+  additions; focused identity + owner-assertion tests subsequently passed.
+  RIS/Mays XRepo contract: **3 passed** with explicit `MO_ORDERS_SRC`; local RIS
+  Orders regression: **50 passed, 1 skipped** without cross-repo source. Full
+  post-change suite/build remains in progress.
+
 ## DSGVO Implementation 03 — Package B checkpoint (2026-11-30)
 
 - Mays Package B lokal implementiert auf `feature/mo-dsgvo-final-verification-01`:

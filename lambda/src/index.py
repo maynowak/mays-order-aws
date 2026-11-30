@@ -15,7 +15,9 @@ from errors import (
     unauthorized_error,
     validation_error,
 )
-from identity import extract_verified_subject, resolve_order_identity_from_event
+from identity import (extract_verified_subject, resolve_order_identity_from_event,
+                      resolve_internal_order_identity)
+from owner_assertion import verify_assertion
 from order_service import DELIVERY_FAILED, DELIVERY_SENT, create_order_service
 from validation import validate_list_params, validate_order_id, validate_status_update_body
 
@@ -276,6 +278,40 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
 
     try:
         route = route_key(event)
+
+        if route == "POST /delegated/orders":
+            # API Gateway uses AWS_IAM on this additive route. The assertion is
+            # a separate end-user binding; never infer identity from the body.
+            if os.environ.get("RIS_MO_OWNER_ENABLED") != "true":
+                raise unauthorized_error("RIS-MO-OWNER/1 route is not enabled")
+            headers = {str(key).lower(): value
+                       for key, value in (event.get("headers") or {}).items()}
+            authorization = headers.get("x-ris-owner-assertion")
+            if not isinstance(authorization, str):
+                raise unauthorized_error("Missing RIS owner assertion")
+            body = parse_body(event)
+            claims = verify_assertion(
+                authorization, operation="POST /delegated/orders", body=body
+            )
+            identity = resolve_internal_order_identity({
+                "verificationContext": "verified_internal_signed",
+                "consumerId": claims["consumerId"],
+                "ownerType": claims["ownerType"], "ownerId": claims["ownerId"],
+                "actorType": claims["actorType"], "actorId": claims["actorId"],
+            })
+            order, created = service.create_order(
+                body, subject_id=identity.owner_id, identity=identity,
+                owner_assertion=claims, return_created=True,
+            )
+            order_id = order.get("orderId")
+            if created and order_id and order.get("orderType") == "agent.execution":
+                _send_agent_dispatch(service, order_id, identity)
+            elif created and order_id:
+                if SQS_QUEUE_URL and _send_to_sqs(order_id):
+                    _mark_delivery(service, order_id, DELIVERY_SENT)
+                else:
+                    _mark_delivery(service, order_id, DELIVERY_FAILED)
+            return ok(201, order)
 
         if route == "POST /orders":
             # Identitaet zuerst aufloesen (fail-closed), dann Body validieren.

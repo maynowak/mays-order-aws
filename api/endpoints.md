@@ -8,6 +8,55 @@
 | GET | `/orders/{orderId}` | Bestellung abrufen |
 | GET | `/orders` | Bestellungen listen (paginiert) |
 | PATCH | `/orders/{orderId}/status` | Status einer Bestellung ändern |
+| POST | `/delegated/orders` | RIS-Worker-Order (IAM + RIS-MO-OWNER/1; standardmäßig deaktiviert) |
+
+### 2.0.1 RIS worker owner assertion (candidate contract)
+
+`POST /delegated/orders` is an additive service path authenticated by API
+Gateway `AWS_IAM`. It additionally requires `X-RIS-Owner-Assertion`, a compact
+RS256 assertion verified with the configured public JWKS (`kid` supports an
+overlap during key rotation). It binds the mapped owner, consumer and tenant,
+RIS service actor, exact HTTP operation, order/work identifiers, stable
+idempotency key, `jti`, short validity, and SHA-256 digest of the versioned
+canonical operation/body envelope. The API rejects missing key configuration,
+unsupported resolver versions, invalid signatures, altered request content,
+and expired assertions. The order write, replay-`jti` consumption and
+idempotency outcome use one conditional DynamoDB transaction. Exact operation
+retries return the original order; changed identity, scope, operation, work,
+order, or content conflicts.
+
+This candidate route is disabled unless `RIS_MO_OWNER_ENABLED=true`, which is
+not configured by default. Existing direct Cognito-JWT routes are unchanged.
+Production activation is blocked pending authorized Cognito identity mapping,
+caller IAM least-privilege policy, key custody/rotation/revocation, and approved
+retention/deletion semantics. Replay/idempotency rows currently have no TTL;
+no retention period is inferred. Do not enable the route before the retention
+decision and provider rollout plan. Test private keys and mappings are synthetic
+only.
+| POST | `/delegated/orders` | RIS-Worker-Order (IAM + RIS-MO-OWNER/1; standardmäßig deaktiviert) |
+
+### 2.0.1 RIS worker owner assertion (candidate contract)
+
+`POST /delegated/orders` ist eine additive, service-authenticated route using
+API Gateway `AWS_IAM`. It additionally requires the `X-RIS-Owner-Assertion`
+compact RS256 assertion, verified against the configured public JWKS (`kid`
+allows an overlap during controlled key rotation). The assertion binds the
+resolved user/consumer/tenant, RIS service actor, operation, order/work IDs,
+stable idempotency key, short validity, unique `jti`, and SHA-256 of the
+versioned canonical operation/body envelope. The handler rejects absent key
+configuration, unsupported resolver versions, digest mismatches and expired or
+oversized assertions. Order write, `jti` consumption and idempotency outcome are
+one conditional DynamoDB transaction; exact retries return the first order,
+while changed owner/consumer/tenant/operation/order/work/body bindings conflict.
+
+The route requires `RIS_MO_OWNER_ENABLED=true`; that flag is intentionally not
+set by default. Direct Cognito-JWT routes and their owner resolution are
+unchanged. Production activation remains blocked pending separate release,
+key-custody/rotation/revocation, authorized resolver, caller IAM policy and
+retention approvals. Replay/idempotency rows currently have no TTL; no retention
+period is inferred, and the route must remain disabled until an approved
+retention/deletion policy and migration plan exist. Local test key material is
+synthetic and must never be deployed.
 
 ## 2. Endpoint-Spezifikation
 

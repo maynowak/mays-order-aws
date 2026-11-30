@@ -38,6 +38,10 @@ zusammenspielen und wo der belegte Entwicklungsstand endet.
 - **RIS-Integrationsreferenz:** Die separate synthetische RIS-Abnahme ist in
   einem kurzen Bericht verlinkt; sie ist weder Mays-Orders-Release noch Privacy-
   Freigabe für echte personenbezogene Daten ([Referenz](../reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md)).
+- **RIS-MO-OWNER/1 (isolierter Kandidat):** versionierte RS256-Assertion,
+  AWS_IAM-Servicepfad, Request-Bindung und atomare Replay-/Idempotenzprüfung
+  sind lokal implementiert/testbar. Route bleibt standardmäßig deaktiviert;
+  Resolver-/Schlüssel-/Retentionfreigaben und Provider-Rollout fehlen.
 
 ## Schnell zum passenden Einstieg
 
