@@ -900,29 +900,22 @@ class TestPrivacyConsistency(unittest.TestCase):
 
     def test_anonymize_removes_owner_link(self):
         items = [make_order(subjectId="user-123", version=1)]
-        captured = {}
-
-        def on_update(**kwargs):
-            captured.update(kwargs)
-            return {}
-
-        service = create_order_service(
-            "mays-orders", make_client({"query": lambda **kw: {"Items": items},
-                                        "update_item": on_update})
-        )
+        client = make_client({"query": lambda **kw: {"Items": items}})
+        service = create_order_service("mays-orders", client)
         result = service.erase_subject(
             "user-123", context=self.CONTEXT, options={"mode": "EXECUTE", "policy": "ANONYMIZE"}
         )
 
         self.assertEqual(result["anonymizedRecords"], 1)
-        remove_clause = captured["UpdateExpression"].split("REMOVE ", 1)[1]
+        update = client.meta.client.transactions[0]["TransactItems"][0]["Update"]
+        remove_clause = update["UpdateExpression"].split("REMOVE ", 1)[1]
         for private_attribute in (
             "subjectId", "consumerId", "ownerType", "ownerId", "actorType",
             "actorId", "identityVersion", "identityVerification", "gsi2pk",
             "gsi2sk", "#agent", "#fingerprint", "#work", "#dispatch", "#processing",
         ):
             self.assertIn(private_attribute, remove_clause)
-        self.assertEqual(captured["ExpressionAttributeValues"][":sid"], "user-123")
+        self.assertEqual(update["ExpressionAttributeValues"][":sid"]["S"], "user-123")
 
     def test_erase_requires_explicit_policy(self):
         service = create_order_service(
@@ -1379,28 +1372,22 @@ class TestProcessingResultPrivacyP02GA(unittest.TestCase):
 
     # ---------- Anonymize ----------
     def test_anonymize_removes_result_and_error_fields(self):
-        captured = {}
-
-        def on_update(**kwargs):
-            captured.update(kwargs)
-            return {}
-
-        service = create_order_service(
-            "mays-orders",
-            make_client({"query": lambda **kw: {"Items": [self._item(version=1)]},
-                         "update_item": on_update}),
-        )
+        client = make_client({
+            "query": lambda **kw: {"Items": [self._item(version=1)]},
+        })
+        service = create_order_service("mays-orders", client)
         result = service.erase_subject(
             "user-123", context=self.CONTEXT,
             options={"mode": "EXECUTE", "policy": "ANONYMIZE"},
         )
 
         self.assertEqual(result["anonymizedRecords"], 1)
-        expression = captured["UpdateExpression"]
+        update = client.meta.client.transactions[0]["TransactItems"][0]["Update"]
+        expression = update["UpdateExpression"]
         self.assertIn("REMOVE subjectId, consumerId, ownerType, ownerId", expression)
         self.assertIn("#result, #perr, #patt", expression)
         self.assertIn("#agent, #fingerprint, #work, #dispatch", expression)
-        names = captured["ExpressionAttributeNames"]
+        names = update["ExpressionAttributeNames"]
         self.assertEqual(names["#result"], "result")
         self.assertEqual(names["#perr"], "processingError")
         self.assertEqual(names["#patt"], "processingAttemptId")
@@ -1408,8 +1395,8 @@ class TestProcessingResultPrivacyP02GA(unittest.TestCase):
         self.assertNotIn("processingState", expression)
         self.assertNotIn("completedAt", expression)
         # Bedingung unveraendert (Ownership + Version)
-        self.assertIn("subjectId = :sid", captured["ConditionExpression"])
-        self.assertIn("version = :ver", captured["ConditionExpression"])
+        self.assertIn("subjectId = :sid", update["ConditionExpression"])
+        self.assertIn("version = :version", update["ConditionExpression"])
 
     def test_repeated_anonymize_is_safe(self):
         calls = []

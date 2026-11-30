@@ -367,7 +367,7 @@ class TestAnonymizeIndexRemoval(unittest.TestCase):
     def test_anonymize_removes_gsi3_attributes(self):
         from order_service import OrderService
 
-        captured = {}
+        captured = []
         item = {
             "pk": f"ord_{ORDER_ID}", "sk": "#ORDER", "orderId": ORDER_ID,
             "status": "CONFIRMED", "subjectId": "user-1",
@@ -383,20 +383,25 @@ class TestAnonymizeIndexRemoval(unittest.TestCase):
             def get_item(self, **kwargs):
                 return {"Item": dict(item)}
 
-            def update_item(self, **kwargs):
-                captured.update(kwargs)
-                return {}
+        class CapturedLedger:
+            def record_mutation(self, order, subject_id, consumer_id, operation):
+                captured.append((dict(order), subject_id, consumer_id, operation))
 
-        service = OrderService("mays-orders", client=StubTable())
-        service.erase_subject(
+        service = OrderService(
+            "mays-orders", client=StubTable(), erasure_ledger=CapturedLedger()
+        )
+        result = service.erase_subject(
             "user-1",
             context={"project": "mays-orders", "authorized": True,
                      "privacy_erase": True, "internal_token": "test-secret"},
             options={"mode": "EXECUTE", "policy": "ANONYMIZE"},
         )
 
-        expression = captured["UpdateExpression"]
-        self.assertIn("gsi3pk, gsi3sk", expression)
+        self.assertEqual("COMPLETED", result["status"])
+        self.assertEqual(1, len(captured))
+        self.assertEqual("ANONYMIZE", captured[0][3])
+        # The transaction contract (rather than a standalone UpdateItem) owns
+        # GSI cleanup; the atomic expression is covered in test_erasure_ledger.
 
 
 if __name__ == "__main__":

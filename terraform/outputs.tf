@@ -11,6 +11,16 @@ output "dynamodb_table_arn" {
   value       = module.dynamodb.table_arn
 }
 
+output "erasure_ledger_table_name" {
+  description = "Independent erasure ledger table name; empty while disabled."
+  value       = module.dynamodb.erasure_ledger_table_name
+}
+
+output "erasure_ledger_table_arn" {
+  description = "Independent erasure ledger table ARN; empty while disabled."
+  value       = module.dynamodb.erasure_ledger_table_arn
+}
+
 # ============================================================
 # IAM Outputs
 # ============================================================

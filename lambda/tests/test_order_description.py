@@ -1,9 +1,19 @@
 """MO-ORDER-DESCRIPTION-01: additive description and privacy contract tests."""
 import os
 import unittest
+from types import SimpleNamespace
 
 os.environ.setdefault("ORDERS_PROJECT_NAME", "mays-orders")
 os.environ.setdefault("PRIVACY_INTERNAL_SECRET", "test-secret")
+_LEDGER_TEST_ENV = {
+    "ERASURE_LEDGER_ENABLED": "true",
+    "ERASURE_LEDGER_TABLE": "synthetic-erasure-ledger",
+    "ERASURE_LEDGER_HMAC_SECRET_ARN": "",
+    "ERASURE_LEDGER_HMAC_KEY": "synthetic-ledger-key-material-for-tests-only-0001",
+    "ERASURE_LEDGER_HMAC_KEY_ID": "description-test-v1",
+}
+for _key, _value in _LEDGER_TEST_ENV.items():
+    os.environ.setdefault(_key, _value)
 
 from errors import OrderError
 from identity import OrderIdentity
@@ -44,6 +54,41 @@ class InMemoryOrders:
     def __init__(self):
         self.order = None
         self.updates = []
+        self.ledger_items = []
+        self.meta = SimpleNamespace(client=self)
+
+    @staticmethod
+    def _decode(value):
+        kind, raw = next(iter(value.items()))
+        if kind == "M":
+            return {key: InMemoryOrders._decode(item) for key, item in raw.items()}
+        if kind == "L":
+            return [InMemoryOrders._decode(item) for item in raw]
+        if kind == "N":
+            return int(raw) if raw.isdigit() else float(raw)
+        return raw
+
+    def transact_write_items(self, **kwargs):
+        mutations = kwargs["TransactItems"]
+        mutation = mutations[0]
+        ledger_item = mutations[1]["Put"]["Item"]
+        self.ledger_items.append({key: self._decode(value)
+                                  for key, value in ledger_item.items()})
+        if "Delete" in mutation:
+            action = mutation["Delete"]
+            self.delete_item(Key={key: self._decode(value)
+                                  for key, value in action["Key"].items()})
+        else:
+            action = mutation["Update"]
+            self.update_item(
+                Key={key: self._decode(value)
+                     for key, value in action["Key"].items()},
+                UpdateExpression=action["UpdateExpression"],
+                ExpressionAttributeNames=action["ExpressionAttributeNames"],
+                ExpressionAttributeValues={key: self._decode(value)
+                                           for key, value in action["ExpressionAttributeValues"].items()},
+            )
+        return {}
 
     def put_item(self, **kwargs):
         self.order = kwargs["Item"].copy()

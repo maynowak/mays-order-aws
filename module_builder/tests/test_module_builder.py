@@ -921,6 +921,7 @@ class TestOrdersServiceModule(unittest.TestCase):
             "modules/dynamodb/main.tf", "modules/sqs/main.tf", "modules/iam/main.tf",
             "modules/lambda/main.tf", "modules/cognito/main.tf", "modules/api/main.tf",
             "modules/sqs-worker/main.tf",
+            "modules/privacy_secret/main.tf",
             "lambda/dist/lambda.zip", "lambda/build_zip.py", "lambda/src/index.py",
             "module-builder.manifest.json",
         ]:
@@ -938,10 +939,10 @@ class TestOrdersServiceModule(unittest.TestCase):
 
     def test_main_composition(self):
         main_tf = (self.target / "main.tf").read_text()
-        # Genau die 7 Vertragsmodule
+        # Transport- und Datenschutzmodule bleiben Teil des festen Vertrags.
         modules = set(re.findall(r'^module\s+"([a-z_]+)"', main_tf, re.M))
         self.assertEqual(modules, {"agent_transport", "api", "cognito", "dynamodb", "iam",
-                                  "lambda", "sqs", "sqs_worker"})
+                                  "lambda", "privacy_secret", "sqs", "sqs_worker"})
         # Kindmodul-Vertrag: kein Provider-/terraform-Block im Modul-main
         self.assertNotRegex(main_tf, r'^provider\s', "Provider-Block im Modul verboten")
         self.assertNotRegex(main_tf, r'^terraform\s', "terraform-Block gehört in versions.tf")
@@ -973,6 +974,8 @@ class TestOrdersServiceModule(unittest.TestCase):
             "sqs_max_receive_count",
             "additional_environment", "enable_agent_transport",
             "ris_result_producer_role_arns",
+            "privacy_secret_enabled", "privacy_kms_key_arn",
+            "erasure_ledger_enabled", "erasure_ledger_hmac_secret_arn",
         })
         text = (self.target / "variables.tf").read_text()
         self.assertIn('"contract-orders"', text)  # project_name-Default substituiert
@@ -985,6 +988,7 @@ class TestOrdersServiceModule(unittest.TestCase):
             "api_gateway_endpoint", "api_gateway_id", "api_gateway_stage_name",
             "api_gateway_authorizer_id",
             "dynamodb_table_name", "dynamodb_table_arn",
+            "erasure_ledger_table_name", "erasure_ledger_table_arn",
             "sqs_queue_url", "sqs_queue_arn", "sqs_queue_name",
             "sqs_worker_lambda_arn",
             "lambda_function_name", "lambda_function_arn", "lambda_invoke_arn",
@@ -994,7 +998,7 @@ class TestOrdersServiceModule(unittest.TestCase):
             "cognito_user_pool_group_name", "mo_version",
         ]:
             self.assertIn(required, outputs, f"Output fehlt: {required}")
-        self.assertEqual(len(outputs), 24)
+        self.assertEqual(len(outputs), 26)
         # GAP-02: der Queue-Name stammt aus dem vorhandenen sqs-Modul-Output
         # (keine zweite Namenskonstruktion, kein hartcodierter Projektname).
         block = re.search(
@@ -1007,7 +1011,7 @@ class TestOrdersServiceModule(unittest.TestCase):
         # Alle Referenzen bleiben im Vertragsbestand
         refs = set(re.findall(r"module\.([a-z_]+)", outputs_text))
         self.assertTrue(refs.issubset({"api", "cognito", "dynamodb", "iam",
-                                       "lambda", "sqs", "sqs_worker", "agent_transport"}))
+                                       "lambda", "privacy_secret", "sqs", "sqs_worker", "agent_transport"}))
 
     def test_iam_sqs_gate_contract(self):
         """GAP-06: beide counts hängen NUR am booleschen Gate; der ARN bleibt

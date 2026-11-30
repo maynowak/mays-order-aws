@@ -92,6 +92,7 @@ ORDERS_SERVICE_MODULES: List[str] = [
     "dynamodb",
     "iam",
     "lambda",
+    "privacy_secret",
     "sqs",
     "sqs_worker",
 ]
@@ -122,6 +123,10 @@ ORDERS_SERVICE_VARIABLES: List[str] = [
     "additional_environment",
     "enable_agent_transport",
     "ris_result_producer_role_arns",
+    "privacy_secret_enabled",
+    "privacy_kms_key_arn",
+    "erasure_ledger_enabled",
+    "erasure_ledger_hmac_secret_arn",
 ]
 
 # Root-Wiring auf Module AUSSERHALB des Orders-Service-Vertrags.
