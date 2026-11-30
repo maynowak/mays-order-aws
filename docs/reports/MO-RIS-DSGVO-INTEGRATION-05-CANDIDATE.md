@@ -34,9 +34,21 @@ use the unchanged `db4f9e7` pin.
 
 ## Local verification
 
-To be recorded after candidate source commit: focused provider transport,
-ledger, builder, synthetic combined privacy/restore test results, and exact
-source SHA. No AWS-backed test or operation is part of this report.
+**TESTED** against candidate source `2a35b41387f9479dd3597fc19dd3520da3d831aa`
+(before this report-only evidence update):
+
+- Lambda compile and full unit suite: **587 tests passed** (`PYTHONPATH=src`,
+  from `lambda/`).
+- Combined synthetic Create → Inspect → Export → Erase → atomic ledger →
+  offline restore reconciliation: **1 passed**.
+- Ledger contract tests: **8 passed**; Orders-Service Module Builder contract:
+  **14 passed**.
+- `terraform fmt -check -recursive`: **passed** for the Mays source.
+- No AWS-backed test or operation was run.
+
+RIS candidate-source builder validation, generated module Terraform checks,
+owner-binding contract, and RIS transport tests are recorded in the RIS
+integration branch report. These are local-only and do not activate the ledger.
 
 ## Boundaries / blockers
 
