@@ -595,3 +595,39 @@ Report + auditlog + index updated; failed refresh-only plan evidence preserved u
 - Per instruction: existing destroy path blocked → **STOP, no spontaneous installer correction, no workaround, no replan.**
 
 **STOP — GATE D: DESTROY APPROVAL REQUIRED cannot be issued for an unmanifested/blocked artifact. Separate decision required (classifier-fix track enabling manifest-bound destroy plan, or explicitly authorized alternative within contract).**
+
+## QA-02N — Destroy Re-Acceptance (01E + neuer plan-destroy)
+
+**Mode:** `DESTROY_REACCEPTANCE`. **Keine Destroy-Apply, kein regulärer Apply, keine State-Manipulation, keine Quellcodeänderung, kein Main-Merge, kein Retry.**
+
+### 1) CI/Source-Verifikation (exakter 01E-HEAD)
+- PR #20 `maynowak/mays-order-aws` OPEN/draft, head `6be8b46229721e60046e3f02997fd179fabf117c` verifiziert (`gh pr view`).
+- `gh pr checks 20`: CodeQL PASS, CodeQL Analysis/python PASS, Dependency Change Detection PASS, Security Dependency Detector PASS, Security Gate PASS (zum Prüfzeitpunkt gemeldet).
+
+### 2) Gezielter Preflight
+- `TF_CLI_ARGS`/`TF_CLI_ARGS_plan`/`TF_CLI_ARGS_apply`: **unset** (kein Refresh-Disable über Env).
+- `installer.core.drift._entries`: fehlender Schlüssel -> `None`; ungültiger Feldinhalt (`{}`, `"bad"`) -> `None`; gültige leere Liste `[]` -> `[]`. Ungültiger Feldinhalt wird damit nicht als „fehlendes TF-1.16.1-Driftfeld“ akzeptiert, sondern bleibt fail-closed als nicht belastbarer Nachweis (`DRIFT_UNKNOWN`), sofern keine gültige Liste vorliegt.
+- 01E-Stand kontrolliert in QA-Branch übernommen: merge `origin/feature/mo-installer-lifecycle-remediation-01` into `test/mo-aws-full-lifecycle-qa-02`, Konflikte in Auditlog/Remediation-Report historieerhaltend gelöst. Neuer QA-HEAD `2cfcd8f355f8966441e76e1f05e33bcc9bf0d613`. Deployment-Fingerprint neu: `3d00e6a01cf6e64e61e2b9395489ae5c2b1e3a7d27a544582f67e37ffc2791a9`.
+
+### 3) State-Bindung (read-only, erneut bestätigt)
+- STS `arn:aws:iam::240571105849:user/Mayaws`, Account `240571105849`, Region `eu-central-1`.
+- Backend/Workspace: `s3://mays-orders-tfstate-central-240571105849/env:/mo-aws-full-lifecycle-qa-02/terraform.tfstate`, Lock-Tabelle `mays-orders-terraform-locks`, Workspace `mo-aws-full-lifecycle-qa-02`.
+- State: VersionId `2cUfcF_eHaxF5_lJpzIf7WqHcN32L4m3`, serial **8**, lineage `1e25b69a-d3bf-db10-e218-9fdc78f865a8`, **41 managed**. Kein aktiver Lock.
+
+### 4) Neuer regulärer Installer `plan-destroy` (einmal, autorisiert)
+- Command: `AWS_PROFILE=mayaws ./Mays-Order-AWS-installer --profile mayaws --region eu-central-1 --project-name mo-aws-full-lifecycle-qa-02 --environment Development --terraform-dir /tmp/opencode/qa02-plan/terraform --run-dir /tmp/opencode/qa02n-runs plan-destroy --remote --out /tmp/opencode/qa02n-runs` (timeout 1200000 ms, kein Retry).
+- **Exit 0.** Drift `NO_DRIFT` (01E-Fix wirksam), No-op `CHANGES_PLANNED`. Manifest erzeugt.
+- Run: `.mays-installer/runs/20261130-151354`
+- Plan: `.mays-installer/runs/20261130-151354/plans/mo-aws-full-lifecycle-qa-02-development-0.1.0-H2-240571105849-destroy-0002.tfplan`
+- Out copy: `/tmp/opencode/qa02n-runs/mo-aws-full-lifecycle-qa-02-development-0.1.0-H2-240571105849-destroy-0002.tfplan`
+- **Plan SHA-256:** `6527390e53d19d44347e08597e3dc11c2bdaa6e105d7e365cc8514337631f50b` (82864 B)
+- Manifest: `.mays-installer/runs/20261130-151354/plans/mo-aws-full-lifecycle-qa-02-development-0.1.0-H2-240571105849-destroy-0002.tfplan.manifest.json`
+- **Manifest SHA-256:** `ee4722dd3182ec8286d4099c19ef3d4137ac7dfa9fd043f88493a4bcc0c1745a`
+
+### 5) Plan-/Manifest-Prüfung
+- `terraform show -json`: **41 delete, 0 add/update/replace** (total 41), `resource_drift` key absent (TF 1.16.1; durch 01E mit belastbarer Refresh-Evidenz als NO_DRIFT bewertet).
+- Manifest: `drift_status=NO_DRIFT`, `readiness_status=BLOCKED`, `managed_resource_inventory=41`, state serial 8/lineage `1e25b69a…`, deployment fingerprint `3d00e6a0…`, git commit `2cfcd8f…`.
+- Readiness: `status=BLOCKED`, `approved=false`, `blockingReasons=[]`, classification overall `CRITICAL` wegen geschützter Destroy-Deletes (S3/Cognito/DynamoDB/SQS) — erwartete Destroy-Klassifikation; keine fremden/gemeinsamen Backend-/QA-01/RIS/Prod-Ressourcen im Plan.
+- **GATE-Status:** Plan/Manifest technisch erzeugt und scope-konform (41 QA-02 Deletes only). Readiness bleibt wegen CRITICAL protected-delete Klassifikation blockiert/approval-pflichtig; keine automatische Destroy-Freigabe.
+
+**STOP — GATE D: DESTROY APPROVAL. Separater expliziter Destroy-Apply-Freigabe erforderlich.**

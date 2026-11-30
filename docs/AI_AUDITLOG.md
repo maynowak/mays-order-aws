@@ -2238,3 +2238,12 @@ Report prepared for commit and push.
 - **Regressions:** 8 cases in `TestRefreshEvidence` covering normal+destroy absent-drift with evidence, missing/disabled/faulty(errored,incomplete) evidence, actual drift not hidden, empty drift list.
 - **Tests:** py_compile PASS; `test_drift_safety+test_drift_fix` 61 OK; full installer discover 761 OK, skipped=2, exit 0. Evidence: `/tmp/opencode/installer-01e.log`.
 - **Motivating QA evidence:** QA-02L root cause; QA-02M destroy plan `06d16c58…` (41 deletes, complete/applyable, resource_drift absent) blocked by DRIFT_UNVERIFIED/no manifest on QA branch `2bf398b6…`.>>>>>>> origin/feature/mo-installer-lifecycle-remediation-01
+
+## 2026-11-30 — MO-AWS-FULL-LIFECYCLE-QA-02N (Destroy re-acceptance)
+
+- **Mode:** DESTROY_REACCEPTANCE. No destroy apply/regular apply/state mutation/source change/main merge/retry.
+- **CI:** PR #20 head `6be8b46229721e60046e3f02997fd179fabf117c` checks PASS (CodeQL, Dependency Change Detection, Security Dependency Detector, Security Gate).
+- **Preflight:** TF_CLI_ARGS/TF_CLI_ARGS_plan unset; drift._entries treats missing/invalid resource_drift as None (fail-closed), empty list as valid. 01E merged into QA branch (history preserved), QA HEAD `2cfcd8f355f8966441e76e1f05e33bcc9bf0d613`, fingerprint `3d00e6a01cf6e64e61e2b9395489ae5c2b1e3a7d27a544582f67e37ffc2791a9`.
+- **State binding:** 240571105849/eu-central-1/mo-aws-full-lifecycle-qa-02, serial 8, lineage `1e25b69a-d3bf-db10-e218-9fdc78f865a8`, VersionId `2cUfcF_eHaxF5_lJpzIf7WqHcN32L4m3`, 41 managed, no active lock.
+- **plan-destroy --remote (once, exit 0):** run `.mays-installer/runs/20261130-151354`, plan `...destroy-0002.tfplan` SHA256 `6527390e53d19d44347e08597e3dc11c2bdaa6e105d7e365cc8514337631f50b`, manifest SHA256 `ee4722dd3182ec8286d4099c19ef3d4137ac7dfa9fd043f88493a4bcc0c1745a`. Drift NO_DRIFT, 41 delete/0 add/0 update/0 replace, resource_drift absent, manifest generated. Readiness BLOCKED/CRITICAL with empty blockingReasons (protected-delete classification); no foreign/shared resources.
+- **STOP:** GATE D DESTROY APPROVAL required.
