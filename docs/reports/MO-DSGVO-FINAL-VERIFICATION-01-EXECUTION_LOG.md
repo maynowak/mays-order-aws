@@ -56,7 +56,7 @@ Changed files:
 - `docs/wiki/README.md`
 - `docs/AI_AUDITLOG.md`
 
-**Git status:** modified/untracked files above; not yet committed at time of this checkpoint. `git diff --check` PASS. Targeted secret-pattern scan across changed files found no matches. Commit and push remain to be completed.
+**Final Git status:** clean; `git diff --check` PASS; targeted secret-pattern scan across changed files found no matches. Commit `3f9e8e1d736bf9fc1afcfcf7e602a1755959ab37` was pushed to `origin/feature/mo-dsgvo-final-verification-01`. No PR was opened or merged.
 
 ## Open questions and risks
 
@@ -69,9 +69,7 @@ Changed files:
 
 ## Recommended next actions / resume point
 
-1. Run `git diff --check`, link checks, and secret audit; correct only findings within scope.
-2. Review matrix claims against the final changed source and capture final test outputs.
-3. Commit and push this branch only; do not merge PR #20, deploy, or invoke AWS.
-4. Keep overall acceptance blocked until the explicit approvals and cross-repo evidence above are supplied.
+1. Keep overall acceptance blocked until the explicit approvals and cross-repo evidence above are supplied.
+2. Any subsequent test/source changes require a new validated commit and push; do not merge PR #20, deploy, or invoke AWS.
 
-**Resume point:** documentation and local test evidence are prepared; perform final QA, commit, and push. No live operation is authorized.
+**Resume point:** local verification and documentation checkpoint is pushed. No live operation is authorized.
