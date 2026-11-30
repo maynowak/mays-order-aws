@@ -50,9 +50,10 @@ provider "aws" {
 # Fachquelle: database/dynamodb-design.md, database/access-patterns.md, ADR-002, ADR-007
 
 module "dynamodb" {
-  source       = "./modules/dynamodb"
-  project_name = var.project_name
-  tags         = var.tags
+  source                 = "./modules/dynamodb"
+  project_name           = var.project_name
+  tags                   = var.tags
+  erasure_ledger_enabled = var.erasure_ledger_enabled
 }
 
 # T011-03 — IAM: Lambda Execution Role (Least Privilege)
@@ -71,14 +72,17 @@ module "privacy_secret" {
 }
 
 module "iam" {
-  source             = "./modules/iam"
-  project_name       = var.project_name
-  tags               = var.tags
-  dynamodb_table_arn = module.dynamodb.table_arn
-  dynamodb_gsi1_arn  = module.dynamodb.gsi1_arn
-  dynamodb_gsi2_arn  = module.dynamodb.gsi2_arn
-  dynamodb_gsi3_arn  = module.dynamodb.gsi3_arn
-  sqs_queue_arn      = module.sqs.queue_arn
+  source                         = "./modules/iam"
+  project_name                   = var.project_name
+  tags                           = var.tags
+  dynamodb_table_arn             = module.dynamodb.table_arn
+  dynamodb_gsi1_arn              = module.dynamodb.gsi1_arn
+  dynamodb_gsi2_arn              = module.dynamodb.gsi2_arn
+  dynamodb_gsi3_arn              = module.dynamodb.gsi3_arn
+  erasure_ledger_enabled         = var.erasure_ledger_enabled
+  erasure_ledger_table_arn       = module.dynamodb.erasure_ledger_table_arn
+  erasure_ledger_hmac_secret_arn = var.erasure_ledger_hmac_secret_arn
+  sqs_queue_arn                  = module.sqs.queue_arn
   # GAP-06: plan-bekanntes Gate (Root erzeugt die Queue immer). Der ARN oben
   # ist beim Fresh-Plan noch unbekannt und bleibt Policy-Resource.
   sqs_enabled = true
@@ -108,9 +112,12 @@ module "lambda" {
   runtime             = "python3.14"
 
   # P00-E: only references, never a secret value.
-  privacy_secret_enabled = var.privacy_secret_enabled
-  privacy_secret_id      = try(module.privacy_secret[0].arn, "")
-  privacy_kms_key_arn    = var.privacy_kms_key_arn
+  privacy_secret_enabled         = var.privacy_secret_enabled
+  privacy_secret_id              = try(module.privacy_secret[0].arn, "")
+  privacy_kms_key_arn            = var.privacy_kms_key_arn
+  erasure_ledger_enabled         = var.erasure_ledger_enabled
+  erasure_ledger_table_name      = module.dynamodb.erasure_ledger_table_name
+  erasure_ledger_hmac_secret_arn = var.erasure_ledger_hmac_secret_arn
 }
 
 # T011-05 — Cognito: User Pool + App Client + Gruppe `staff`

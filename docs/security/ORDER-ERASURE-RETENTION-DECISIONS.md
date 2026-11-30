@@ -10,7 +10,7 @@ gesetzlichen Fristen erfunden und keine TTL konfiguriert.
 | Datenklasse | Ist-Zustand | Beleg |
 |---|---|---|
 | Order-Daten | DynamoDB Single-Table, keine Retention-Felder/TTL | `terraform/modules/dynamodb/main.tf` |
-| Erasure-Ledger | **nicht vorhanden** | P3E-Analyse |
+| Erasure-Ledger | Runtime-/Terraform-Implementierung auf DSGVO-Feature-Branch vorhanden, Gate default-off; **keine aktive/deployed Ledger-Ressource** | `docs/security/ORDER-ERASURE-LEDGER-PERSISTENCE.md` |
 | On-Demand-Backup | **nicht vorhanden** (P3A nur lokal) | `docs/ORDER-BACKUP-LIFECYCLE.md` |
 | PITR | Terraform `enabled = true`, AWS-Fenster nicht verifiziert | `main.tf:108-110` |
 | Restore-Tabellen | **nicht vorhanden** | P3A/P3B |
@@ -19,7 +19,8 @@ gesetzlichen Fristen erfunden und keine TTL konfiguriert.
 | CloudTrail | Management-Events, kein Lifecycle definiert | `docs/reports/BACKUP-01...` |
 
 ADR-008 (Retention/Privacy) ist **ACCEPTED** (Q-10, 2026-11-13), aber nicht
-umgesetzt. Es gibt keine Löschfristen, keine TTL und kein Ledger.
+umgesetzt. Es gibt keine genehmigten Löschfristen und keine TTL; die optionale
+Ledger-Implementierung bleibt deaktiviert und stellt keine deployed Ressource dar.
 
 ---
 

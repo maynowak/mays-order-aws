@@ -1,5 +1,31 @@
 # Project Status — May's Orders
 
+## DSGVO Implementation 03 — Package B checkpoint (2026-11-30)
+
+- Mays Package B lokal implementiert auf `feature/mo-dsgvo-final-verification-01`:
+  atomare Order-/Ledger-Transaktionen, HMAC-pseudonyme Event-Referenzen,
+  deterministische Retry-Keys und fail-closed Erasure ohne Ledger.
+- Fokusnachweise: Ledger **8 PASS**, OrderService **75 PASS**, Runtime-/Restore-
+  Vertrags-/Terraform-Statikprüfung **2 PASS**, Lambda `compileall` PASS, Terraform fmt/validate
+  PASS. Keine AWS-/Backend-Operation, kein Plan, kein Deployment.
+- Terraform-Ledger, IAM und Lambda-Wiring bleiben `erasure_ledger_enabled=false`;
+  keine TTL oder Retention-Frist. Persistenz-/Key-Retention und Restore-Export/
+  Ausführung benötigen weitere Freigabe und Implementierung.
+- Evidenz: `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`;
+  Feature-Fortschritt: `docs/features/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`.
+
+## DSGVO Implementation 03 — unabhängige Arbeitspakete
+
+- Package A ist auf RIS-Follow-on-Branch `feature/ris-mo-dsgvo-owner-subject-03`
+  als `dec6fdb519f9c6798b855c7b74c8ff00bbc81572` gemeldet; synthetische
+  Cross-Repo-Tests **41 PASS**, ein separates AgentOrder-E2E-Limit ist berichtet.
+  Noch nicht in diesen Mays-Branch integriert oder unabhängig reviewed.
+- Package C ist auf `feature/mo-retention-policy-03` als
+  `f1e3c018aea069779ea450d1b4bc09ced4e72191` gemeldet; fokussiert **8 PASS**;
+  lokaler Calculator, nicht aktive Löschung. Noch nicht integriert/reviewed.
+- RIS-Pin bleibt `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; keine Main-Merges,
+  AWS-Mutationen oder Deployments.
+
 ## Datenschutz-Prüfcheckpoint 2026-11-30 — Verification 02
 
 - Ausgangs-HEAD `f27f1bc`; Branch `feature/mo-dsgvo-final-verification-01` weiterverwendet.

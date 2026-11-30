@@ -138,6 +138,46 @@ def pseudonymize_subject(subject_id: str, *, key: bytes, key_id: str) -> str:
     return f"hmac-sha256:{key_id}:{digest}"
 
 
+def pseudonymize_ledger_subject(subject_id: str, *, key: bytes, key_id: str) -> str:
+    """Match the runtime ledger's domain-separated subject-reference scheme."""
+    if not isinstance(subject_id, str) or not subject_id.strip():
+        raise ErasureLedgerError(CODE_MISSING_FIELD, "subjectId fehlt")
+    if not isinstance(key, (bytes, bytearray)) or len(key) < 32:
+        raise ErasureLedgerError(CODE_WEAK_KEY, "HMAC-Schluessel muss mindestens 32 Byte haben")
+    if not isinstance(key_id, str) or not re.match(r"^[A-Za-z0-9_.-]{1,64}$", key_id):
+        raise ErasureLedgerError(CODE_MISSING_FIELD, "keyId ist ungueltig")
+    payload = f"MO-ERASURE-LEDGER-V1\0subject\0{subject_id}".encode("utf-8")
+    digest = hmac.new(bytes(key), payload, hashlib.sha256).hexdigest()
+    return f"hmac-sha256:{key_id}:{digest}"
+
+
+def pseudonymize_ledger_consumer(consumer_id: str, *, key: bytes, key_id: str) -> str:
+    """Match the runtime ledger's domain-separated consumer reference scheme."""
+    if not isinstance(consumer_id, str) or not consumer_id.strip():
+        raise ErasureLedgerError(CODE_CONSUMER_UNKNOWN, "consumerId fehlt")
+    if not isinstance(key, (bytes, bytearray)) or len(key) < 32:
+        raise ErasureLedgerError(CODE_WEAK_KEY, "HMAC-Schluessel muss mindestens 32 Byte haben")
+    if not isinstance(key_id, str) or not re.match(r"^[A-Za-z0-9_.-]{1,64}$", key_id):
+        raise ErasureLedgerError(CODE_MISSING_FIELD, "keyId ist ungueltig")
+    payload = f"MO-ERASURE-LEDGER-V1\0consumer\0{consumer_id}".encode("utf-8")
+    digest = hmac.new(bytes(key), payload, hashlib.sha256).hexdigest()
+    return f"hmac-sha256:{key_id}:{digest}"
+
+
+def pseudonymize_ledger_order_ref(
+    order_id: str, subject_id: str, consumer_id: str, *, key: bytes
+) -> str:
+    """Derive the non-reversible order reference emitted by Lambda."""
+    if not all(isinstance(value, str) and value for value in (order_id, subject_id, consumer_id)):
+        raise ErasureLedgerError(CODE_MISSING_FIELD, "Order-/Subject-/Consumer-Referenz fehlt")
+    if not isinstance(key, (bytes, bytearray)) or len(key) < 32:
+        raise ErasureLedgerError(CODE_WEAK_KEY, "HMAC-Schluessel muss mindestens 32 Byte haben")
+    material = f"{consumer_id}\0{subject_id}\0{order_id}"
+    payload = f"MO-ERASURE-LEDGER-V1\0order\0{material}".encode("utf-8")
+    digest = hmac.new(bytes(key), payload, hashlib.sha256).hexdigest()
+    return f"ord_{digest[:24]}"
+
+
 def subject_ref_key_id(subject_ref: str) -> Optional[str]:
     if not isinstance(subject_ref, str):
         return None

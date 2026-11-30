@@ -111,3 +111,37 @@ resource "aws_dynamodb_table" "orders" {
 
   tags = merge({ "Project" = var.project_name }, var.tags)
 }
+
+# Independent event ledger. Disabled by default; enable only after owner/legal
+# approval of retention and key lifecycle. The ledger has no TTL by design.
+resource "aws_dynamodb_table" "erasure_ledger" {
+  count        = var.erasure_ledger_enabled ? 1 : 0
+  name         = "${var.project_name}-erasure-ledger"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "pk"
+  range_key    = "sk"
+
+  attribute {
+    name = "pk"
+    type = "S"
+  }
+
+  attribute {
+    name = "sk"
+    type = "S"
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+
+  server_side_encryption {
+    enabled = true
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  tags = merge({ "Project" = var.project_name, "DataClass" = "ErasureLedger" }, var.tags)
+}

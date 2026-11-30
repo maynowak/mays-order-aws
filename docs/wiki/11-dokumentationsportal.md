@@ -80,6 +80,8 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 | Final Verification 02 | Blocker-Closure-Delta, Retention-Empfehlungen und Restore-/RIS-/Live-Grenzen | [`MO-DSGVO-FINAL-VERIFICATION-02.md`](../reports/MO-DSGVO-FINAL-VERIFICATION-02.md) |
 | Live approval request 02 | konkrete synthetische Privacy-E2E-Freigabe- und Zielkonfigurationsfelder | [`MO-DSGVO-FINAL-VERIFICATION-02-LIVE-APPROVAL-REQUEST.md`](../reports/MO-DSGVO-FINAL-VERIFICATION-02-LIVE-APPROVAL-REQUEST.md) |
 | Datenschutz-Entscheidungen | Erasure/Retention/Backup-Gates | [`ORDER-ERASURE-RETENTION-DECISIONS.md`](../security/ORDER-ERASURE-RETENTION-DECISIONS.md) |
+| Persistent Erasure Ledger | lokaler Transaktionsvertrag, Pseudonymisierung und Aktivierungsgrenzen | [`ORDER-ERASURE-LEDGER-PERSISTENCE.md`](../security/ORDER-ERASURE-LEDGER-PERSISTENCE.md) |
+| Implementation 03 Package B | Implementierung/Testnachweis; Aktivierung und Restore weiter blockiert | [`MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md) |
 
 ## Wiki-spezifische Nachweise
 

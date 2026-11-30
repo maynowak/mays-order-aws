@@ -2,11 +2,11 @@
 
 ## Current status
 
-**Status:** Restore-gate code and blocker documentation checkpoints pushed; overall blocker closure remains partial.
+**Status:** Verification 02 was pushed as historical checkpoint; Package B of Implementation 03 is locally implemented/tested and pending its checkpoint push.
 **Date:** 2026-11-30
 **Branch / start HEAD:** `feature/mo-dsgvo-final-verification-01` / `f27f1bc93dec2061e97b58d1f8d1febf569e3f6f`
-**Current HEAD:** `93c5840b8494143334cf080b6713929a687a8b5b`
-**Final documentation HEAD:** `eaae1a63b84cd5f53e0e59357084004b792d8f25`
+**Verification 02 final HEAD:** `80f340b61d6f3e3f8efa3c6acdc82840c6c08f77`
+**Current local work:** Implementation 03 Package B; see `MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`.
 **Scope:** close concrete retention, restore, RIS-owner, and live-evidence blockers; no general inventory, AWS calls, deployment, or main merge.
 
 ## Completed checkpoint — restore gate increment
@@ -55,3 +55,20 @@ passed. No AWS, Terraform, full-suite rerun, merge, or deployment.
 ledger design and retention, resolve RIS's versioned trusted identity mapping,
 and provide explicit live-test target/approval. Until then the remaining
 blockers stay closed operationally (disabled/gated), not technically verified.
+
+## Follow-on — MO-RIS-DSGVO-IMPLEMENTATION-03 Package B
+
+On the same Mays feature branch, added a separate DynamoDB ledger transaction
+for ERASE/ANONYMIZE plus an independently gated Terraform table/IAM/secret
+reference. The Lambda fails closed before mutation when the persistent ledger
+is disabled/unavailable. Event IDs are deterministic and writes conditional;
+order and event commit atomically. HMAC subject/consumer/order references make
+the event compatible with the offline planner contract. The table has PITR,
+server-side encryption, `prevent_destroy`, and no TTL; activation stays false.
+
+Focused evidence at this point: Lambda ledger tests 8 PASS; OrderService tests
+75 PASS; runtime/planner/Terraform contract tests 2 PASS; Lambda compile/build
+PASS; Terraform fmt/init-backend=false/validate PASS. The init used isolated
+local data dir and only added official provider checksum hashes; provider
+versions/selections did not change. No AWS operation, plan, restore, or deploy.
+See the Package B report for the remaining key/retention/export blockers.

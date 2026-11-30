@@ -58,9 +58,12 @@ Wichtige Grenzen:
   404. `ownerId`/`actorId`/`consumerId` können jedoch eine vorbestehende
   Rest-Verknüpfung zum Benutzer ermöglichen — kein vollständiger
   Re-Identifikationsschutz.
-- Ein Erasure-Ledger ist nicht implementiert; Backups/PITR können gelöschte oder
-  anonymisierte Daten wiederbringen. Vor Restore/Cutover sind Löschungen erneut
-  anzuwenden.
+- Ein unabhängiger, transaktionaler Erasure-Ledger ist auf dem DSGVO-Feature-
+  Branch lokal implementiert und gezielt getestet. Das Terraform-Gate bleibt
+  `false`; keine Ressource oder Aktivierung wurde ausgerollt. Backups/PITR
+  können gelöschte oder anonymisierte Daten wiederbringen. Restore-Reconciliation
+  bleibt vorgeschrieben und Cutover gesperrt, bis eine freigegebene Ausführung
+  samt Evidence vorliegt.
 - `orderDescription` und freie `sku`-Konventionen sind keine Einladung, unnötige
   personenbezogene oder sensible Daten zu speichern. Siehe
   `api/endpoints.md` §2.1.1 und [Orders und API](03-orders-und-api.md).
@@ -92,6 +95,10 @@ Details und die vollständige Nachweismatrix: [MO-DSGVO-FINAL-VERIFICATION-01](.
 Der Restore-Planer weist Quell-/Restore-Trennung und App-/Worker-Detachment jetzt
 fail-closed aus; die Atteste werden nicht live verifiziert. Persistenter Ledger,
 Restore-Ausführung und Cutover bleiben gesperrt. Siehe [Blocker Closure 02](../reports/MO-DSGVO-FINAL-VERIFICATION-02.md).
+Package B ergänzt jetzt atomare Order-/Ledger-Writes und eine pseudonyme
+Event-Referenz; 8 Ledger-, 75 OrderService- und 1 Restore-Vertragstest bestehen.
+Das ersetzt weder Retention-/Schlüsselentscheidungen noch AWS-/Restore-Evidence:
+[Package-B-Bericht](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md).
 
 `customer.name`, `customer.email` und `orderDescription` können personenbezogen
 sein. Freitext nur mit erforderlichen Informationen füllen. Tokens, interne

@@ -270,3 +270,24 @@ variable "privacy_kms_key_arn" {
     error_message = "privacy_kms_key_arn must be empty or an exact KMS key ARN. No KMS key is created by this module."
   }
 }
+
+# Restore-safe erasure ledger remains disabled until retention/key policy is approved.
+variable "erasure_ledger_enabled" {
+  description = "Creates and wires the independent erasure ledger. Keep false until retention and key rules are approved."
+  type        = bool
+  default     = false
+}
+
+variable "erasure_ledger_hmac_secret_arn" {
+  description = "Out-of-band managed HMAC key secret ARN; required only when erasure_ledger_enabled is true."
+  type        = string
+  default     = ""
+
+  validation {
+    condition = (
+      var.erasure_ledger_hmac_secret_arn == "" ||
+      can(regex("^arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]{1,512}$", var.erasure_ledger_hmac_secret_arn))
+    )
+    error_message = "erasure_ledger_hmac_secret_arn must be empty or an exact Secrets Manager ARN."
+  }
+}

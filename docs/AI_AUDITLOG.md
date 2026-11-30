@@ -82,6 +82,7 @@ The following tasks have been completed with reports in docs/reports/:
 - MAYS-ORDERS-DSGVO-PRIVACY-ERASURE-01 → docs/reports/MAYS-ORDERS-DSGVO-PRIVACY-ERASURE-01.md
 - MO-DSGVO-FINAL-VERIFICATION-01 → docs/reports/MO-DSGVO-FINAL-VERIFICATION-01.md; execution log: docs/reports/MO-DSGVO-FINAL-VERIFICATION-01-EXECUTION_LOG.md (local tests PASS; live/cross-repo acceptance BLOCKED)
 - MO-DSGVO-FINAL-VERIFICATION-02 → docs/reports/MO-DSGVO-FINAL-VERIFICATION-02.md; live approval request and execution log in same directory (restore gate 51 tests; retention/RIS/live blockers remain explicit)
+- MO-RIS-DSGVO-IMPLEMENTATION-03 Package B → docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md; independent ledger, atomic erasure transactions, focused local tests; feature gate remains disabled, no AWS/restore/deployment.
 - MAYS-ORDERS-PRIVACY-SECURITY-GATE-01 → docs/reports/MAYS-ORDERS-PRIVACY-SECURITY-GATE-01.md
 - MAYS-ORDERS-PRIVACY-INTERNAL-FINALIZATION-01 → docs/reports/MAYS-ORDERS-PRIVACY-INTERNAL-FINALIZATION-01.md
 - MAYS-ORDERS-PRIVACY-TRUST-FIX-01 → docs/reports/MAYS-ORDERS-PRIVACY-TRUST-FIX-01.md
