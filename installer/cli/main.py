@@ -932,8 +932,13 @@ class InstallerCLI:
             if plan_json is None:
                 return 1
 
+            # Runner-Plan fuehrt Refresh standardmaessig aus (kein -refresh=false).
+            # Terraform 1.16.1 kann resource_drift bei Refresh ohne Drift weglassen;
+            # die Evidenz gilt nur fuer diesen gerade erzeugten, vollstaendigen Plan.
             drift_assessment = assess_plan(
-                plan_json, has_prior_state=(baseline.resources or 0) > 0
+                plan_json,
+                has_prior_state=(baseline.resources or 0) > 0,
+                refresh_executed=True,
             )
             safety_assessment = analyze_plan(plan_json)
 

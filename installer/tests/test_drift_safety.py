@@ -191,6 +191,62 @@ class TestDriftClassification(unittest.TestCase):
         self.assertEqual(assessment.noop_status, NO_OP_UNVERIFIED)
 
 
+class TestRefreshEvidence(unittest.TestCase):
+    """TF 1.16.1 kann resource_drift bei Refresh ohne Drift weglassen.
+
+    Absent resource_drift darf nur mit belastbarer Runner-Evidenz für genau
+    diesen vollständigen, fehlerfreien Plan als NO_DRIFT gewertet werden.
+    Ohne Evidenz oder bei fehlerhaftem/unvollständigem Plan bleibt fail-closed.
+    """
+
+    def test_absent_resource_drift_with_refresh_evidence_normal_plan(self):
+        plan = _plan()  # kein resource_drift key, normaler Plan
+        assessment = assess_plan(plan, has_prior_state=True, refresh_executed=True)
+        self.assertEqual(assessment.drift_status, NO_DRIFT)
+        self.assertEqual(assessment.drift_findings, [])
+        self.assertEqual(assessment.noop_status, NO_OP_VERIFIED)
+
+    def test_absent_resource_drift_with_refresh_evidence_destroy_plan(self):
+        plan = _plan(
+            _change("module.sqs.aws_sqs_queue.orders", "aws_sqs_queue", ["delete"]),
+            _change("module.lambda.aws_lambda_function.handler", "aws_lambda_function", ["delete"]),
+        )  # kein resource_drift key, Destroy-Plan
+        assessment = assess_plan(plan, has_prior_state=True, refresh_executed=True)
+        self.assertEqual(assessment.drift_status, NO_DRIFT)
+        self.assertEqual(assessment.noop_status, CHANGES_PLANNED)
+        self.assertEqual(len(assessment.planned_changes), 2)
+
+    def test_missing_refresh_evidence_stays_unknown(self):
+        assessment = assess_plan(_plan(), has_prior_state=True)
+        self.assertEqual(assessment.drift_status, DRIFT_UNKNOWN)
+        self.assertEqual(assessment.noop_status, NO_OP_UNVERIFIED)
+
+    def test_disabled_refresh_evidence_stays_unknown(self):
+        assessment = assess_plan(_plan(), has_prior_state=True, refresh_executed=False)
+        self.assertEqual(assessment.drift_status, DRIFT_UNKNOWN)
+
+    def test_faulty_refresh_evidence_errored_plan_stays_unknown(self):
+        plan = _plan()
+        plan["errored"] = True
+        assessment = assess_plan(plan, has_prior_state=True, refresh_executed=True)
+        self.assertEqual(assessment.drift_status, DRIFT_UNKNOWN)
+
+    def test_faulty_refresh_evidence_incomplete_plan_stays_unknown(self):
+        plan = _plan(complete=False)
+        assessment = assess_plan(plan, has_prior_state=True, refresh_executed=True)
+        self.assertEqual(assessment.drift_status, DRIFT_UNKNOWN)
+
+    def test_refresh_evidence_does_not_hide_actual_drift(self):
+        drift = [{"address": "module.s3.aws_s3_bucket.trail",
+                  "type": "aws_s3_bucket", "change": {"actions": ["update"]}}]
+        assessment = assess_plan(_plan(drift=drift), has_prior_state=True, refresh_executed=True)
+        self.assertEqual(assessment.drift_status, DRIFT_DETECTED)
+
+    def test_refresh_evidence_with_empty_drift_list(self):
+        assessment = assess_plan(_plan(drift=[]), has_prior_state=True, refresh_executed=True)
+        self.assertEqual(assessment.drift_status, NO_DRIFT)
+
+
 class TestDriftReport(unittest.TestCase):
     def _assessment(self):
         return assess_plan(

@@ -198,9 +198,16 @@ def _benign_drift_reason(plan: Any, entry: dict) -> Optional[str]:
 
 
 def analyze_plan_drift(
-    plan: Any, *, has_prior_state: bool
+    plan: Any, *, has_prior_state: bool, refresh_executed: bool = False
 ) -> Tuple[str, List[PlanChange], str]:
-    """Bewertet ``resource_drift`` (fail-closed)."""
+    """Bewertet ``resource_drift`` (fail-closed).
+
+    Terraform 1.16.1 kann ``resource_drift`` bei erfolgreich ausgefuehrtem
+    Refresh ohne Drift weglassen. Das Fehlen ist daher nur dann als NO_DRIFT
+    akzeptierbar, wenn belastbare Refresh-Evidenz fuer genau diesen Plan
+    vorliegt (``refresh_executed``) und der Plan vollstaendig/nicht fehlerhaft
+    ist. Ohne diesen Nachweis bleibt die Bewertung DRIFT_UNKNOWN (fail-closed).
+    """
     if not has_prior_state:
         return (
             NO_DRIFT,
@@ -210,6 +217,18 @@ def analyze_plan_drift(
 
     entries = _entries(plan, "resource_drift")
     if entries is None:
+        if (
+            refresh_executed
+            and isinstance(plan, dict)
+            and plan.get("complete") is True
+            and plan.get("errored") is False
+        ):
+            return (
+                NO_DRIFT,
+                [],
+                "Refresh mit belastbarer Runner-Evidenz ausgefuehrt; "
+                "resource_drift fehlt bei Terraform 1.16.1 ohne Drift — als NO_DRIFT bewertet.",
+            )
         return (
             DRIFT_UNKNOWN,
             [],
@@ -341,9 +360,11 @@ def classify_noop(
     return NO_OP_VERIFIED, planned, output_changes, "Keine relevanten Aenderungen, Drift geprueft."
 
 
-def assess_plan(plan: Any, *, has_prior_state: bool) -> DriftAssessment:
+def assess_plan(
+    plan: Any, *, has_prior_state: bool, refresh_executed: bool = False
+) -> DriftAssessment:
     drift_status, drift_findings, drift_reason = analyze_plan_drift(
-        plan, has_prior_state=has_prior_state
+        plan, has_prior_state=has_prior_state, refresh_executed=refresh_executed
     )
     noop_status, planned, output_changes, noop_reason = classify_noop(
         plan, drift_status=drift_status, drift_findings=drift_findings

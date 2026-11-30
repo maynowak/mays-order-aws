@@ -340,3 +340,36 @@ All five required PR checks on source revision `a61d0c8…` (workflow run [46422
 **Handover:** QA-02 must regenerate a fresh installer plan (new plan SHA256 and manifest) against the new fingerprint `d8b27e08…` and obtain renewed explicit source authorization before any recovery apply. **Do not automatically resume live recovery.**
 
 **FINAL STATUS: READY FOR QA-02 RECOVERY RE-ACCEPTANCE**
+
+
+## 01E — Drift-Classifier P0C-Korrektur (TF 1.16.1 absent `resource_drift`)
+
+**Branch/PR:** `feature/mo-installer-lifecycle-remediation-01` / PR #20. **Keine AWS-Operationen, keine State-Änderung, kein Apply/Destroy, kein Main-Merge.**
+
+### Problem (QA-02L/QA-02M Evidenz)
+- QA-02L bestätigte: Terraform 1.16.1 kann `resource_drift` bei erfolgreich ausgeführtem Refresh ohne Drift weglassen. `installer/core/drift.py` wertete fehlendes `resource_drift` pauschal als `DRIFT_UNKNOWN` (fail-closed), wodurch `installer/cli/main.py` mit `UPGRADE_DRIFT_UNVERIFIED` blockierte.
+- QA-02M (QA-Branch `2bf398b680047c26c8361e1bbc3f0fdae098ce81`): `plan-destroy --remote` erzeugte 41-Delete-Plan (`06d16c586303267eab64e12fee7a04cb94ee2d51c2d4e51e1aaf425fd708fdfd`, `errored=false, complete=true, applyable=true`, `resource_drift` absent), wurde aber durch `DRIFT_UNKNOWN`/fehlendes Manifest blockiert.
+
+### Minimale Korrektur
+- `installer/core/drift.py`: `analyze_plan_drift(..., refresh_executed=False)` / `assess_plan(..., refresh_executed=False)`. Absent `resource_drift` wird **nur** als `NO_DRIFT` gewertet, wenn `refresh_executed is True` **und** Plan `complete is True` **und** `errored is False` (belastbare Runner-Evidenz, an genau diesen Plan gebunden). Ohne diesen Nachweis bleibt `DRIFT_UNKNOWN` (fail-closed).
+- `installer/cli/main.py`: übergibt `refresh_executed=True` nur im Plan-Generierungs-Pfad nach `runner.plan()/plan_destroy()` (Runner nutzt `terraform plan -input=false` ohne `-refresh=false`; Evidenz gilt für den gerade erzeugten, vollständigen Plan). Kein zweiter Terraform-Runner, kein zusätzlicher Sicherheitsmechanismus, kein Refactoring.
+- Unverändert: Protected-resource-Gates, Policy Gate, Manifest-Bindung, Cleanup-Vertrag, Deploy-Manifest-Drift-Block (`DRIFT_UNKNOWN` bleibt blockierend für alte/unbewiesene Manifeste).
+
+### Regressionen (`installer/tests/test_drift_safety.py::TestRefreshEvidence`)
+| Fall | Erwartung |
+|---|---|
+| Absent `resource_drift` + `refresh_executed=True`, normaler Plan | `NO_DRIFT`, `NO_OP_VERIFIED` |
+| Absent `resource_drift` + `refresh_executed=True`, Destroy-Plan (41-delete-Form) | `NO_DRIFT`, `CHANGES_PLANNED` |
+| Fehlende Refresh-Evidenz (Default) | `DRIFT_UNKNOWN` (fail-closed) |
+| Deaktivierte Refresh-Evidenz (`refresh_executed=False`) | `DRIFT_UNKNOWN` |
+| Fehlerhafte Evidenz: `errored=True` | `DRIFT_UNKNOWN` |
+| Fehlerhafte Evidenz: `complete=False` | `DRIFT_UNKNOWN` |
+| Tatsächlicher Drift vorhanden + Refresh-Evidenz | `DRIFT_DETECTED` (nicht verborgen) |
+| Leere `resource_drift`-Liste + Refresh-Evidenz | `NO_DRIFT` |
+
+### Tests (lokal, verifiziert)
+- `python3 -m py_compile installer/core/drift.py installer/cli/main.py installer/tests/test_drift_safety.py` — PASS.
+- `python3 -m unittest installer.tests.test_drift_safety installer.tests.test_drift_fix` — **61 tests, OK**.
+- `python3 -m unittest discover -s installer/tests -p 'test_*.py'` — **761 tests, OK (skipped=2)**, Exit 0.
+
+**Status:** 01E code/test/doc complete on source branch; ready for QA-02 destroy re-acceptance after PR/CI evidence.>>>>>>> origin/feature/mo-installer-lifecycle-remediation-01
