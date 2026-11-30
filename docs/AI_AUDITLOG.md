@@ -1987,3 +1987,16 @@ Report prepared for commit and push.
 - **Original Dependabot PRs:** #8 CLOSED 2026-11-29T14:22:09Z not merged (690f051d); #9 CLOSED (27211e0d); #10 CLOSED (8696847); #11 CLOSED (da88ab5); #12 CLOSED (6f1e7b4). All auto-closed by GitHub/Dependabot as superseded; no manual closure/merge performed.
 - **Docs:** `docs/reports/MO-GH-DEPENDABOT-UPGRADE-01-EXECUTION.md` updated with 01A closeout/corrected final SHA; no report index files found. Separate doc PR created from `docs/mo-gh-dependabot-upgrade-01a-closeout`, no auto-merge.
 - **Non-blocking exceptions:** terraform /terraform Dependabot post-fix PENDING_EXTERNAL_VERIFICATION; 61 CodeQL NOTE remain; dependency advisory #349 open; bootstrap 6.74.0 live infra compatibility unverified; E2E not run locally.
+
+## 2026-11-30 — MO-RC4-SECURITY-PATCH-DOCUMENTATION-01 (consolidated release documentation, documentation-only)
+
+- **Mode:** CONSOLIDATED_RELEASE_DOCUMENTATION. No source-code change, no installer change, no AWS operation, no main merge, no production deployment, no tag overwrite.
+- **Branch / base:** `docs/rc4-security-patch-release-01` from `origin/main` `e9e2926681f133b877c069903aff6c8aae6fae8c` (release source). Execution log: `docs/reports/MO-RC4-SECURITY-PATCH-DOCUMENTATION-01-EXECUTION_LOG.md`.
+- **Package:** `docs/release/rc4-security-patch/` (README, RELEASE-OVERVIEW, SECURITY-REPORT, INSTALLER-OPERATIONS-GUIDE, QA-VERIFICATION, COMPATIBILITY-KNOWN-ISSUES, QUICKSTART, PDF dossier 17 pages A4 with `dossier/` source and `build-pdf.sh`).
+- **Verified on source (CURRENT):** installer 691 OK (2 skipped), lambda 456 OK, module_builder 129 OK, tests/security 74 OK, scripts 28 OK; `lambda.zip` `90eb668d…946b77`, `cognito_backup.zip` `0da16f87…d8cde1` reproduced; main CI run `46274504201` on `e9e2926` success (3 jobs).
+- **Fingerprint (PR #20 algorithm on this tree, function absent on main):** `eb7051c52b4334cb00ef7a4ca37d386901c60c204ecb23c415923112dd142640`. Not comparable with QA fingerprint `3d00e6a0…` (includes 01E).
+- **Classification:** QA-02 is recorded as recovery test completed / cleanup verified, **not** a complete fresh-install lifecycle. Installer 01A–01E remains on PR #20 (draft) and is not part of the release revision.
+- **Policy deviation recorded:** `docs/release/README.md` now lists one documented subdirectory exception (`rc4-security-patch/`) requested by the release owner.
+- **Commits (pushed):** A `238cf7e` (package + dossier), B `ac16716` (links), C = this documentation commit (PROJECT_STATUS, AUDITLOG, execution log).
+- **Publication gate:** CI on exact head via draft PR, fingerprint re-check, annotated tag `rc4-security-patch`, GitHub pre-release with PDF asset — recorded in the execution log §7 and in a follow-up audit entry after publication.
+- **Status:** DOCUMENTED / PENDING PUBLICATION GATE / PRODUCTION APPROVAL PENDING.

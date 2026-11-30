@@ -23,6 +23,11 @@ integriert (Fast-Forward 12d8963, Review-Cherry-Pick 0ef73db, Evidence 0fc8972);
 kein Deployment. Zusätzlich WIKI-CONSISTENCY-01: `docs/wiki/` geprüft und
 menschenlesbar erweitert.
 
+Release-Dokumentation RC4 Security Patch (`rc4-security-patch`): Pre-Release-Paket unter
+docs/release/rc4-security-patch/ (Quellrevision origin/main `e9e2926`; Dokumentationscommit trägt den Tag).
+Produktionsfreigabe AUSSTEHEND. Installer-Härtung 01A–01E liegt auf PR #20 (Draft) und ist nicht Teil
+dieser Revision. Details: docs/release/rc4-security-patch/README.md.
+
 Hinweis Release:
 v0.6.0-rc.1 ist als RC4-Release-Label freigegeben. Deployment-/Teststack-Version
 bleibt 0.2.0; Installer und Module Builder bleiben 0.1.0. Der AWS-Development-
