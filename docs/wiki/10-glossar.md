@@ -17,7 +17,6 @@ Technische Tiefe steht in den verlinkten Fachdokumenten.
 | Erasure-Ledger | Nachweisliste über Löschungen | Fehlt derzeit; Restore kann Daten zurückbringen |
 | GSI | Zusätzlicher Datenbank-Index | Macht Suche nach Owner/Verarbeitung möglich |
 | HMAC | Signaturverfahren mit gemeinsamem Schlüssel | Schützt interne Payloads; nicht mit Benutzer-Login verwechseln |
-| RIS-MO-OWNER/1 | Versionierte, kurzlebige signierte Bindung eines RIS-Workers an einen bestehenden Mays-Order-Owner | IAM beweist den Dienst; die Assertion bindet separat Nutzer, Consumer, Request und Idempotenz |
 | IaC | Infrastruktur als Code (hier Terraform) | Nachvollziehbar, wiederholbar, prüfbar |
 | IAM | AWS-Rechte für Dienste/Rollen | Least Privilege; keine Access Keys als Login |
 | Idempotenz | Derselbe Vorgang mehrfach ausgeführt hat denselben Effekt | Schutz vor Doppelverarbeitung |

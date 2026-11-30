@@ -22,10 +22,6 @@
 - Es werden keine Zugangsdaten oder Secret-Werte in Git eingecheckt.
 - Ein Release/Modul-Tag aktualisiert kein unabhängiges Consumer-Projekt
   automatisch.
-- Der isolierte RIS-MO-OWNER/1-Pfad trennt IAM-Serviceauthentifizierung von
-  Betroffenenidentität: RS256/JWKS, Request-Digest und atomare Order-/Replay-
-  Idempotenzprüfung. Er bleibt deaktiviert, bis Resolver, Caller-IAM, Rotation,
-  Widerruf und Retention freigegeben sind; direkte Cognito-Routen ändern sich nicht.
 
 ## Privacy-Funktionen
 

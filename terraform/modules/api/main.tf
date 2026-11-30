@@ -90,12 +90,3 @@ resource "aws_lambda_permission" "api_gateway" {
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.orders.execution_arn}/*/*"
 }
-
-# Additive service-to-service path. Direct user routes above remain Cognito JWT
-# protected; RIS also supplies the separately verified RIS-MO-OWNER/1 assertion.
-resource "aws_apigatewayv2_route" "delegated_create_order" {
-  api_id             = aws_apigatewayv2_api.orders.id
-  route_key          = "POST /delegated/orders"
-  target             = "integrations/${aws_apigatewayv2_integration.lambda.id}"
-  authorization_type = "AWS_IAM"
-}

@@ -62,7 +62,7 @@ IDENTITY_ITEM_FIELDS = (
 VERIFICATION_JWT = "verified_jwt"                 # API Gateway JWT (implementiert)
 VERIFICATION_INTERNAL = "verified_internal_signed"  # interner Vertrag (NICHT implementiert)
 VERIFICATION_NONE = "none"                        # unverifiziert (keine Bindung)
-VERIFIED_CONTEXTS = (VERIFICATION_JWT, VERIFICATION_INTERNAL)
+VERIFIED_CONTEXTS = (VERIFICATION_JWT,)
 
 # Herkunft der Eigentuemerzuordnung (nur Klassifikation, keine Mutation).
 SOURCE_API_V1 = "api_v1"
@@ -342,10 +342,10 @@ def resolve_internal_order_identity(
         raise validation_error(f"Unsupported actorType '{actor_type}'")
     actor_id = _value_component(actor_id, "actorId")
 
-    if ((owner_type, owner_id) != (actor_type, actor_id)
-            and verification != VERIFICATION_INTERNAL):
+    if (owner_type, owner_id) != (actor_type, actor_id):
         raise validation_error(
-            "Owner/actor separation requires a signed verification context"
+            "Owner/actor separation requires a signed verification context "
+            "(not implemented): refusing to bind an unverified delegation"
         )
 
     return InternalOrderIdentity(

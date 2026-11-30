@@ -287,8 +287,6 @@ class OrderService:
         raw_body: Any,
         subject_id: Optional[str] = None,
         identity: Optional[OrderIdentity] = None,
-        owner_assertion: Optional[Dict[str, Any]] = None,
-        return_created: bool = False,
     ) -> Dict[str, Any]:
         # MO-RC4-P02: Jede Bestellung gehoert genau einem verifizierten Benutzer.
         # Der Body kann die Zuordnung nicht setzen (validate_create_order lehnt
@@ -315,13 +313,6 @@ class OrderService:
         input_data = validate_create_order(raw_body)
         now = now_iso()
         order_id = generate_order_id()
-        if owner_assertion is not None:
-            asserted_order_id = owner_assertion.get("orderId")
-            if (not isinstance(asserted_order_id, str)
-                    or not asserted_order_id.startswith(ORDER_ID_PREFIX)
-                    or len(asserted_order_id) > 128):
-                raise validation_error("Invalid asserted orderId")
-            order_id = asserted_order_id
 
         if input_data.get("orderType") == ORDER_TYPE_AGENT:
             agent_order = input_data["agentOrder"]
@@ -360,11 +351,8 @@ class OrderService:
                 })
             if identity_fields:
                 item.update(identity_fields)
-            existing = self._persist_order(item, owner_assertion)
-            if existing is not None:
-                return (existing, False) if return_created else existing
-            result = to_public_order(item)
-            return (result, True) if return_created else result
+            self._table.put_item(Item=item)
+            return to_public_order(item)
 
         items = [
             {**item, "lineTotal": item["quantity"] * item["unitPrice"]}
@@ -404,70 +392,9 @@ class OrderService:
         if identity_fields:
             item.update(identity_fields)
 
-        existing = self._persist_order(item, owner_assertion)
-        if existing is not None:
-            return (existing, False) if return_created else existing
-        result = to_public_order(item)
-        return (result, True) if return_created else result
+        self._table.put_item(Item=item)
 
-    def _persist_order(self, item: Dict[str, Any], assertion: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-        if assertion is None:
-            self._table.put_item(Item=item)
-            return
-        if assertion.get("orderId") != item.get("orderId"):
-            raise validation_error("Assertion order binding mismatch")
-        import hashlib
-        import json
-        client = self._table.meta.client
-        table_name = self._table.name
-        idem_hash = hashlib.sha256(assertion["idempotencyKey"].encode()).hexdigest()
-        idem_key = {"pk": f"OWNER_IDEMPOTENCY#{idem_hash}", "sk": "RIS-MO-OWNER/1"}
-        jti_hash = hashlib.sha256(assertion["jti"].encode()).hexdigest()
-        replay_key = {"pk": f"OWNER_ASSERTION_JTI#{jti_hash}", "sk": "RIS-MO-OWNER/1"}
-        request_digest = assertion["requestDigest"]
-        binding = {key: assertion[key] for key in (
-            "ownerId", "consumerId", "tenantId", "operation", "orderId",
-            "workId", "idempotencyKey")}
-        binding_digest = hashlib.sha256(json.dumps(
-            binding, sort_keys=True, separators=(",", ":"),
-            ensure_ascii=False).encode("utf-8")).hexdigest()
-        idem_item = {**idem_key, "requestDigest": request_digest,
-                     "bindingDigest": binding_digest,
-                     "orderId": item["orderId"]}
-        replay_item = {**replay_key, "requestDigest": request_digest,
-                       "idempotencyKeyHash": idem_hash}
-        try:
-            from boto3.dynamodb.types import TypeSerializer
-            serializer = TypeSerializer()
-            serialize = lambda value: {key: serializer.serialize(part)
-                                       for key, part in value.items()}
-        except ImportError as exc:
-            raise RuntimeError("DynamoDB transaction serializer unavailable") from exc
-        try:
-            client.transact_write_items(TransactItems=[
-                {"Put": {"TableName": table_name, "Item": serialize(replay_item),
-                         "ConditionExpression": "attribute_not_exists(pk)"}},
-                {"Put": {"TableName": table_name, "Item": serialize(idem_item),
-                         "ConditionExpression": "attribute_not_exists(pk)"}},
-                {"Put": {"TableName": table_name, "Item": serialize(item),
-                         "ConditionExpression": "attribute_not_exists(pk)"}},
-            ])
-            return None
-        except Exception as exc:
-            # Reconcile only a byte-equivalent idempotent retry. Never reinterpret
-            # a changed operation or a collision as success.
-            existing = self._table.get_item(Key=idem_key, ConsistentRead=True).get("Item")
-            if existing is not None:
-                if (existing.get("requestDigest") == request_digest
-                        and existing.get("bindingDigest") == binding_digest):
-                    prior_item = self._get_raw_order(existing["orderId"])
-                    if prior_item is None:
-                        raise validation_error(
-                            "Idempotent order is no longer available; refusing recreation"
-                        ) from exc
-                    return to_public_order(prior_item)
-                raise validation_error("Idempotency key is bound to different request content") from exc
-            raise
+        return to_public_order(item)
 
     def mark_delivery_state(self, order_id: str, state: str) -> None:
         """Setzt den Zustellzustand nach einem Sendeversuch (MO-RC4-P02F).

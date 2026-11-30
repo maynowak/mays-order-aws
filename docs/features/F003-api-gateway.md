@@ -13,9 +13,6 @@
 
 HTTP API (API Gateway V2) mit Cognito-JWT-Autorisator und Lambda-Integration für die
 Endpunkte `POST /orders`, `GET /orders/{orderId}`, `GET /orders`, `PATCH /orders/{orderId}/status`.
-Isolierter Kandidat ergänzt außerdem `POST /delegated/orders` (AWS_IAM + signierte
-RIS-MO-OWNER/1 Assertion); dieser Pfad bleibt durch ein nicht gesetztes
-Feature-Flag deaktiviert. Direkte Cognito-Routen sind unverändert.
 
 ## Tasks
 
@@ -28,13 +25,11 @@ Feature-Flag deaktiviert. Direkte Cognito-Routen sind unverändert.
 | T003-05 | JWT-Autorisator (Cognito) anbinden | ✅ COMPLETE |
 | T003-06 | Lambda-Invoke-Permission (Resource-Based Policy) | ✅ COMPLETE |
 | T003-07 | Live-Test: alle Routen mit Token | ⏳ PLANNED |
-| OWNER-01 | RIS-MO-OWNER/1 Kandidatenroute + Signaturprüfung | 🟡 IMPLEMENTED, SYNTHETIC TESTS |
 
 > T003-01…T003-06 sind im Rahmen von **F011/T011-06** (Branch `feature/http-api`) per
 > Terraform implementiert: `aws_apigatewayv2_api.orders`, `aws_apigatewayv2_stage.default`,
 > `aws_apigatewayv2_authorizer.jwt`, `aws_apigatewayv2_integration.lambda`
-> (AWS_PROXY, Payload 2.0), vier etablierte `aws_apigatewayv2_route.*` (JWT-geschützt)
-> sowie die separate Kandidatenroute `POST /delegated/orders` (AWS_IAM, per Handler-Flag aus),
+> (AWS_PROXY, Payload 2.0), vier `aws_apigatewayv2_route.*` (alle JWT-geschützt),
 > `aws_lambda_permission.api_gateway`. Kein `apply` — Ressourcen erst nach Freigabe erzeugt.
 
 ## Testnachweise
@@ -53,5 +48,3 @@ Feature-Flag deaktiviert. Direkte Cognito-Routen sind unverändert.
 ## Next Step
 
 T003-07 (Live-Test: alle Routen mit Token) — nach `apply` und Freigabe (F011/T011-08).
-Die neue Kandidatenroute benötigt vor Aktivierung IAM-Aufruferbegrenzung,
-Schlüssel-/Resolverfreigabe, Retention-Entscheidung und separate Release-Freigabe.

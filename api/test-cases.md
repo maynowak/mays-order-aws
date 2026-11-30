@@ -37,19 +37,6 @@
 | T-19 | POST /orders | leere/whitespace-only Beschreibung | 400 VALIDATION_ERROR (`path=orderDescription`) |
 | T-20 | POST /orders | >1.024 Zeichen oder C0/C1/DEL/Surrogat | 400 VALIDATION_ERROR (`path=orderDescription`) |
 
-### 1b. RIS-MO-OWNER/1 isolated candidate route
-
-These are local synthetic contract tests only; no live API test or activation.
-
-| ID | Operation | Input | Erwartung |
-|----|-----------|-------|-----------|
-| O-01 | POST /delegated/orders | route flag unset | 401; route disabled by default |
-| O-02 | POST /delegated/orders | valid synthetic RS256 assertion + IAM | transactional create, order + jti + idempotency record |
-| O-03 | POST /delegated/orders | altered signature/owner/consumer/request body | reject; no write |
-| O-04 | POST /delegated/orders | exact duplicate tuple | return original order; no second dispatch |
-| O-05 | POST /delegated/orders | same key with changed owner/consumer/tenant/work/body | conflict; no second order |
-| O-06 | POST /delegated/orders | missing/expired key, mapping, or resolver version | fail closed |
-
 ## 2. Auth-Testfälle
 
 | ID | Szenario | Erwartung |

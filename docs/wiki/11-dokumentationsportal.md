@@ -40,7 +40,6 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 | Dokument | Inhalt | Pfad |
 |---|---|---|
 | API-Vertrag | Routen, Felder, Validierung, Fehler | [`api/endpoints.md`](../../api/endpoints.md) |
-| RIS-MO-OWNER/1 Kandidatenroute | IAM + Assertion, Request-Digest, atomare Replay-/Idempotenz, Aktivierungsgrenzen | [`api/endpoints.md` §2.0.1](../../api/endpoints.md); [`docs/PROJECT_STATUS.md`](../PROJECT_STATUS.md) |
 | API-Testfälle | T-01…T-20 inkl. `orderDescription` | [`api/test-cases.md`](../../api/test-cases.md) |
 | API-Dokumentation | Schemas und Konsistenzregeln | [`api/api-documentation.md`](../../api/api-documentation.md) |
 | DynamoDB-Design | Item-Modell, Schlüssel, Indizes | [`database/dynamodb-design.md`](../../database/dynamodb-design.md) |
