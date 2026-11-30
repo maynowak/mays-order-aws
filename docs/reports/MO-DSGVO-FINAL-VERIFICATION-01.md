@@ -31,12 +31,12 @@ Keine Privacy- oder Autorisierungssemantik wurde geändert.
 | Mandanten-/Consumer-Trennung | Scope-Filter optional; Tabellen-/Pool-Grenze ist deploymentweit, GSI2 ist kein Consumer-Isolationsindex | `MO-RC4-P02B-PRIVACY-ISOLATION.md`; Lambda-Tests | **BEGRENZT / BLOCKED für Multi-Consumer** | verbindliche Consumer-/Tenant-Semantik und erforderliche Migration fehlen |
 | Datenminimierung / Zweckbindung | Validierung und definierte Felder; `orderDescription` ist Freitext, wird exportiert und bei Anonymisierung entfernt | F012 plus Lambda-Suite; `docs/features/F012-order-description.md` | **IMPLEMENTIERT; Betreiberzweck offen** | keine technische PII-/Sensitivitätsklassifikation von Freitext; Zweck-/Feldfreigabe Betreiberaufgabe |
 | Order-Payloads und Result-Daten | Ergebnis-Schema-/Längenvalidierung; Ergebnis/Fehler an Order gebunden; keine allgemeine PII-Erkennung | `processing_result.py`, `sqs_handler.py`; Lambda-Suite 460/460 | **BEGRENZT** | Schema-Validierung beweist keine PII-Freiheit; Ergebnisdaten brauchen fachliche Datenminimierungsentscheidung |
-| Aufbewahrung / automatisierte Löschung | Retention/TTL absichtlich nicht aktiviert | `MO-RC4-P00-G-RETENTION-DISABLED-01.md` | **BLOCKED BY OWNER DECISION** | Aufbewahrungsfristen, Cancel-/Bestandsdatenentscheidung Q-05/06/07/14 fehlen; keine Frist erfinden |
+| Aufbewahrung / automatisierte Löschung | Retention/TTL absichtlich nicht aktiviert; konkrete Owner-Empfehlungen in `ORDER-ERASURE-RETENTION-DECISIONS.md` Abschnitt 7 | `MO-RC4-P00-G-RETENTION-DISABLED-01.md`; `MO-DSGVO-FINAL-VERIFICATION-02.md` | **BLOCKED BY OWNER/LEGAL DECISION** | Fristen und Nutzungsentscheidungen bleiben unapproved; Empfehlungen sind keine Genehmigung |
 | S3 / DynamoDB / SQS / DLQ / Logs / Backups | DynamoDB PITR/Backup- und Queue-/DLQ-Konfiguration vorhanden; historische Reports beschreiben Infrastrukturgrenzen | Terraform-Quellstand; `MO-ORDER-LEDGER-PERSISTENCE-P3E-02.md`; diese gezielte Log-Regression | **TEILWEISE; LIVE NOT VERIFIED** | tatsächliche Retentionswerte/Stackzustand aktuell nicht live geprüft; PITR/Backups sind keine Löschung |
-| Abgeleitete Daten / Replay / verspätete Ergebnisse | Worker-Claim und Ergebnis-Write prüfen Subject-/Status-/Attempt-Bedingungen; gelöschte/anonymisierte Orders können nicht regulär abgeschlossen werden | Worker-/Processing-Tests; Lambda-Suite 460/460 | **LOKAL TESTED; RESTORE GRENZE OFFEN** | Restore/Reconciliation-Erasure-Ledger persistiert nicht; Replay nach Restore/Cutover nicht freigegeben |
+| Abgeleitete Daten / Replay / verspätete Ergebnisse | Worker-Claim und Ergebnis-Write prüfen Subject-/Status-/Attempt-Bedingungen; Restore-Plan erzwingt nun Quell/Restore-Trennung und Operator-Atteste für getrennte App/Worker; Cutover-Funktion bleibt fail-closed | Worker-Tests; `installer.tests.test_order_erasure_ledger`: 51 PASS | **LOKAL TESTED; RESTORE-FESTIGKEIT BLOCKED** | kein persistenter, unabhängiger Erasure-Ledger; Atteste werden nicht live geprüft; alte Backups können PII/Attempt zurückbringen; keine Restore-/Cutover-Evidence |
 | Datenschutzgerechte Fehlerbehandlung | rohe Exception-Texte in ausgewählten Handler-/Worker-Logs durch Klassennamen ersetzt | `lambda/tests/test_privacy_log_redaction.py` 4/4; Worker 27/27; Index 38/38; Gesamt 460/460 | **LOKAL TESTED** | externe Provider-/AWS-Logs und Betreiber-Retention live nicht geprüft |
-| Isolierter Live-E2E | Harness verlangt explizite Flags, Konto/Region, exakte Ressourcen-/Codebindung, synthetische Subjekte/Tokens und Cleanup-Freigabe | `tests/test_privacy_e2e_harness.py`: 16/16; Live-Suite: 0 Tests, 1 Klassen-Skip wegen fehlender Voraussetzungen | **BLOCKED / NOT RUN** | konkrete Freigabe plus vollständige, verifizierte Werte für isolierten Teststack erforderlich |
-| RIS-Kompatibilität | vorhandener Privacy-Vertrag setzt `subjectId`/`consumerId` am MO-Order-Item voraus | `MO-RC4-P02B-RIS-COMPATIBILITY.md`; RIS-Pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` | **BLOCKED** | RIS `lambda/orders_reader.py` legt Orders direkt an und schreibt keine MO-`subjectId`/`consumerId`-Bindung; keine Auffindbarkeit durch MO-Inspect/Export/Erase |
+| Isolierter Live-E2E | Harness hat drei explizite Opt-in-Gates plus exakte Account/Region/Stack/Code-SHA, leere Tabelle/Queues, zwei synthetische Subjekte/Tokens und Cleanup | `tests/privacy_e2e_harness.py`; `tests/test_privacy_e2e.py`; Freigabevorlage `MO-DSGVO-FINAL-VERIFICATION-02-LIVE-APPROVAL-REQUEST.md` | **BLOCKED / NOT RUN** | keine bestätigte aktuelle Freigabe oder bereitgestellte target config/secrets; AWS nicht abgefragt |
+| RIS-Kompatibilität | gepinnter Provider Privacy-Lookup nutzt `subjectId`/GSI2; RIS-Direktschreiber nutzt issuer-scoped Owner-Felder/GSI3 | `MO-DSGVO-FINAL-VERIFICATION-02.md`; Pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` | **BLOCKED** | kein vertrauenswürdiges versioniertes Mapping verified issuer+subject → MO-`subjectId`; RIS-Orders werden durch MO Inspect/Export/Erase nicht gefunden; RIS-Repo unverändert |
 | Mays-Jobsearch | in diesem Lauf keine aktuelle Jobsearch-Quell-/Runtime-Evidence geprüft | keine | **NOT VERIFIED** | separater Quellstand, Datenfluss, Lösch-/Exportpfade und Betreiber-Nachweis erforderlich |
 
 ## Ausgeführte lokale Validierung
@@ -45,6 +45,7 @@ Keine Privacy- oder Autorisierungssemantik wurde geändert.
 - `PYTHONPATH=src python -m unittest discover -s tests -q`: **460 PASS**; Build-Zip-Reproduzierbarkeitstests liefen innerhalb der Suite.
 - `python -m unittest discover -s tests -p test_privacy_e2e_harness.py -q`: **16 PASS**.
 - `python -m unittest tests.test_privacy_e2e -v`: **0 Live-Tests**, Klasse sicher übersprungen; fehlende Voraussetzungen wurden ausgegeben. Kein AWS-/HTTP-Aufruf.
+- Restore Planner nach Isolation-Gate: `python -m unittest installer.tests.test_order_erasure_ledger -q`: **51 PASS**; nur lokale synthetische Fixtures.
 - Gezielt: Log-Regression **4 PASS**, SQS-Handler **27 PASS**, Index **38 PASS**. Python 3.15 benötigt für zwei bestehende gezielte Testmodule explizites Vorladen von `unittest.mock`; der vollständige Standardlauf der 460 Tests besteht.
 - `git diff --check`: nach Dokumentationsabschluss erneut auszuführen.
 
@@ -73,7 +74,7 @@ oder Deployment-Freigabe. Der PR wurde nicht verändert.
    getestete Restore-Reconciliation beschlossen, implementiert und verifiziert
    sind.
 4. RIS Owner-Bindung und Jobsearch-Datenflüsse sind in ihren jeweiligen Repos
-   separat umzusetzen und nachzuweisen. RIS-Provider-Pin bleibt unverändert.
+    separat umzusetzen und nachzuweisen. RIS-Provider-Pin bleibt unverändert.
 
 **Abnahmeentscheidung:** keine technische Gesamt-/Cross-Repo-Abnahme. Lokale
 Mays-Orders-Unit-Evidence ist positiv; aktuelle Live-, Restore-, RIS- und

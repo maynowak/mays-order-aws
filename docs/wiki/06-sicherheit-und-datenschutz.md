@@ -89,6 +89,9 @@ oder den RIS-Pin. Restore-feste Löschung bleibt wegen fehlender persistenter
 Erasure-Ledger-/Reconciliation-Verifikation gesperrt. RIS-Direktschreibungen ohne
 MO-`subjectId`/`consumerId` sind für MO-Privacy-Funktionen nicht auffindbar.
 Details und die vollständige Nachweismatrix: [MO-DSGVO-FINAL-VERIFICATION-01](../reports/MO-DSGVO-FINAL-VERIFICATION-01.md).
+Der Restore-Planer weist Quell-/Restore-Trennung und App-/Worker-Detachment jetzt
+fail-closed aus; die Atteste werden nicht live verifiziert. Persistenter Ledger,
+Restore-Ausführung und Cutover bleiben gesperrt. Siehe [Blocker Closure 02](../reports/MO-DSGVO-FINAL-VERIFICATION-02.md).
 
 `customer.name`, `customer.email` und `orderDescription` können personenbezogen
 sein. Freitext nur mit erforderlichen Informationen füllen. Tokens, interne

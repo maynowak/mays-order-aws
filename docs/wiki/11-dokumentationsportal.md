@@ -77,6 +77,8 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 | IAM-Design | Least Privilege, Rollen, Grenzen | [`security/iam-design.md`](../../security/iam-design.md) |
 | DSGVO-/Privacy-Reports | Erasure, Retention, Restore-Gates | [`docs/security/`](../security/) |
 | Final Verification 01 | aktuelle Nachweismatrix, lokale Testläufe, Live-/Restore-/Cross-Repo-Blocker | [`MO-DSGVO-FINAL-VERIFICATION-01.md`](../reports/MO-DSGVO-FINAL-VERIFICATION-01.md) |
+| Final Verification 02 | Blocker-Closure-Delta, Retention-Empfehlungen und Restore-/RIS-/Live-Grenzen | [`MO-DSGVO-FINAL-VERIFICATION-02.md`](../reports/MO-DSGVO-FINAL-VERIFICATION-02.md) |
+| Live approval request 02 | konkrete synthetische Privacy-E2E-Freigabe- und Zielkonfigurationsfelder | [`MO-DSGVO-FINAL-VERIFICATION-02-LIVE-APPROVAL-REQUEST.md`](../reports/MO-DSGVO-FINAL-VERIFICATION-02-LIVE-APPROVAL-REQUEST.md) |
 | Datenschutz-Entscheidungen | Erasure/Retention/Backup-Gates | [`ORDER-ERASURE-RETENTION-DECISIONS.md`](../security/ORDER-ERASURE-RETENTION-DECISIONS.md) |
 
 ## Wiki-spezifische Nachweise

@@ -102,3 +102,24 @@ Rechtsgrundlagen bleibt eine fachlich-rechtliche Entscheidung.
 4. Keine TTL, bis R-01/R-02 freigegeben sind.
 5. Löschungen im Ledger nur als neue, geprüfte Ereignisse dokumentieren; keine
    stillen Löschungen.
+
+## 7. Konkrete Entscheidungsempfehlungen (2026-11-30; nicht genehmigt)
+
+Diese Empfehlungen schließen keine Rechts-/Owner-Entscheidung. Bis ein
+zuständiger Owner und die Rechtsfunktion sie schriftlich freigeben, bleiben
+Retention-Felder, TTL und automatische Löschung deaktiviert.
+
+| Offene Entscheidung | Empfehlung zur Vorlage an Owner/Recht | Umsetzung bis Freigabe |
+|---|---|---|
+| Zweck, Rechtsgrundlage, Datenklassen; insbesondere `orderDescription` und Worker-Resultate | Pro Zweck/Feld eine erlaubte Datenklasse, minimale notwendige Inhalte und zuständige Rolle festlegen; Freitext und Resultate nicht pauschal als PII-frei einstufen. | Keine neue Nutzung; aktuelle Validierung ist keine PII-Erkennung. |
+| Q-06 / R-01 Order-Aufbewahrung | Für aktive Orders, abgeschlossene Orders und Kunden-/Freitext-/Result-Felder getrennte Frist plus Start-Ereignis und begründete Ausnahme schriftlich festlegen. Keine universelle Default-Tageszahl ohne Fach-/Rechtsgrundlage. | Keine TTL/automatische Order-Löschung; manuelle ERASE bleibt Betroffenenrechtsfunktion, keine Fristautomatik. |
+| Q-07 Storno | Vorzugsoption zur Entscheidung: opt-in pro fachlich freigegebenem Prozess; keine sofortige automatische Anonymisierung als Default. Falls notwendige Nachweise erhalten bleiben, Datenumfang und Frist getrennt genehmigen. | Bestehende Semantik unverändert; kein neuer Automatismus. |
+| Q-14 Legacy-Orders | Vorzugsoption: separat genehmigter, inventarisierter Backfill mit Test-/Rollback-Plan; kein „first access“-Zeitstempel und keine stille rückwirkende Fristsetzung. | Kein Backfill/keine Mutation von Altbestand. |
+| Q-05 Tenant/Consumer-Bindung | Für einen einzelnen, isolierten Consumer optional/null nur nach dokumentierter Isolation akzeptieren; für gemeinsam genutzte Tabelle verpflichtende, serverseitig verifizierte Bindung und Migration beschließen. Diese Wahl ist Architektur-/Owner-Entscheidung. | Multi-Consumer-Abnahme bleibt blockiert; keinen Request-Body als vertrauenswürdige Identität behandeln. |
+| R-02 / R-07 Ledger-Frist und spätere Löschung | Ledger-Frist mindestens bis nach Ablauf des längsten relevanten Backup-/PITR-Fensters **plus** abgeschlossener Restore-Prüfung festlegen; separate Frist, Löschberechtigung und Löschprotokoll gemeinsam genehmigen. Längere Frist erhöht Pseudonymdatenhaltung; kürzere Frist kann sichere Wiederherstellung verhindern. | Kein persistenter Ledger-Store, bis Frist und Schlüssel-/Zugriffsmodell freigegeben sind. |
+| R-03/04/05/09 Backup, PITR und Restore | Betriebsverantwortliche müssen tatsächliche PITR-/Backup-Dauer, Lösch-/Ablaufverfahren und isolierte Restore-Tabelle benennen; jeder Restore bleibt offline, getrennt von Anwendung/Workern, bis Reconciliation nachgewiesen ist. | Kein Live-Restore/Cutover; Quell-Terraform-Konfiguration ist kein AWS-Istnachweis. |
+| R-06/R-08 Logs, Diagnose/Evidenz und HMAC-Schlüssel | Je Store (CloudWatch, CloudTrail, lokale Evidence, Ledger) Zweck, Zugriff, Dauer, Löschweg und HMAC-Key-Rotation samt Verifizierbarkeit älterer Events festlegen. Bestehende 7-Tage-Logkonfiguration ist technische Obergrenze/Default, keine Rechtsfreigabe. | Keine pauschale Retention-Aussage; deployed Werte und CloudTrail-Lifecycle unverified. |
+
+**Entscheidungsstatus:** alle obigen Empfehlungen `PROPOSED / OWNER+LEGAL APPROVAL REQUIRED`.
+Das löst keine offene Frage und ist keine Anweisung, eine konkrete Tageszahl zu
+konfigurieren.

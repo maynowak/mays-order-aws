@@ -52,16 +52,20 @@ Bereinigung.**
 
 ## 2. Mindestbedingungen für einen positiven Status
 
-1. Restore-Tabellenidentität geprüft (Name, ARN, Account, Region, Namenskonvention).
-2. Restore-Zeitpunkt (`restoreAt`) bekannt und valide.
-3. Ledger-Quelle eindeutig (`ledgerId`, `source`).
-4. Erforderliche Historie vollständig (`completeHistory=true`, Abdeckung umfasst
+1. Restore-Tabellenidentität geprüft (Name, ARN, Account, Region, Namenskonvention);
+   Restore-Ziel muss `<source>-restore-*` sein und von der Quelltabelle abweichen.
+2. Anwendung und Worker müssen vom Restore-Ziel getrennt sein. Der lokale Planner
+   fordert dafür explizite Operator-Atteste. Diese Atteste sind keine AWS-Abfrage
+   und kein Live-Nachweis.
+3. Restore-Zeitpunkt (`restoreAt`) bekannt und valide.
+4. Ledger-Quelle eindeutig (`ledgerId`, `source`).
+5. Erforderliche Historie vollständig (`completeHistory=true`, Abdeckung umfasst
    `restoreAt`).
-5. Alle relevanten ERASE/ANONYMIZE/RETAIN-Entscheidungen berücksichtigt.
-6. Keine offenen Konflikte (Scope, Subject, Operation, Chronologie).
-7. Tatsächliche Reconciliation-Ausführung separat nachgewiesen — **nicht** durch
+6. Alle relevanten ERASE/ANONYMIZE/RETAIN-Entscheidungen berücksichtigt.
+7. Keine offenen Konflikte (Scope, Subject, Operation, Chronologie).
+8. Tatsächliche Reconciliation-Ausführung separat nachgewiesen — **nicht** durch
    P3E-01.
-8. Datenschutzstatus des Zielbestands geprüft (keine PII bei ERASE, Anonymisierung
+9. Datenschutzstatus des Zielbestands geprüft (keine PII bei ERASE, Anonymisierung
    vollständig).
 
 In P3E-01 ist maximal `REVIEW_REQUIRED` erreichbar.
@@ -77,6 +81,8 @@ In P3E-01 ist maximal `REVIEW_REQUIRED` erreichbar.
 | `completeHistory=false` oder Abdeckung fehlt | `BLOCKED` |
 | Restore-Zeitpunkt fehlt/ungültig | `BLOCKED` |
 | Restore-Identität/ARN/Account/Region falsch | `BLOCKED` |
+| Quelltabellenname fehlt/Ziel ist nicht isolierte Restore-Tabelle | `BLOCKED` |
+| App-/Worker-Detachment nicht explizit attestiert | `BLOCKED` |
 | Consumer-Scope fehlt/abweichend | `BLOCKED` |
 | Widersprüchliche Ereignisse | `BLOCKED` |
 | `PARTIALLY_COMPLETED`/`FAILED` | `BLOCKED` (keine automatische Fortsetzung) |
@@ -125,5 +131,6 @@ Regeln für die spätere Umsetzung:
 
 - Kein Restore, keine Datenänderung, kein Cutover.
 - Keine Ledger-Persistenz.
+- Detachment-Atteste werden nicht unabhängig verifiziert; sie ersetzen keine Betriebsfreigabe.
 - Keine Aussage über DSGVO-Konformität.
 - Keine produktive Freigabe durch lokale Tests.

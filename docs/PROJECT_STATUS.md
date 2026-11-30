@@ -1,6 +1,23 @@
 # Project Status — May's Orders
 
-## Datenschutz-Prüfcheckpoint 2026-11-30
+## Datenschutz-Prüfcheckpoint 2026-11-30 — Verification 02
+
+- Ausgangs-HEAD `f27f1bc`; Branch `feature/mo-dsgvo-final-verification-01` weiterverwendet.
+- Restore-Planer verlangt getrennte Quell-/Restore-Tabelle plus explizite
+  App-/Worker-Detachment-Atteste; gezielte Suite **51 PASS**. Keine AWS- oder
+  Restore-Ausführung. Persistenter unabhängiger Erasure-Ledger fehlt weiterhin;
+  Restore-feste Löschung/Cutover bleiben **BLOCKED**.
+- Retention-Empfehlungen in `docs/security/ORDER-ERASURE-RETENTION-DECISIONS.md`
+  Abschnitt 7; keine Owner-/Legal-Entscheidung oder Frist wurde gesetzt.
+- RIS-Pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f` unverändert. RIS schreibt
+  issuer-scoped Owner/GSI3, nicht MO-`subjectId`/GSI2; Datenschutz-Lookup bleibt
+  inkompatibel ohne versioniertes vertrauenswürdiges Mapping.
+- Live-Approval-Vorlage erstellt; keine Freigabe/Stackwerte vorhanden, keine
+  AWS-Aufrufe. PR #20 bleibt OPEN/DRAFT/CLEAN und ist Installer-Evidence, nicht
+  Privacy-Evidence. Keine Merge-/Deployment-Freigabe.
+- Bericht: `docs/reports/MO-DSGVO-FINAL-VERIFICATION-02.md`.
+
+## Datenschutz-Prüfcheckpoint 01 — 2026-11-30
 
 - `MO-DSGVO-FINAL-VERIFICATION-01`: Prüfbranch basiert auf main
   `e9e2926681f133b877c069903aff6c8aae6fae8c`; Matrix:
