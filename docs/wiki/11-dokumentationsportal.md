@@ -84,6 +84,7 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 | Implementation 03 Package B | Implementierung/Testnachweis; Aktivierung und Restore weiter blockiert | [`MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md) |
 | Implementation 03 Package C | lokale Retention-Deadline-Berechnung ohne Defaultfristen oder Ausführung | [`MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-C.md`](../security/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-C.md) |
 | Implementation 03 Gesamtübersicht | Branches, Nachweise und offene Rollout-/Legal-/Restore-Grenzen | [`MO-RIS-DSGVO-IMPLEMENTATION-03.md`](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03.md) |
+| Final Acceptance 04 | gemeinsame Kompatibilitätsprüfung und einzige Entscheidungsmatrix; Vorbereitungen ohne Live-/AWS-Ausführung | [`MO-RIS-DSGVO-FINAL-ACCEPTANCE-04.md`](../reports/MO-RIS-DSGVO-FINAL-ACCEPTANCE-04.md) |
 
 ## Wiki-spezifische Nachweise
 

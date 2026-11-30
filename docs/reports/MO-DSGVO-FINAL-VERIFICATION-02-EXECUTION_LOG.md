@@ -88,6 +88,13 @@ plus foreign subject/consumer isolation and legacy-unbound handling. The report
 records 7 PASS/2 failure for broader AgentOrder E2E due unavailable
 `result_envelope`/`dispatch` imports. No RIS/Mays deployment or pin change.
 
+Final Acceptance 04 checked those exact imports against the actual RIS provider
+pin `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`: both files exist there and the
+two affected AgentOrder E2E cases pass when `MO_ORDERS_SRC` points to that
+checkout. The earlier failure was from comparison source `80f340b`, not from
+the integrated pin. See `MO-RIS-DSGVO-FINAL-ACCEPTANCE-04.md` for the joint
+A/B/C compatibility, migration, installer and live-acceptance review.
+
 ## Final Implementation 03 checkpoint
 
 The package summary is `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03.md`.

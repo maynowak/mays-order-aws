@@ -85,6 +85,7 @@ The following tasks have been completed with reports in docs/reports/:
 - MO-RIS-DSGVO-IMPLEMENTATION-03 Package B → docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md; independent ledger, atomic erasure transactions, focused local tests; feature gate remains disabled, no AWS/restore/deployment.
 - MO-RIS-DSGVO-IMPLEMENTATION-03 Package C → docs/security/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-C.md; local explicit-policy deadline calculator, 8 focused tests; no defaults, TTL, deletion or legacy mutation.
 - MO-RIS-DSGVO-IMPLEMENTATION-03 consolidated package status → docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03.md; A/B/C branch SHAs, focused evidence and unresolved activation/restore boundaries.
+- MO-RIS-DSGVO-FINAL-ACCEPTANCE-04 → docs/reports/MO-RIS-DSGVO-FINAL-ACCEPTANCE-04.md; exact-pin import tests 2/2 pass; conditional A/B/C contract review, one owner/legal/key decision matrix, migration/restore and live acceptance preparation only.
 - MAYS-ORDERS-PRIVACY-SECURITY-GATE-01 → docs/reports/MAYS-ORDERS-PRIVACY-SECURITY-GATE-01.md
 - MAYS-ORDERS-PRIVACY-INTERNAL-FINALIZATION-01 → docs/reports/MAYS-ORDERS-PRIVACY-INTERNAL-FINALIZATION-01.md
 - MAYS-ORDERS-PRIVACY-TRUST-FIX-01 → docs/reports/MAYS-ORDERS-PRIVACY-TRUST-FIX-01.md

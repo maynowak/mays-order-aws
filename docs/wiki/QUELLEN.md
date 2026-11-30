@@ -35,6 +35,7 @@ Wiki-Nachweise.
 | Was implementiert Package B am Erasure-Ledger? | [`MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md); atomare Writes, pseudonyme Events, lokale Tests und deaktiviertes Terraform-Gate |
 | Wie wird Retention lokal vorbereitet? | [`MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-C.md`](../security/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-C.md); explizite Regeln/Trigger/Exceptions, nur Deadline-Berechnung, keine Aktivierung |
 | Was ist der Gesamtstand von Implementation 03? | [`MO-RIS-DSGVO-IMPLEMENTATION-03.md`](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03.md); A/B/C Branches, Tests und verbleibende Freigaben |
+| Was prüft Final Acceptance 04? | [`MO-RIS-DSGVO-FINAL-ACCEPTANCE-04.md`](../reports/MO-RIS-DSGVO-FINAL-ACCEPTANCE-04.md); exact-pin imports, Vertragskompatibilität, Legacy-/Restore-Vorbereitung und Live-Checkliste ohne Ausführung |
 
 ## Leseregeln
 

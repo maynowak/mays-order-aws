@@ -18,6 +18,10 @@
   Deadline-Rechner, **8 PASS**, keine TTL/Ausführung/Altbestandsmutation.
   Dokumentation: `docs/security/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-C.md`.
 - Paketübersicht und verbleibende Freigabegrenzen: `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03.md`.
+- Final Acceptance 04: gemeinsame A/B/C-Vertragsprüfung, exakter Pin-Importtest,
+  Legacy-/Restore-Vorbereitung und Live-Stack-Checkliste in
+  `docs/reports/MO-RIS-DSGVO-FINAL-ACCEPTANCE-04.md`; keine Migration/Live-/AWS-
+  Ausführung. Die zwei Importtests bestanden gegen den echten Pin `db4f9e7`.
 
 ## DSGVO Implementation 03 — unabhängige Arbeitspakete
 
