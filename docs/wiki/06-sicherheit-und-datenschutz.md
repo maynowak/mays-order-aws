@@ -76,6 +76,12 @@ Konfiguration und operative Aktivierung sind separate Freigabe-Gates. Die
 Entwicklung von Secret-Providern und Rotationsmechanik ist nicht mit der
 Freigabe ihres produktiven Betriebs gleichzusetzen.
 
+Ein lokaler Rechner kann mit explizit übergebenen Datenklassenregeln einen
+Deadline-Kandidaten aus Start-Ereignis und Dauer berechnen. Er erfindet keine
+Defaults und autorisiert keine Ausführung; es gibt keine TTL, Scheduler- oder
+Löschintegration. Siehe
+[Package C](../security/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-C.md).
+
 **Produktions-Privacy und Produktionsdeployment sind BLOCKED/nicht erfolgt.**
 Keinen Secret-Wert zu Testzwecken in Doku, Chat, Logs oder CLI-History
 einfügen.

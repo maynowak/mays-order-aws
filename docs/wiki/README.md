@@ -30,6 +30,10 @@ zusammenspielen und wo der belegte Entwicklungsstand endet.
   GitHub-Scan-/Alert-Verifikation **PENDING**, kein Main-Merge.
 - **`orderDescription` (F012):** optionales Freitextfeld, in `main` integriert,
   getestet und dokumentiert — **nicht deployed**.
+- **DSGVO Implementation 03 (Feature-Branch):** Package B ergänzt den
+  transaktionalen Ledger mit default-off Gate; Package C berechnet Fristen nur
+  aus expliziten Regeln. Weder Retention noch Ledger sind aktiviert; Restore,
+  Owner-/Legal-Entscheidungen und Live-Evidence bleiben offen.
 - **SKU-Empfehlung:** `items[].sku` ist frei/nicht kataloggeprüft; eigene
   Konventionen als informative Order-Art-Markierung sind dokumentiert, aber
   **kein** Routing-Ersatz für `orderType` (`api/endpoints.md` §2.1.1).

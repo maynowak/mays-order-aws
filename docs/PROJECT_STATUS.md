@@ -13,6 +13,11 @@
   Ausführung benötigen weitere Freigabe und Implementierung.
 - Evidenz: `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`;
   Feature-Fortschritt: `docs/features/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`.
+- Package C ist nach Review auf denselben Feature-Branch cherry-picked
+  (`f32f2b68f094b7c64dfb7191c9ffaae416217e70`): rein lokaler Retention-
+  Deadline-Rechner, **8 PASS**, keine TTL/Ausführung/Altbestandsmutation.
+  Dokumentation: `docs/security/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-C.md`.
+- Paketübersicht und verbleibende Freigabegrenzen: `docs/reports/MO-RIS-DSGVO-IMPLEMENTATION-03.md`.
 
 ## DSGVO Implementation 03 — unabhängige Arbeitspakete
 
@@ -20,9 +25,9 @@
   als `dec6fdb519f9c6798b855c7b74c8ff00bbc81572` gemeldet; synthetische
   Cross-Repo-Tests **41 PASS**, ein separates AgentOrder-E2E-Limit ist berichtet.
   Noch nicht in diesen Mays-Branch integriert oder unabhängig reviewed.
-- Package C ist auf `feature/mo-retention-policy-03` als
-  `f1e3c018aea069779ea450d1b4bc09ced4e72191` gemeldet; fokussiert **8 PASS**;
-  lokaler Calculator, nicht aktive Löschung. Noch nicht integriert/reviewed.
+- Package C wurde aus `feature/mo-retention-policy-03` (`f1e3c01`) reviewed und
+  in den Mays-Feature-Branch integriert (`f32f2b6`); lokaler Calculator, nicht
+  aktive Löschung.
 - RIS-Pin bleibt `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; keine Main-Merges,
   AWS-Mutationen oder Deployments.
 

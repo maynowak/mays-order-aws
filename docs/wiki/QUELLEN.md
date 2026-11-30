@@ -33,6 +33,8 @@ Wiki-Nachweise.
 | Was belegt den aktuellen technischen Privacy-Prüfstand? | [`MO-DSGVO-FINAL-VERIFICATION-01.md`](../reports/MO-DSGVO-FINAL-VERIFICATION-01.md); lokale Tests, Live-/Restore-Blocker und Cross-Repo-Lücken |
 | Welche Blocker wurden in Verification 02 bearbeitet? | [`MO-DSGVO-FINAL-VERIFICATION-02.md`](../reports/MO-DSGVO-FINAL-VERIFICATION-02.md); Retention-Empfehlungen, Restore-Gate, RIS-Vertragslücke und Live-Freigabevorlage |
 | Was implementiert Package B am Erasure-Ledger? | [`MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md); atomare Writes, pseudonyme Events, lokale Tests und deaktiviertes Terraform-Gate |
+| Wie wird Retention lokal vorbereitet? | [`MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-C.md`](../security/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-C.md); explizite Regeln/Trigger/Exceptions, nur Deadline-Berechnung, keine Aktivierung |
+| Was ist der Gesamtstand von Implementation 03? | [`MO-RIS-DSGVO-IMPLEMENTATION-03.md`](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03.md); A/B/C Branches, Tests und verbleibende Freigaben |
 
 ## Leseregeln
 

@@ -2,11 +2,12 @@
 
 ## Current status
 
-**Status:** Verification 02 was pushed as historical checkpoint; Package B of Implementation 03 is locally implemented/tested and pending its checkpoint push.
+**Status:** Verification 02 historical checkpoint retained; Package B pushed and Package C reviewed/cherry-picked; Package A remains isolated on its RIS branch.
 **Date:** 2026-11-30
 **Branch / start HEAD:** `feature/mo-dsgvo-final-verification-01` / `f27f1bc93dec2061e97b58d1f8d1febf569e3f6f`
 **Verification 02 final HEAD:** `80f340b61d6f3e3f8efa3c6acdc82840c6c08f77`
-**Current local work:** Implementation 03 Package B; see `MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`.
+**Package B commit:** `0cedc208cf8ae52fca8ffb09ca82e56064c25765`
+**Current local HEAD:** `f32f2b68f094b7c64dfb7191c9ffaae416217e70` (Package C cherry-pick; docs update pending)
 **Scope:** close concrete retention, restore, RIS-owner, and live-evidence blockers; no general inventory, AWS calls, deployment, or main merge.
 
 ## Completed checkpoint — restore gate increment
@@ -72,3 +73,9 @@ PASS; Terraform fmt/init-backend=false/validate PASS. The init used isolated
 local data dir and only added official provider checksum hashes; provider
 versions/selections did not change. No AWS operation, plan, restore, or deploy.
 See the Package B report for the remaining key/retention/export blockers.
+
+Package C was reviewed from `feature/mo-retention-policy-03` (`f1e3c01`) and
+cherry-picked onto the same Mays feature branch as `f32f2b6`. Its pure deadline
+calculator has no default period, TTL, deletion, or legacy mutation; its focused
+suite is 8/8 PASS. It reports `execution_authorized=false` for every outcome.
+Retention operation remains unimplemented pending decisions and separate scope.
