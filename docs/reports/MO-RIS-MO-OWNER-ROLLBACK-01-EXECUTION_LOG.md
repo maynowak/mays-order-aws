@@ -1,7 +1,7 @@
 # MO RIS-MO-OWNER/1 rollback — execution log
 
 **Date:** 2026-11-30  
-**Status:** Reverted, validated; revert and evidence commits ready to push.  
+**Status:** Reverted, validated, committed and pushed.  
 **Classification:** YELLOW — scoped rollback of newly developed candidate code.  
 **Branch:** `feature/mo-dsgvo-integration-05-candidate`  
 **Starting HEAD:** `3b94711`  
@@ -43,5 +43,10 @@ functionality was implemented.
   explicitly historical report mention the retired contract.
 - Secret-pattern scan of changed evidence files found no matches. The
   original pinned integration artifacts and provider pin are unchanged.
-- Revert commits are local; final docs/build checkpoint and push are pending.
+- Revert commits and final evidence were pushed to
+  `origin/feature/mo-dsgvo-integration-05-candidate`; final HEAD `6b52f50`.
+  Local and remote feature branch are aligned and clean.
+- Mays `main` remains unchanged. The consolidation branch remains present;
+  no branch deletion or force-push occurred. RIS remains on `7e0ec39`, clean
+  and unchanged by this rollback.
 - No Terraform plan/apply, AWS operation, deployment, main merge or RIS change.
