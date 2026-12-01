@@ -14,6 +14,7 @@ Kein AWS-, Terraform- oder Netzwerkzugriff.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import subprocess
 from dataclasses import dataclass
@@ -99,3 +100,103 @@ def resolve_source_identity(repo_root: Optional[Path] = None) -> SourceIdentity:
         dirty=bool(status.stdout.strip()),
         detached=symbolic.returncode != 0,
     )
+
+
+# Deployment-relevant paths: changes outside these paths must not invalidate a
+# previously approved plan when the deployment source fingerprint is unchanged.
+# Documentation-only commits are the primary case; tests are excluded because
+# they do not affect deployed infrastructure or installer runtime behavior.
+DEPLOYMENT_SOURCE_PATHS = (
+    "terraform",
+    "lambda",
+    "installer",
+    "module_builder",
+    "scripts",
+    "Mays-Order-AWS-installer",
+)
+
+_DEPLOYMENT_EXCLUDE_DIRS = {
+    ".git",
+    ".terraform",
+    "__pycache__",
+    ".mypy_cache",
+    ".pytest_cache",
+    "node_modules",
+    "dist",
+    "build",
+    ".mays-installer",
+}
+_DEPLOYMENT_EXCLUDE_SUFFIXES = (".pyc", ".pyo", ".tfplan", ".tfstate", ".tfstate.backup")
+# Deployment artifacts that must be bound even when their parent dirs are excluded.
+_DEPLOYMENT_ARTIFACT_ALLOWLIST = (
+    "lambda/dist/lambda.zip",
+    "lambda/dist/cognito_backup.zip",
+)
+
+
+def _is_allowed_deployment_artifact(root: Path, path: Path) -> bool:
+    try:
+        rel = path.resolve().relative_to(root.resolve()).as_posix()
+    except Exception:
+        return False
+    return rel in _DEPLOYMENT_ARTIFACT_ALLOWLIST
+
+
+def compute_deployment_source_fingerprint(repo_root: Optional[Path] = None) -> Optional[str]:
+    """Hash deployment-relevant source content.
+
+    Returns a sha256 hex digest over relative path + file bytes for the
+    deployment-relevant paths, or None if no relevant files are found/readable.
+    The fingerprint is used to distinguish documentation-only commits from
+    commits that change deployment behavior.
+
+    Deployment ZIPs and provider lock files are deployment inputs and must be
+    bound; unreadable required inputs fail closed (None).
+    """
+    root = Path(repo_root) if repo_root is not None else default_repo_root()
+    if not root.exists():
+        return None
+
+    files: list[Path] = []
+    for rel in DEPLOYMENT_SOURCE_PATHS:
+        target = (root / rel).resolve()
+        if not target.exists():
+            continue
+        if target.is_file():
+            files.append(target)
+            continue
+        for path in sorted(target.rglob("*")):
+            if not path.is_file():
+                continue
+            rel_parts = path.relative_to(root).parts
+            if any(part in _DEPLOYMENT_EXCLUDE_DIRS for part in rel_parts):
+                if not _is_allowed_deployment_artifact(root, path):
+                    continue
+            if path.name.endswith(_DEPLOYMENT_EXCLUDE_SUFFIXES):
+                continue
+            files.append(path)
+
+    # Ensure required deployment artifacts are present and readable.
+    for rel_artifact in _DEPLOYMENT_ARTIFACT_ALLOWLIST:
+        artifact = (root / rel_artifact).resolve()
+        if not artifact.exists() or not artifact.is_file():
+            return None
+        files.append(artifact)
+
+    if not files:
+        return None
+
+    digest = hashlib.sha256()
+    for path in sorted(set(files)):
+        try:
+            rel = path.resolve().relative_to(root.resolve()).as_posix()
+        except Exception:
+            rel = path.name
+        digest.update(rel.encode("utf-8"))
+        digest.update(b"\0")
+        try:
+            digest.update(path.read_bytes())
+        except OSError:
+            return None
+        digest.update(b"\0")
+    return digest.hexdigest()

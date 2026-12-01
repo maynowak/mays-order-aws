@@ -136,6 +136,13 @@ class InstallerCLI:
                  "LEGACY_UNKNOWN (default: block; no version is assumed)."
         )
         parser.add_argument(
+            "--allow-legacy-manifest",
+            action="store_true",
+            default=False,
+            help="Allow destroy with a legacy v1 manifest schema only; missing "
+                 "manifests and missing ownership/state evidence remain fail-closed."
+        )
+        parser.add_argument(
             "--accept-upgrade-review",
             action="store_true",
             default=False,
@@ -925,8 +932,13 @@ class InstallerCLI:
             if plan_json is None:
                 return 1
 
+            # Runner-Plan fuehrt Refresh standardmaessig aus (kein -refresh=false).
+            # Terraform 1.16.1 kann resource_drift bei Refresh ohne Drift weglassen;
+            # die Evidenz gilt nur fuer diesen gerade erzeugten, vollstaendigen Plan.
             drift_assessment = assess_plan(
-                plan_json, has_prior_state=(baseline.resources or 0) > 0
+                plan_json,
+                has_prior_state=(baseline.resources or 0) > 0,
+                refresh_executed=True,
             )
             safety_assessment = analyze_plan(plan_json)
 
@@ -955,17 +967,18 @@ class InstallerCLI:
                 if finding.resource_type in PROTECTED_RESOURCE_TYPES
                 and not getattr(finding, "benign", False)
             ]
-            if protected_drift:
+            if protected_drift and not parsed.destroy:
                 blocking_reasons.append(
                     "UPGRADE_BLOCKED_MIGRATION_REQUIRED: Drift an geschuetzten "
                     "Ressourcen: "
                     + ", ".join(f.address for f in protected_drift)
                 )
-            for finding in safety_assessment.findings:
-                blocking_reasons.append(
-                    f"UPGRADE_BLOCKED_MIGRATION_REQUIRED: {finding.address} "
-                    f"({finding.resource_type}) — {finding.reason}"
-                )
+            if not parsed.destroy:
+                for finding in safety_assessment.findings:
+                    blocking_reasons.append(
+                        f"UPGRADE_BLOCKED_MIGRATION_REQUIRED: {finding.address} "
+                        f"({finding.resource_type}) — {finding.reason}"
+                    )
             if compatibility is not None and compatibility.blocked:
                 blocking_reasons.append(
                     f"UPGRADE_BLOCKED_COMPATIBILITY: {compatibility.reason}"
@@ -1052,6 +1065,8 @@ class InstallerCLI:
         # MO-RC4-P02I-E2B: Manifest fuer die Identitaetsbindung (nur Remote-Plan).
         if remote:
             from installer.core.plan_manifest import PlanManifest
+            from installer.core.source_identity import compute_deployment_source_fingerprint
+            from installer.core.cleanup_contract import build_managed_resource_inventory
 
             manifest = PlanManifest.create(
                 saved_plan,
@@ -1062,6 +1077,7 @@ class InstallerCLI:
                 backend=backend_contract,
                 variables=var,
                 git_commit=(source_identity.commit if source_identity else None),
+                deployment_source_fingerprint=compute_deployment_source_fingerprint(),
                 source_version=(installed.version if installed and installed.status == "VERIFIED" else None),
                 target_version=context.deployment_version,
                 git_dirty=(source_identity.dirty if source_identity else None),
@@ -1081,10 +1097,18 @@ class InstallerCLI:
                 backup_expected_arn=(
                     getattr(parsed, "backup_arn", None) if backup_required else None
                 ),
+                state_lineage=getattr(baseline, "lineage", None),
+                state_serial=getattr(baseline, "serial", None),
+                managed_resource_inventory=build_managed_resource_inventory(plan_json),
             )
             manifest_path = manifest.write(saved_plan)
             print(f"  Plan manifest: {manifest_path}")
             print(f"  Plan sha256: {manifest.plan_sha256}")
+            # Keep manifest adjacent to terraform_dir plan copy for supported execution paths.
+            tf_manifest = Path(str(plan_output) + ".manifest.json")
+            if tf_manifest.resolve() != Path(manifest_path).resolve():
+                import shutil as _shutil
+                _shutil.copy2(manifest_path, tf_manifest)
 
         # Print summary using plan_result directly
         run_plan_path = saved_plan
@@ -1108,9 +1132,10 @@ class InstallerCLI:
     ) -> bool:
         """Prueft das Plan-Manifest gegen den aktuellen Kontext.
 
-        Deploy verlangt ein Manifest (Schema 2 mit Versionsbindung); Destroy
-        akzeptiert Legacy-Plaene (v1) ohne Versionsbindung, da ein Destroy kein
-        Upgrade ist.
+        Deploy verlangt ein Manifest (Schema 2 mit Versionsbindung). Destroy
+        akzeptiert Legacy-v1-Manifeste nur mit expliziter Freigabe; fehlende
+        Manifeste sind fail-closed blockiert. Verbindliche Identitaets-/Scope-/
+        Ownership-Kontrollen bleiben aktiv.
         """
         from installer.core.plan_contract import BackendContractError, load_backend_contract
         from installer.core.plan_manifest import PlanManifest
@@ -1130,10 +1155,12 @@ class InstallerCLI:
                 )
                 return False
             print(
-                "WARNING: Plan has no manifest (legacy artifact); "
-                "destroy continues with filename/context/cleanup checks only."
+                "DESTROY_MANIFEST_REQUIRED: Destroy-Plan ohne Manifest ist fail-closed "
+                "blockiert (Ownership/Drift/Bindung nicht nachweisbar). "
+                "Bitte Destroy-Plan mit `plan --remote` neu erzeugen. "
+                "Legacy-Artefakte ohne Manifest werden nicht ausgefuehrt."
             )
-            return True
+            return False
 
         try:
             backend = load_backend_contract(context.terraform_dir)
@@ -1160,6 +1187,76 @@ class InstallerCLI:
             f"workspace={manifest.workspace}, region={manifest.region}, "
             f"sha256={manifest.plan_sha256[:12]}...)"
         )
+        return True
+
+    def _verify_execution_boundary(self, context, plan_file: Path, operation: PlanOperation) -> bool:
+        """MO-INSTALLER-LIFECYCLE-REMEDIATION-01B Task 2: execution boundary.
+
+        Sequence: backend initialized by caller -> select exact workspace ->
+        verify state binding -> verify approved plan integrity. Fail-closed.
+        """
+        from installer.core.plan_contract import BackendContractError, load_backend_contract
+        from installer.core.plan_manifest import PlanManifest, sha256_file
+        from installer.core.state_baseline import capture_state_baseline, compare_state_baseline
+
+        try:
+            manifest = PlanManifest.load(plan_file)
+        except ValueError as exc:
+            print(f"Execution boundary blocked: invalid manifest: {exc}")
+            return False
+        if manifest is None:
+            print("Execution boundary blocked: manifest missing.")
+            return False
+
+        runner = self._make_runner(context)
+        try:
+            runner.ensure_workspace()
+        except Exception as exc:
+            print(f"Execution boundary blocked: workspace selection failed: {exc}")
+            return False
+
+        try:
+            current = capture_state_baseline(runner)
+        except Exception as exc:
+            print(f"Execution boundary blocked: state binding unreadable: {exc}")
+            return False
+        ok, code, message = compare_state_baseline(manifest.state_baseline, current)
+        if not ok:
+            print(f"Execution boundary blocked: state binding mismatch ({code}): {message}")
+            return False
+        # Additional manifest lineage/serial binding (Task 1/2).
+        if getattr(manifest, "state_lineage", None) and current.lineage != manifest.state_lineage:
+            print("Execution boundary blocked: state lineage mismatch vs manifest.")
+            return False
+        if getattr(manifest, "state_serial", None) is not None and current.serial != manifest.state_serial:
+            print("Execution boundary blocked: state serial mismatch vs manifest.")
+            return False
+
+        try:
+            backend = load_backend_contract(context.terraform_dir)
+        except BackendContractError as exc:
+            print(f"Execution boundary blocked: backend contract unreadable: {exc}")
+            return False
+        deployment_context = context.get_deployment_context()
+        ok, msg = manifest.verify(
+            plan_file,
+            deployment_id=deployment_context.deployment_id,
+            region=context.aws_region,
+            workspace=context.terraform_workspace,
+            backend=backend,
+            operation=operation,
+            allow_legacy_manifest=bool(getattr(manifest, "manifest_version", 2) == 1),
+        )
+        if not ok:
+            print(f"Execution boundary blocked: plan integrity/identity mismatch: {msg}")
+            return False
+
+        actual_sha = sha256_file(plan_file)
+        if actual_sha != manifest.plan_sha256:
+            print("Execution boundary blocked: plan checksum mismatch.")
+            return False
+
+        print("Execution boundary: OK (workspace selected, state binding verified, plan integrity verified)")
         return True
 
     def _load_plan_json(self, context, plan_path: Path):
@@ -1314,7 +1411,10 @@ class InstallerCLI:
         Versionsinformationen. Fehlende/unlesbare Informationen blockieren.
         """
         from installer.core.plan_manifest import PlanManifest
-        from installer.core.source_identity import resolve_source_identity
+        from installer.core.source_identity import (
+            compute_deployment_source_fingerprint,
+            resolve_source_identity,
+        )
         from installer.core.version_binding import (
             check_version_binding,
             detect_installed_version,
@@ -1343,6 +1443,7 @@ class InstallerCLI:
             installed=installed,
             allow_dirty_source=bool(getattr(parsed, "allow_dirty_source", False)),
             allow_legacy_source=bool(getattr(parsed, "allow_legacy_source", False)),
+            current_deployment_source_fingerprint=compute_deployment_source_fingerprint(),
         )
         if not check.ok:
             print(f"Upgrade version binding: BLOCKED ({check.code})")
@@ -1523,7 +1624,9 @@ class InstallerCLI:
             return 1
 
         # One authoritative artifact: the verified run-dir plan is applied
-        # directly (no copy into the Terraform working directory).
+        # directly (no copy into the Terraform working directory). The manifest
+        # stays adjacent to the plan in the run directory, where the execution
+        # boundary reads it.
         plan_file = plan_file.resolve()
         if not plan_file.exists():
             print(f"Plan file not found: {plan_file}")
@@ -1681,8 +1784,16 @@ class InstallerCLI:
 
         # Apply the plan
         print("\nApplying plan...")
-        runner = self._make_runner(context, "terraform")
-        apply_result = runner.apply(str(plan_file))
+        runner = self._make_runner(context)
+        init_result = runner.init(backend=True)
+        if not init_result.success:
+            print(f"Terraform init failed before apply: {init_result.stderr}")
+            return 1
+        # Remediation 01B execution boundary + single verified artifact:
+        # the path verified above is the path applied.
+        if not self._verify_execution_boundary(context, plan_file, PlanOperation.DEPLOY):
+            return 1
+        apply_result = runner.apply(str(plan_file.resolve()))
 
         if not apply_result.success:
             print(f"Deployment failed: {apply_result.stderr}")
@@ -1698,12 +1809,11 @@ class InstallerCLI:
         else:
             print("⚠ Could not verify Terraform state")
 
-        # Verify AWS identity
-        verify_identity = self._make_runner(context, "terraform").version()
+        verify_identity = runner.version()
         if verify_identity.success:
-            print("✓ AWS identity verified")
+            print("✓ Terraform CLI verified")
         else:
-            print("⚠ Could not verify AWS identity")
+            print("⚠ Could not verify Terraform CLI")
 
         print("\nDeployment completed successfully!")
         return 0
@@ -1774,7 +1884,7 @@ class InstallerCLI:
             plan_file,
             PlanOperation.DESTROY,
             require_manifest=False,
-            allow_legacy_manifest=True,
+            allow_legacy_manifest=bool(getattr(parsed, "allow_legacy_manifest", False)),
         ):
             return 1
 
@@ -1795,7 +1905,8 @@ class InstallerCLI:
             print("ERROR: --yes cannot bypass deployment identity mismatch.")
             return 1
 
-        # One authoritative artifact: the verified run-dir destroy plan is applied directly.
+        # One authoritative artifact: the verified run-dir destroy plan is
+        # applied directly (no copy into the Terraform working directory).
         plan_file = plan_file.resolve()
         if not plan_file.exists():
             print(f"Destroy plan file not found: {plan_file}")
@@ -1900,20 +2011,86 @@ class InstallerCLI:
 
         print()
 
-        # Safety evaluation
-        plan_json_result = self._make_runner(context).show_plan(terraform_plan_file)
-        if plan_json_result.success:
-            plan_json = json.loads(plan_json_result.stdout)
-            plan_summary = PlanResult.from_plan_json(plan_json, parsed.plan, "destroy")
-            safety = evaluate_plan_safety(plan_summary, mode="destroy")
-            print(f"Safety Analysis: {safety['status']}")
-            for check in safety.get("checks", []):
-                status_icon = {"PASS": "✓", "WARNING": "⚠", "BLOCKED": "✗"}.get(check["status"], "?")
-                print(f"  {status_icon} {check['name']}: {check['message']}")
+        # Safety evaluation + mandatory destroy execution controls
+        from installer.core.cleanup_contract import inspect_destroy_plan_resources
 
-            if safety["status"] == "BLOCKED":
-                print("\n⚠ Destroy plan blocked by safety policy")
-                return 1
+        plan_json_result = self._make_runner(context).show_plan(terraform_plan_file)
+        if not plan_json_result.success:
+            print("Destroy blocked: Plan-JSON konnte nicht gelesen werden (fail-closed).")
+            print((plan_json_result.stderr or "").strip()[:400])
+            return 1
+        try:
+            plan_json = json.loads(plan_json_result.stdout)
+        except (TypeError, ValueError) as exc:
+            print(f"Destroy blocked: Plan-JSON unlesbar (fail-closed): {exc}")
+            return 1
+
+        plan_summary = PlanResult.from_plan_json(plan_json, parsed.plan, "destroy")
+        safety = evaluate_plan_safety(plan_summary, mode="destroy")
+        print(f"Safety Analysis: {safety['status']}")
+        for check in safety.get("checks", []):
+            status_icon = {"PASS": "✓", "WARNING": "⚠", "BLOCKED": "✗"}.get(check["status"], "?")
+            print(f"  {status_icon} {check['name']}: {check['message']}")
+        if safety["status"] == "BLOCKED":
+            print("\n⚠ Destroy plan blocked by safety policy")
+            return 1
+
+        # Complete deletion inventory (mandatory before execution)
+        resource_changes = plan_json.get("resource_changes") or []
+        delete_inventory = []
+        for change in resource_changes:
+            if not isinstance(change, dict):
+                continue
+            actions = (change.get("change") or {}).get("actions") or []
+            addr = str(change.get("address") or "<unknown>")
+            delete_inventory.append((addr, [str(a) for a in actions]))
+        print(f"Deletion inventory: {len(delete_inventory)} resource change(s)")
+        for addr, actions in delete_inventory:
+            print(f"  - {addr}: {actions}")
+
+        # Manifest-bound ownership/drift checks: fail closed on unknown/unresolved evidence
+        try:
+            from installer.core.plan_manifest import PlanManifest
+            manifest = PlanManifest.load(plan_file)
+        except Exception:
+            manifest = None
+        if manifest is None:
+            print(
+                "Destroy blocked: manifest missing; resource ownership cannot be "
+                "verified from manifest binding. Provide a manifest-bound destroy plan."
+            )
+            return 1
+
+        drift_status = getattr(manifest, "drift_status", None)
+        if drift_status == "DRIFT_UNKNOWN":
+            print(
+                "Destroy blocked: drift/ownership status unresolved in manifest "
+                f"(drift_status={drift_status!r})."
+            )
+            return 1
+        if drift_status in (None, ""):
+            print(
+                "Destroy blocked: manifest has no drift_status evidence; "
+                "cannot confirm drift/ownership state (fail-closed)."
+            )
+            return 1
+
+        expected_account = str(getattr(getattr(context, "aws_execution_context", None), "account_id", "") or "")
+        resource_errors = inspect_destroy_plan_resources(
+            plan_json,
+            project_name=context.project_name,
+            manifest=manifest,
+            expected_account=expected_account,
+            expected_region=getattr(context, "aws_region", ""),
+            expected_workspace=getattr(context, "terraform_workspace", ""),
+            expected_state_key=state_key,
+            expected_backend=backend.comparison_dict(),
+        )
+        if resource_errors:
+            print("Destroy blocked: mandatory resource-scope/ownership checks failed.")
+            for err in resource_errors:
+                print(f"  - {err}")
+            return 1
 
         # Approval gate
         if not parsed.yes:
@@ -1925,8 +2102,15 @@ class InstallerCLI:
 
         # Apply the destroy plan
         print("\nApplying destroy plan...")
-        runner = self._make_runner(context, "terraform")
-        destroy_result = runner.destroy(str(plan_file))
+        runner = self._make_runner(context)
+        init_result = runner.init(backend=True)
+        if not init_result.success:
+            print(f"Terraform init failed before destroy: {init_result.stderr}")
+            return 1
+        # Remediation 01B execution boundary + single verified artifact.
+        if not self._verify_execution_boundary(context, plan_file, PlanOperation.DESTROY):
+            return 1
+        destroy_result = runner.destroy(str(plan_file.resolve()))
 
         if not destroy_result.success:
             print(f"Destruction failed: {destroy_result.stderr}")

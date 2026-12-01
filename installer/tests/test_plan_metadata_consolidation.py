@@ -155,10 +155,16 @@ class TestSingleArtifactIdentity(unittest.TestCase):
 
     def test_apply_and_destroy_use_verified_path(self):
         source = Path("installer/cli/main.py").read_text(encoding="utf-8")
-        self.assertIn("runner.apply(str(plan_file))", source)
-        self.assertIn("runner.destroy(str(plan_file))", source)
+        # MO-INSTALLER-FINAL-CONSOLIDATION-02: the verified, resolved run-dir
+        # artifact is the applied artifact; the execution boundary runs first.
+        self.assertIn("apply_result = runner.apply(str(plan_file.resolve()))", source)
+        self.assertIn("destroy_result = runner.destroy(str(plan_file.resolve()))", source)
         self.assertNotIn('runner.apply(str(Path.cwd() / parsed.plan))', source)
         self.assertNotIn('runner.destroy(str(Path.cwd() / parsed.plan))', source)
+        self.assertIn(
+            "self._verify_execution_boundary(context, plan_file, PlanOperation.DEPLOY)", source)
+        self.assertIn(
+            "self._verify_execution_boundary(context, plan_file, PlanOperation.DESTROY)", source)
 
     def test_plan_flow_writes_no_timestamp_duplicate(self):
         source = Path("installer/cli/main.py").read_text(encoding="utf-8")
