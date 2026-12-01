@@ -2089,3 +2089,15 @@ Report prepared for commit and push.
 - **Contract:** `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md` (authoritative). Gaps G1–G10 recorded, not silently changed.
 - **Correction found:** `rc4-security-patch` release documentation states destroy gates (manifest-bound ownership, drift block, refusal without manifest) that exist only on PR #20, not on the release revision. No republication performed; correction pending owner decision.
 - **Not done:** no AWS operation, no remote plan, no apply/destroy, no state change, no artefact deletion, no main merge, no tag change.
+
+## 2026-12-01 — MO-INSTALLER-FINAL-CONSOLIDATION-02 (Orders integration)
+
+- **Branch:** `feature/mo-installer-plan-metadata-consolidation-01` (PR #22, draft) · base `origin/main` `e9e2926` · integrated PR #20 head `6be8b46`. Report: `docs/reports/MO-INSTALLER-FINAL-CONSOLIDATION-02-EXECUTION-LOG.md`.
+- **Integration:** merge with 2 conflicted files (`docs/AI_AUDITLOG.md` append-only, `installer/cli/main.py` 4 hunks). Resolution keeps both guarantees: single run-dir artifact (no Terraform-dir copy) **and** `init` → `_verify_execution_boundary` → execute the verified resolved path. Both auditlog entry groups preserved. Merge `a92039f`.
+- **Guarantees verified in code:** one execution authority; boundary reuses `PlanManifest`/`compare_state_baseline`/`load_backend_contract` (no second validator); run membership still fail-closed; destroy manifest now required, drift evidence required, `DRIFT_UNKNOWN` blocked, deletion inventory + ownership/scope + cleanup contract retained; `--allow-legacy-manifest` is schema-only.
+- **H2 version/phase:** filename comparison stays advisory; the binding gate `_verify_version_binding` blocks. Contract G2 clarified, no code change.
+- **Tests:** full installer suite **775 OK, 2 skipped** (761 remediation baseline + 14 consolidation regressions); compileall PASS; `terraform fmt -check -recursive` PASS; `git diff --check` PASS; secret scan 0.
+- **CI:** new job `installer-tests` in the existing `security.yml` (no new workflow). Head `4f6388f` run [46575593233](https://github.com/maynowak/mays-order-aws/actions/runs/46575593233) SUCCESS, 6/6 checks. First attempt `b3eab3c` failed on two Terraform-binary tests; fixed by `skipUnless` (no test weakened). Clean runner: 10 skipped (9 Terraform-dependent + 1 pre-existing pair).
+- **Contract:** `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md` — G1 closed, G9 branch-closed, G10 closed, G2 clarified, §13 consolidation record.
+- **Release defect:** published `rc4-security-patch` (revision `e9e2926`) claims destroy gates and `Destroy blocked: manifest missing`; neither exists on `e9e2926` (`cli/main.py:1786-1787` `require_manifest=False, allow_legacy_manifest=True`; the warning path is `cli/main.py:1132-1141`). Correction prepared in `docs/reports/MO-RC4-SECURITY-PATCH-ERRATA-01.md`; **no** tag/asset/PDF/release change.
+- **Not done:** no AWS operation, no remote plan, no apply/destroy, no state change, no artifact deletion, no provider upgrade, no new PR, no main merge, no tag change, no republication.
