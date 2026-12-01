@@ -50,17 +50,17 @@ Apply/Destroy 900 s (Env-Overrides, fail-closed).
 
 | Schritt | Kommando / Aktion | Gate |
 |---|---|---|
-| S0 Preflight | `git status` clean, HEAD-Abgleich, `./Mays-Order-AWS-installer identity` | Identität/Region |
-| S1 Validate | `./Mays-Order-AWS-installer --profile mayaws --region eu-central-1 validate` | `terraform init/validate` PASS |
-| S2 Plan | `… --project-name mays-orders-qa-consolidated-01 --environment Development --run-dir .mays-installer/runs plan --remote --out terraform/<identity>.tfplan` | Policy Gate PASS; erwartet **~58 create**, 0 update/replace/delete |
+| S0 Preflight | `git status` clean, HEAD-Abgleich, `./Mays-Order-AWS-installer --profile mayaws --region eu-central-1 identity` | Identität/Region |
+| S1 Validate | `./Mays-Order-AWS-installer --profile mayaws --region eu-central-1 --project-name mays-orders-qa-consolidated-01 --environment Development --run-dir .mays-installer/runs validate --output text` | `terraform init/validate` PASS |
+| S2 Plan | `./Mays-Order-AWS-installer --profile mayaws --region eu-central-1 --project-name mays-orders-qa-consolidated-01 --environment Development --run-dir .mays-installer/runs plan --remote --out terraform/mays-orders-qa-consolidated-01.tfplan` — Autorität ist die **Run-Dir-Kopie**, nicht `--out` (Contract §3.2/§3.3) | Policy Gate PASS; erwartet **~58 create**, 0 update/replace/delete |
 | S3 **Approval Plan** | Menschliche Freigabe des exakten Run-Plans | Plan-JSON, Policy, Identität, State-Baseline, Manifest-SHA |
-| S4 Deploy | `ALLOW_AWS_OPERATIONS=true DRY_RUN=false … deploy --plan <run-dir>/plans/<identity>.tfplan --yes` | Manifest/Boundary/State-Baseline vor Apply |
-| S5 Verify | `state`, `output`, `identity`; AWS-Spot-Checks (STS-Account, Workspace, Tags, ~58 managed, keine Fremdressource) | keine Drift/Fremdressourcen |
+| S4 Deploy | `ALLOW_AWS_OPERATIONS=true DRY_RUN=false ./Mays-Order-AWS-installer --profile mayaws --region eu-central-1 --project-name mays-orders-qa-consolidated-01 --environment Development --run-dir .mays-installer/runs deploy --plan .mays-installer/runs/<run-id>/plans/mays-orders-qa-consolidated-01.tfplan --yes` | Manifest/Boundary/State-Baseline vor Apply |
+| S5 Verify | `state list`, `output`, `identity`; AWS-Spot-Checks (STS-Account, Workspace, Tags, ~58 managed, keine Fremdressource) | keine Drift/Fremdressourcen |
 | S6 E2E | `tests/test_e2e_async_order.py` (Auth, API, DDB, Worker, DLQ, Observability, Backup-Config) + Cleanup | 9/9 PASS |
 | S7 **Privacy-E2E (separat)** | `tests/test_privacy_e2e.py` + Harness, **eigene Freigabe und eigene Evidenz** | Erasure/Consent checks, getrennt von S6 |
-| S8 Destroy-Plan | `… plan-destroy --remote --out .mays-installer/runs/<run>/plans` | Policy Gate; erwartet ~58 delete, keine Fremdressource |
+| S8 Destroy-Plan | `./Mays-Order-AWS-installer --profile mayaws --region eu-central-1 --project-name mays-orders-qa-consolidated-01 --environment Development --run-dir .mays-installer/runs plan-destroy --remote --out terraform/mays-orders-qa-consolidated-01-destroy.tfplan` | Policy Gate; erwartet ~58 delete, keine Fremdressource |
 | S9 **Approval Destroy** | Menschliche Freigabe des exakten Destroy-Plans | vollständige Deletion-Inventory, Ownership/Scope |
-| S10 Destroy | `ALLOW_AWS_OPERATIONS=true DRY_RUN=false … destroy --plan <run>/plans/<identity>.tfplan --yes` | Manifest/Boundary/Drift-Ownership |
+| S10 Destroy | `ALLOW_AWS_OPERATIONS=true DRY_RUN=false ./Mays-Order-AWS-installer --profile mayaws --region eu-central-1 --project-name mays-orders-qa-consolidated-01 --environment Development --run-dir .mays-installer/runs destroy --plan .mays-installer/runs/<run-id>/plans/mays-orders-qa-consolidated-01-destroy.tfplan --yes` | Manifest/Boundary/Drift-Ownership |
 | S11 Residual Audit | `terraform state list` = 0; AWS-Spot-Checks: keine `mays-orders-qa-consolidated-01-*`; Buckets leer/entfernt; Lock frei; Shared Backend + RIS unverändert | 0 Restressourcen |
 
 **Abbruchkriterien (STOP, keine Retries/Force):** Policy FAIL, unerwartete Plan-Diffs/Fremdressourcen,
@@ -71,10 +71,15 @@ Abschlussbericht + Auditlog nach realer Ausführung.
 
 ## 4. Konkrete nächste Plan-Freigabe (Owner)
 
-1. **Freigabe zum Remote-Plan** für `mays-orders-qa-consolidated-01` (S1+S2). Der Remote-Plan ist eine
-   AWS-Lese-/Backend-Operation und war in diesem Auftrag ausdrücklich ausgeschlossen.
-2. Nach Plan: Prüfung von Diff (erwartet ~58 create), Policy-Gate-Ausgabe, Manifest-SHA, State-Baseline.
+**Freigabegegenstand:** Ausführung von S0–S2 für `mays-orders-qa-consolidated-01` (gelesen: AWS
+STS/Backend, geschrieben: nur Run-Dir-Artefakte). **Kein Apply.**
+
+1. Freigabe erteilen zu: `validate` + `plan --remote` mit dem oben genannten Kommando (S1/S2).
+2. Prüfkriterien nach dem Plan: Diff = **~58 create / 0 update / 0 replace / 0 delete**; Policy Gate
+   `PASS`; Manifest-SHA-256 und Run-ID im Run-Verzeichnis; State-Baseline `0 Ressourcen` (neuer
+   Workspace, kein Altstate); Deployment-Identität `240571105849:mays-orders-qa-consolidated-01:Development`.
 3. Erst danach **separate** Deploy-Freigabe (S4), danach getrennte Destroy-Freigabe (S10).
+4. Bei Abweichung (Fremdressource, unerwartete Diffs, Identity-Mismatch): STOP, keine Wiederholung.
 
 ## 4a. Evidenz-Commit
 
