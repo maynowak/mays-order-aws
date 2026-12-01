@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import shutil
 import tempfile
 import unittest
 from contextlib import ExitStack, redirect_stdout
@@ -1373,6 +1374,7 @@ class TestD8CICD(unittest.TestCase):
             self.assertNotIn("aws_access_key_id", content)
             self.assertNotIn("secret_access_key", content)
 
+    @unittest.skipUnless(shutil.which("terraform"), "terraform binary not available")
     def test_terraform_fmt_check(self):
         """Test that Terraform code passes fmt check."""
         import subprocess
@@ -1387,6 +1389,7 @@ class TestD8CICD(unittest.TestCase):
             # terraform fmt doesn't require init
             self.assertEqual(result.returncode, 0, f"terraform fmt failed in {tf_dir}: {result.stdout}")
 
+    @unittest.skipUnless(shutil.which("terraform"), "terraform binary not available")
     def test_terraform_validate(self):
         """Test that Terraform code validates (requires init)."""
         import subprocess
