@@ -2117,3 +2117,17 @@ Report prepared for commit and push.
 - **Next action:** owner approval for the remote plan (S1/S2); deploy and destroy each require separate explicit approvals.
 - **Evidence commit:** `451ec49` (report + auditlog + PROJECT_STATUS note) — CI run [46716176282](https://github.com/maynowak/mays-order-aws/actions/runs/46716176282) **6/6 success** on the exact head; PR #22 remains draft/MERGEABLE.
 - **Not done:** no AWS call, no remote plan, no apply/destroy, no state change, no artefact deletion, no installer code change, no main merge, no tag/release change.
+
+## 2026-12-01 — MO-AWS-STANDARD-LIFECYCLE-QA-03A (S0–S2)
+
+- **Status:** `S0–S2 COMPLETE` — `STOP — S3 DEPLOY APPROVAL REQUIRED`. Report: `docs/reports/MO-AWS-STANDARD-LIFECYCLE-QA-03A-EXECUTION.md`.
+- **Branch/HEAD:** `test/mo-aws-standard-lifecycle-qa-03a` on accepted source `ae3037b6dd794d2735d8b3dfbef8e09b5879e82a` (PR #22, ACCEPTANCE-03). No installer code change.
+- **S0:** account `240571105849` (`user/Mayaws`), region `eu-central-1`; state key `env:/mays-orders-qa-consolidated-01/terraform.tfstate` absent (404) and no lock item before planning; no name collisions (0 Cognito/DynamoDB/Lambda/SQS/S3/API); lambda zips + provider lock byte-identical to `origin/main`; plan uses default refresh (no `-refresh=false`).
+- **S1:** `validate` → `Validation READY: 13 passed, 0 failed, 0 warned, 0 skipped` (run `20261201-195352`).
+- **S2:** `plan --remote --out /tmp/opencode/qa03a-plan-export-20261201-01` → success (run `20261201-195408`); backend `s3://…/env:/mays-orders-qa-consolidated-01/terraform.tfstate`; init+validate PASS; source `ae3037b` dirty=false.
+- **Plan:** 58 add / 0 change / 0 destroy / 0 replace (+6 local `aws_iam_policy_document` reads); `complete=true`, `errored=false`; all names namespaced `mays-orders-qa-consolidated-01`, 0 static foreign `mays-orders` references.
+- **Gates:** Policy Gate `PASS` (0 violations); manifest v2 auto-generated and `verify_ok=True`; drift `NO_DRIFT`, noop `CHANGES_PLANNED`, 0 drift findings; classification 35 SAFE / 23 REVIEW / 0 CRITICAL; readiness `REVIEW_REQUIRED` with `blockingReasons=[]`, `migrationRequired=[]`; read-only execution-boundary probe `OK`.
+- **Binding:** state `NO_STATE`, 0 resources, serial 1, lineage `1d22d69e-4ff1-8259-8e3d-edc8e0bf6390` (matches manifest and S3 object, 181 bytes); managed inventory `[]`; deployment fingerprint `5b14b76c515e20e1cc5a5bd9e553ab35047aaaaf4ed9fca7c3e005ed0358303a`.
+- **Authoritative artefacts:** run-dir plan SHA-256 `90e546e390ca34fcc3ded7ba2762497c5885dfaf469bd4365fa6ec907006df0e`; manifest SHA-256 `77cfd9919d555a67a0cfe120486cddf9cbe7bb83dadc110d7ad9dfccc784aba6`; export copy identical and non-authoritative.
+- **Observation (no mutation):** a manual `terraform state list` without `AWS_PROFILE` hit foreign account `992382612204` and failed on DynamoDB lock (`AccessDenied`); repeated with `mayaws` → 0 resources. No state/resource change.
+- **Not done:** no apply, no destroy, no retry, no installer code change, no main merge, no tag/release change. `--accept-upgrade-review` is not required for the deploy step (compatibility status n/a).
