@@ -2101,3 +2101,18 @@ Report prepared for commit and push.
 - **Contract:** `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md` — G1 closed, G9 branch-closed, G10 closed, G2 clarified, §13 consolidation record.
 - **Release defect:** published `rc4-security-patch` (revision `e9e2926`) claims destroy gates and `Destroy blocked: manifest missing`; neither exists on `e9e2926` (`cli/main.py:1786-1787` `require_manifest=False, allow_legacy_manifest=True`; the warning path is `cli/main.py:1132-1141`). Correction prepared in `docs/reports/MO-RC4-SECURITY-PATCH-ERRATA-01.md`; **no** tag/asset/PDF/release change.
 - **Not done:** no AWS operation, no remote plan, no apply/destroy, no state change, no artifact deletion, no provider upgrade, no new PR, no main merge, no tag change, no republication.
+
+## 2026-12-01 — MO-INSTALLER-FINAL-ACCEPTANCE-03 (final review + lifecycle preparation)
+
+- **Status:** `ACCEPTED FOR STANDARD LIFECYCLE QA` — READY FOR STANDARD LIFECYCLE QA. Report: `docs/reports/MO-INSTALLER-FINAL-ACCEPTANCE-03.md`.
+- **Branch/HEAD:** `feature/mo-installer-plan-metadata-consolidation-01` (PR #22, draft) at `cae8decdf5c5214849ca2c4f16d4f96b2539ee45` (= EXPECTED_HEAD); base `origin/main` `e9e2926681f133b877c069903aff6c8aae6fae8c` (= EXPECTED_MAIN).
+- **PR #20 contained:** `6be8b46229721e60046e3f02997fd179fabf117c` is an ancestor; merge commit `a92039f` (2 parents); PR20 artefacts present in the tree (`installer/core/drift.py`, `test_drift_safety.py`, remediation evidence).
+- **CI on exact HEAD:** 6/6 `success` — Security Gate, CodeQL, Mays-Orders-AWS Security Dependency Detector, Dependency Change Detection, CodeQL Analysis / Analyze (python), Installer Unit Tests (run `46576034342`).
+- **Historical contracts:** contract §7 compatibility rules unchanged; local installer suite **775 OK, 2 skipped** (Terraform 1.16.1), `python3 -m compileall -q installer` PASS, `terraform fmt -check -recursive` PASS; clean-runner skips (10) documented, no test weakened.
+- **Single plan authority:** verified path `<run-base>/<run-id>/plans/<identity>.tfplan` verified via `verify_plan_integrity`, executed as `plan_file.resolve()` (`installer/cli/main.py:1647/1794/1796`, `1927/2111/2113`); no copy into the Terraform dir.
+- **Integrity/binding:** manifest adjacent + SHA-256; `_verify_execution_boundary` after `init` (deployment identity, state baseline/lineage/serial, manifest); destroy requires manifest (fail-closed), `--allow-legacy-manifest` schema-only; drift evidence required, `DRIFT_UNKNOWN` blocked.
+- **Upgrade/cleanup safety:** upgrade-readiness gates, destroy policy/ownership/scope and cleanup contract unchanged (covered by the 775-test suite); retention `cleanup_old_runs(keep_last)` deliberately untouched (G7).
+- **Documented edge cases:** G1/G9/G10/G11/G12/G13/G14 closed, G2 clarified; G3–G8 remain open and documented; `rc4-security-patch` errata prepared (owner publication).
+- **Lifecycle QA prepared (not executed):** new isolated workspace `mays-orders-qa-consolidated-01` (`Development`, `eu-central-1`, profile `mayaws`), own state key, no reuse of `mays-orders-rc4`; sequence Validate → Plan → Approval → Deploy → Verify → E2E → Privacy-E2E (separate) → Destroy-Plan → Approval → Destroy → Residual Audit; external process timeout 1 200 000 ms.
+- **Next action:** owner approval for the remote plan (S1/S2); deploy and destroy each require separate explicit approvals.
+- **Not done:** no AWS call, no remote plan, no apply/destroy, no state change, no artefact deletion, no installer code change, no main merge, no tag/release change.

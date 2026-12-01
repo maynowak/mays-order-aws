@@ -53,6 +53,9 @@ RC4 v0.6.0-rc.1 Status:
 [x] Main-Merge abgeschlossen (82f7ae1)
 [x] Main-Push abgeschlossen
 [!] Produktivdeployment: NICHT durchgeführt
+[x] MO-INSTALLER-FINAL-ACCEPTANCE-03 (PR #22): accepted for standard lifecycle QA;
+    CI 6/6 on `cae8dec`; lifecycle QA prepared for `mays-orders-qa-consolidated-01`
+    (plan/deploy/destroy each gated, not executed)
 
 Current Checkpoint:
 main 0fc8972 — RC4 v0.6.0-rc.1 released; feature `MO-ORDER-DESCRIPTION-01`
