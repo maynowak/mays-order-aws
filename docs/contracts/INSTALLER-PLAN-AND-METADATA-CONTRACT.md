@@ -4,7 +4,10 @@
 **Mirrored by reference:** Mays Recruiting Intelligence System (RIS) — `docs/installer/PLAN-AND-METADATA-CONTRACT-REF.md` pins this file by commit.
 **Scope:** local directory layout, saved-plan artefact identity, manifest and metadata sources, plan lifecycle, compatibility rules.
 **Out of scope:** Terraform design, remote backend paths, provider versions, AWS operations.
-**Evidence date:** 30 November 2026 (code on `origin/main` `e9e2926`; see §9 for the remaining gaps).
+**Evidence date:** 30 November 2026, revised for the consolidated branch (see §13 provenance).
+**Scope of evidence:** code on `feature/mo-installer-plan-metadata-consolidation-01` after the controlled
+integration of PR #20 (remediation 01A–01E). `origin/main` `e9e2926` does **not** contain the report gates
+described in §4/§9; §10 states the difference explicitly. Remaining gaps: §9.
 
 Labels: **ENFORCED** = checked by code and tests · **DOCUMENTED** = written contract, not fully enforced · **GAP** = known difference, see §9.
 
@@ -60,7 +63,7 @@ Temporary working directories (not authoritative, may be recreated):
 | `plan` (offline) | `--out` optional | canonical name in terraform dir | none (offline dry run) |
 | `plan --remote` | `--out <dir or identity .tfplan>` required | `resolve_plan_output` (`installer/core/plan_contract.py`) | manifest written beside the saved run copy |
 | `deploy` | `--plan <path>` or auto-detect latest in run base | path must be run-membership | manifest required; identity, version binding, state baseline, drift, policy |
-| `destroy` | `--plan <path>` or auto-detect latest | path must be run-membership | manifest **optional with warning** (legacy allowed — GAP, §9) |
+| `destroy` | `--plan <path>` or auto-detect latest | path must be run-membership | manifest **required** (fail-closed); `--allow-legacy-manifest` only relaxes the *schema* version (v1), never the presence |
 | `plan-destroy` | as `plan --destroy` | as `plan` | as `plan` |
 
 ### 3.2 `--run-dir`, `--out`, `--terraform-dir`
@@ -99,10 +102,10 @@ Identity, resource metadata and approval metadata are kept logically separate.
 | **Plan** | run ID | `context.run_id` | `core/context.py` | run directory name | `expected_run_id` parameter exists but is not enforced — GAP |
 | **Manifest** | schema version | `MANIFEST_VERSION = 2` | `core/plan_manifest.py` | `verify` | missing `manifest_version` defaults to 2 — GAP |
 | **Manifest** | key style | snake_case top-level; camelCase only for read-compatibility aliases | `plan_manifest.py` (`to_dict`, `from_dict`) | `from_dict` | nested `StateBaseline` / backup payloads are camelCase |
-| **Drift** | drift status | `resource_drift` in plan JSON (refresh) | `core/drift.py` | manifest `drift_status`, deploy/destroy gate | PR #20 (01E): absent field is `NO_DRIFT` only with bound refresh evidence; otherwise `DRIFT_UNKNOWN` (fail-closed) |
+| **Drift** | drift status | `resource_drift` in plan JSON (refresh) | `core/drift.py` | manifest `drift_status`, deploy/destroy gate | 01E (integrated here): absent field is `NO_DRIFT` only with bound refresh evidence (complete, non-errored plan); otherwise `DRIFT_UNKNOWN` (fail-closed) |
 | **Readiness** | readiness, compatibility | `core/upgrade_readiness.py` | upgrade report | `--upgrade` only, never applies | |
 | **Approval** | human approval | explicit operator decision; `--yes` only skips the prompt | CLI | none in code beyond prompt | approval is not stored as a machine record |
-| **Ownership** | protected resources, ownership | plan JSON + prior state | `core/cleanup_contract.py` / `drift.py` | destroy safety evaluation | the manifest-bound ownership gate is on PR #20 (01C), not on `main` — GAP |
+| **Ownership** | protected resources, ownership | plan JSON + prior state | `core/cleanup_contract.py` / `drift.py` | destroy safety evaluation | manifest-bound ownership gate present on this branch (01C, integrated); absent on `origin/main` — see §10 |
 
 ## 5. Plan lifecycle
 
@@ -141,7 +144,7 @@ Plans are never applied from the Terraform directory and never from an external 
 
 ## 7. Compatibility rules
 
-1. **Legacy artefacts.** A plan without manifest is not deployable (ENFORCED). Destroy accepts it with a warning (GAP §9, owner decision pending).
+1. **Legacy artefacts.** A plan without manifest is neither deployable nor destroyable (ENFORCED, fail-closed). `--allow-legacy-manifest` permits a **v1 schema** manifest to be verified by the v1 reader; it never permits a missing manifest and never relaxes ownership, state or drift evidence.
 2. **Snake/camel.** Writers emit snake_case top-level manifest keys. Readers accept the listed camelCase aliases (`from_dict`). Nested payloads keep their documented camelCase. New readers must accept both for any key already in use. No new schema version is introduced by this contract.
 3. **Filename.** The identity filename is a locator and a consistency check. It is **never** the sole identity authority. Deploy requires the manifest; destroy currently accepts filename + context checks when no manifest exists (GAP).
 4. **Schema changes.** A change to manifest semantics requires a `MANIFEST_VERSION` bump, a reader for the old version, and tests. None is proposed here.
@@ -168,16 +171,16 @@ RIS equivalents (to be used by reference, not duplicated): `installer/artifacts.
 
 | ID | Gap | Impact | Decision owner / status |
 |---|---|---|---|
-| G1 | Destroy accepts a legacy plan without manifest (`allow_legacy_manifest=True`, existing test asserts it) | a destroy without manifest-bound identity can run | owner decision; not changed in this consolidation |
-| G2 | Version/phase mismatch on deploy and destroy only warns; H2 documentation states it blocks | identity-metadata mismatch is not blocking | owner decision; code change needs tests |
+| G1 | Destroy legacy plan without manifest | **closed by integration**: destroy is fail-closed on a missing manifest; `--allow-legacy-manifest` is schema-only (v1) | closed |
+| G2 | Filename version/phase mismatch on deploy and destroy only warns; H2 documentation reads as blocking | advisory only — the **binding** gate `_verify_version_binding` (target version, source commit, dirty state, deployment source fingerprint) blocks before apply/destroy | clarified, no code change: binding is authoritative, filename metadata is advisory |
 | G3 | `PlanMetadata.git_commit` always `null` | metadata incomplete; manifest carries the real commit | low risk; fix when metadata is next touched |
 | G4 | `manifest_version` missing → defaults to 2 | legacy manifest passes the version gate | small change pending decision on legacy readers |
 | G5 | `verify_plan_integrity` ignores `expected_run_id` | run-id binding is not enforced | candidate for next hardening |
 | G6 | `plan_integrity.py` `verify_plan_with_context` uses undefined names (dead code) | none at runtime (no production caller) | delete or repair in a separate change |
 | G7 | `cleanup_old_runs` ignores `keep_last` | retention behaviour differs from its signature | owner retention decision; no automatic deletion allowed by this task |
 | G8 | `PlanSequenceManager` default base is the relative `.mays-installer/runs` of the working directory | sequence not bound to `--run-dir` | candidate with G5 |
-| G9 | Destroy ownership and drift gates (manifest-bound resource scope, deletion inventory, `DRIFT_UNKNOWN` block) exist on PR #20 (01C), **not** on `main` | release documentation of the `main` revision must not claim them | correction required in release documentation (see §10) |
-| G10 | Drift classifier: absent `resource_drift` is `DRIFT_UNKNOWN` on `main` | blocks plans with `UPGRADE_DRIFT_UNVERIFIED` | fix 01E on PR #20 (refresh evidence bound to a complete, non-errored plan; invalid field content stays fail-closed) |
+| G9 | Destroy ownership and drift gates exist on this consolidated branch (01C/01E), **not** on `origin/main` `e9e2926` | statements about the `main` revision must not claim them | branch-level closed; release-documentation correction still open (§10) |
+| G10 | Drift classifier absent-`resource_drift` handling | `origin/main` blocks with `UPGRADE_DRIFT_UNVERIFIED` even for valid refresh evidence | **closed on this branch** by 01E; invalid/absent refresh evidence stays fail-closed |
 | G11 | `verify_plan_context_match` and `verify_plan_integrity` were fail-open | **fixed in this consolidation** (fail-closed + tests) | closed |
 | G12 | Deploy/destroy applied the original path while the copy was verified | **fixed in this consolidation** (apply the verified path, no copy) | closed |
 | G13 | A second plan copy was written into a timestamp run dir without manifest | **fixed in this consolidation** (removed) | closed |
@@ -186,6 +189,10 @@ RIS equivalents (to be used by reference, not duplicated): `installer/artifacts.
 ## 10. Documentation correction (release `rc4-security-patch`)
 
 The published `rc4-security-patch` documentation states, for destroy, a manifest-bound ownership and drift gate and a refusal without manifest. On the release revision `e9e2926` those gates are **not** present (G1, G9). The correct statement for that revision is: destroy requires a valid plan in run membership, runs the safety analysis and cleanup-contract checks, and accepts a legacy plan without manifest with a warning. The manifest-bound gate belongs to PR #20. A correction in the release package is pending owner decision (no republication performed).
+
+**Why the correction is still needed:** the release revision is `origin/main` `e9e2926`. The consolidated branch
+changes the *next* revision, not the published one. The release documents must therefore either state the
+`e9e2926` behaviour or be re-issued for a later revision.
 
 ## 11. CLI examples (existing commands only)
 
@@ -219,3 +226,28 @@ Placeholders in angle brackets are operator inputs. No value in this file is a c
 
 - Changes to this contract need an entry in `docs/AI_AUDITLOG.md`, a test change, and an update of the RIS reference pin.
 - Historical reports are not rewritten. New reports reference this contract.
+
+## 13. Consolidation record (controlled integration)
+
+**Branches:** `feature/mo-installer-plan-metadata-consolidation-01` (Orders, PR #22) integrated PR #20
+(`feature/mo-installer-lifecycle-remediation-01`, head `6be8b46`) by merge; both branch from `origin/main`
+`e9e2926`. Merge commit: see `git log --merges -1` on the branch.
+
+**Conflict surface:** three files — `docs/AI_AUDITLOG.md`, `installer/cli/main.py`, `installer/terraform/runner.py`
+(auto-merged). The audit log keeps both entry groups in chronological order.
+
+**Resolution rules applied**
+
+| Rule | Result |
+|---|---|
+| One execution authority | The run-dir plan plus adjacent manifest is the artifact that is verified *and* applied. No copy into the Terraform directory (PR #22 rule) — therefore the manifest stays adjacent for the boundary check. |
+| One validation sequence | `terraform init` → `_verify_execution_boundary` → apply/destroy. The boundary re-verifies state binding and manifest integrity **after** init (TOCTOU defence); it composes the existing `PlanManifest`, `compare_state_baseline`, `load_backend_contract` routines and adds no second validator implementation. |
+| Pre-approval gates preserved | Manifest requirement, version binding, state baseline, backup gate, upgrade readiness/safety stay before the human approval prompt, unchanged. |
+| Destroy gates preserved | Manifest required, drift status evidence required, `DRIFT_UNKNOWN` blocked, complete deletion inventory, ownership/scope checks, cleanup contract after destroy. |
+| Run membership preserved | `verify_plan_integrity` still rejects plans outside `<run-base>/*/plans/`; the boundary cannot admit a foreign plan. |
+
+**Evidence:** installer suite 775 tests OK, 2 skipped (remediation baseline 761 + 14 consolidation regressions);
+`python3 -m compileall -q installer` OK; `terraform fmt -check -recursive terraform` OK; `git diff --check` OK.
+
+**Not changed by the integration:** `cleanup_old_runs` retention (G7), `expected_run_id` enforcement (G5),
+sequence base (G8), `manifest_version` default (G4), `PlanMetadata.git_commit` (G3), dead `plan_integrity.py` (G6).

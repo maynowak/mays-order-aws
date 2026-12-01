@@ -141,16 +141,21 @@ Cognito-Backup-Module können optional sein. Die Privacy-Testinstallation nutzte
 Verbindliche Definition von Run-Verzeichnis, autoritativem Plan-Artefakt, Manifest,
 Metadatenquellen und Lebenszyklus: [`docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md`](contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md).
 
-Kernregeln (seit MO-INSTALLER-PLAN-METADATA-CONSOLIDATION-01 erzwungen):
+Kernregeln (erzwungen auf dem konsolidierten Branch, Vertrag §13):
 
 - Autoritatives Artefakt ist `<run-base>/<run-id>/plans/<identity>.tfplan` plus Manifest daneben.
   `--run-dir` wählt die Basis; es wird keine zweite Kopie in einem Zeitstempel-Verzeichnis erzeugt.
 - `deploy` und `destroy` wenden exakt den verifizierten Pfad an; es gibt keine Kopie im Terraform-Verzeichnis.
-- Pläne außerhalb `<run-base>/*/plans/` werden fail-closed abgelehnt.
-- Ein nicht lesbarer Plan kann seinen AWS-Kontext nicht belegen und wird abgelehnt.
+- Reihenfolge vor jeder Ausführung: `terraform init` → Execution Boundary (Workspace, State-Bindung,
+  Manifest-/Checksummen-Integrität) → Apply/Destroy desselben verifizierten Pfads.
+- Pläne außerhalb `<run-base>/*/plans/` werden fail-closed abgelehnt; ein nicht lesbarer Plan wird abgelehnt.
+- Destroy verlangt ein Manifest: ohne Manifest wird abgebrochen. `--allow-legacy-manifest` erlaubt nur
+  das **v1-Schema**, nie ein fehlendes Manifest und nie fehlende Ownership-, State- oder Drift-Evidenz.
+- Versions-/Phasen-Abweichungen im Dateinamen warnen nur; verbindlich ist das Version-Binding-Gate
+  (Zielversion, Commit, Dirty-State, Deployment-Source-Fingerprint), das vorher blockiert.
 
-Offene Entscheidungen (Lücken G1 bis G9 im Vertrag): Destroy akzeptiert weiterhin Legacy-Pläne ohne
-Manifest mit Warnung; Versions-/Phasen-Abweichungen warnen nur.
+Noch offen (Vertrag §9): Retention (`cleanup_old_runs`), Run-ID-Bindung, Sequenz-Basis,
+`manifest_version`-Default, `git_commit` im Dateinamen-Metadatensatz.
 
 ## 8a. Controlled Remote Plan (`--remote`)
 

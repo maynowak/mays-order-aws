@@ -70,7 +70,9 @@ Handbuchseite ersetzt die Freigabe für einen konkreten Einsatz.
 
 Verbindlich festgelegt: autoritatives Plan-Artefakt liegt unter `<run-base>/<run-id>/plans/`
 mit Manifest daneben. Deploy und Destroy wenden genau diesen verifizierten Pfad an, es gibt
-keine Kopie im Terraform-Verzeichnis. Details, Lücken und Entscheidungen:
+keine Kopie im Terraform-Verzeichnis. Vor der Ausführung laufen `terraform init` und die
+Execution Boundary (Workspace, State-Bindung, Manifest-/Checksummen-Integrität). Destroy
+verlangt ein Manifest. Details, Lücken und Entscheidungen:
 [`docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md`](../contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md).
 
 ## Namenskollisionen
