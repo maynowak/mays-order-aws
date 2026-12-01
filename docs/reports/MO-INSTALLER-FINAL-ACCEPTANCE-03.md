@@ -76,6 +76,11 @@ Abschlussbericht + Auditlog nach realer Ausführung.
 2. Nach Plan: Prüfung von Diff (erwartet ~58 create), Policy-Gate-Ausgabe, Manifest-SHA, State-Baseline.
 3. Erst danach **separate** Deploy-Freigabe (S4), danach getrennte Destroy-Freigabe (S10).
 
+## 4a. Evidenz-Commit
+
+`451ec49` (Bericht + Auditlog + Status-Notiz); CI ist auf dem exakten Head
+**6/6 `success`** (Run `46716176282`). PR #22 bleibt `draft` / `MERGEABLE`.
+
 ## 5. Nicht durchgeführt
 
 Kein AWS-Aufruf, kein Remote-Plan, kein Apply/Destroy, keine State-Manipulation, keine Artefakt-Löschung,

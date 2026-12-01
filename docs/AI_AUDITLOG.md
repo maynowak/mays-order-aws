@@ -2115,4 +2115,5 @@ Report prepared for commit and push.
 - **Documented edge cases:** G1/G9/G10/G11/G12/G13/G14 closed, G2 clarified; G3–G8 remain open and documented; `rc4-security-patch` errata prepared (owner publication).
 - **Lifecycle QA prepared (not executed):** new isolated workspace `mays-orders-qa-consolidated-01` (`Development`, `eu-central-1`, profile `mayaws`), own state key, no reuse of `mays-orders-rc4`; sequence Validate → Plan → Approval → Deploy → Verify → E2E → Privacy-E2E (separate) → Destroy-Plan → Approval → Destroy → Residual Audit; external process timeout 1 200 000 ms.
 - **Next action:** owner approval for the remote plan (S1/S2); deploy and destroy each require separate explicit approvals.
+- **Evidence commit:** `451ec49` (report + auditlog + PROJECT_STATUS note) — CI run [46716176282](https://github.com/maynowak/mays-order-aws/actions/runs/46716176282) **6/6 success** on the exact head; PR #22 remains draft/MERGEABLE.
 - **Not done:** no AWS call, no remote plan, no apply/destroy, no state change, no artefact deletion, no installer code change, no main merge, no tag/release change.
