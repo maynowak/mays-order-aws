@@ -479,4 +479,3 @@ def inspect_destroy_plan_resources(
             )
 
     return errors
-
