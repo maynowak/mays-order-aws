@@ -257,3 +257,28 @@ jobs:
             echo "- Run ID: ${{ github.run_id }}"
             echo "- Attempt: ${{ github.run_attempt }}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Offline installer regression gate. No AWS credentials, no Terraform apply.
+  # Terraform-binary-dependent tests skip themselves when the binary is absent.
+  # Evidence: MO-INSTALLER-FINAL-CONSOLIDATION-02 (plan/run/metadata contract).
+  installer-tests:
+    name: Installer Unit Tests
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Installer compile and unit tests
+        run: |
+          set -euo pipefail
+          python3 -m compileall -q installer
+          python3 -m unittest discover -s installer/tests -p 'test_*.py' -v 2>&1 | tail -60
