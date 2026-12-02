@@ -1,6 +1,6 @@
 # MO-INSTALLER-FINAL-INTEGRATION-04 — PR #22 Integration
 
-**Status: `INTEGRATION COMPLETE · FINAL CI ON EXACT HEAD PENDING (siehe §D)`**
+**Status: `INSTALLER STANDARD LIFECYCLE VERIFIED — READY FOR MAIN INTEGRATION APPROVAL`**
 **Datum:** 2026-12-02 · **Ziel:** `feature/mo-installer-plan-metadata-consolidation-01` (PR #22, draft) · **Basis:** `main` `e9e2926`
 **QA-Evidenz:** `3fbd949` (QA-03A–03D) · **Policy:** `b6ecd5b` + §14.1 · **Owner-Entscheidung:** Test-Delta akzeptiert
 
@@ -73,12 +73,12 @@ akzeptiert, kein Re-QA (keine erneute AWS-QA zulässig), Ausnahme hier und im Au
 | `compileall` / `terraform fmt -check -recursive` | PASS / PASS |
 | `git diff --check` | PASS |
 | Deployment-Fingerprint | `6914c79f…8140` — getestet `5b14b76c…303a`; **Test-Delta, Owner-akzeptiert** (s. §B) |
-| CI auf exakt finalem HEAD | **6/6 success** auf `0813d86` (Run `46857641208`); der finale Doku-Commit dieses Berichts wird nach dem Push auf demselben Check-Set verifiziert |
+| CI auf exakt finalem HEAD | **6/6 success** — `0813d86` (Run `46857641208`) und `6c02899` (Run `46858000895`); dieser Status-Commit wird auf demselben Check-Set verifiziert |
 | Kein Deployment-Quellstandswechsel außerhalb Tests | bestätigt (`ae3037b..HEAD`: nur Testdatei in Deployment-Pfaden) |
 
 ## E — Owner Review (Main-Integration)
 
-**Merge-Scope:** 40 Commits, 41 Dateien (`main...HEAD`); Schwerpunkt `installer/` (Run-Membership,
+**Merge-Scope:** 40 Commits, 40 Dateien (`main...HEAD`, 4 400 Insertions / 120 Deletions); Schwerpunkt `installer/` (Run-Membership,
 Boundary, Manifest/Destroy-Gates), `docs/contracts/` (§13, §14, §14.1), QA-/Integrationsberichte, CI-Job
 `installer-tests` in bestehender `security.yml`. Keine Terraform-Modul-/Lambda-Runtime-Änderung.
 
