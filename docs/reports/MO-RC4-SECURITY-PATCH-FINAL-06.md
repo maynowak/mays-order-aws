@@ -58,7 +58,7 @@
 | Relative Links im Paket | **0 gebrochen** (ein vorbestehender toter Link auf ein nicht existierendes QA-02-Report-File korrigiert → QA-03-Report + Branch-Hinweis) |
 | `git diff --check` | PASS |
 | Code-/Installer-Änderungen | keine (`terraform`, `lambda`, `installer`, `module_builder`, `scripts` unverändert vs. `main`) |
-| CI | **PENDING** — wird nach dem finalen Push auf dem exakten Head verifiziert (Run-ID im Auditlog) |
+| CI | **6/6 success** auf `d5a501a` (Run `46867339122`); dieser Doku-Commit wird auf demselben Check-Set verifiziert |
 
 **Verbleibend:** Privacy-E2E offen; RIS-Kompatibilität offen (RIS-Pin `b6ecd5b` ohne §14.1);
 Produktionsfreigabe nicht erteilt; Tag/Veröffentlichung ausschließlich Owner-Aktion.
