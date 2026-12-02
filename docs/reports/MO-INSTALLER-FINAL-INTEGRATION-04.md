@@ -73,7 +73,7 @@ akzeptiert, kein Re-QA (keine erneute AWS-QA zulässig), Ausnahme hier und im Au
 | `compileall` / `terraform fmt -check -recursive` | PASS / PASS |
 | `git diff --check` | PASS |
 | Deployment-Fingerprint | `6914c79f…8140` — getestet `5b14b76c…303a`; **Test-Delta, Owner-akzeptiert** (s. §B) |
-| CI auf exakt finalem HEAD | **PENDING** — wird nach dem finalen Push auf dem exakten Head verifiziert (Run-ID im Auditlog-Eintrag) |
+| CI auf exakt finalem HEAD | **6/6 success** auf `0813d86` (Run `46857641208`); der finale Doku-Commit dieses Berichts wird nach dem Push auf demselben Check-Set verifiziert |
 | Kein Deployment-Quellstandswechsel außerhalb Tests | bestätigt (`ae3037b..HEAD`: nur Testdatei in Deployment-Pfaden) |
 
 ## E — Owner Review (Main-Integration)
