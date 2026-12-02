@@ -393,7 +393,8 @@ class TerraformRunner:
             args.extend(["-state", state_file])
         return self.run_and_get_result(args)
     
-    def verify_plan_integrity(self, plan_file: str, expected_run_id: str) -> Tuple[bool, str]:
+    def verify_plan_integrity(self, plan_file: str, expected_run_id: str,
+                              run_base: Optional[Path] = None) -> Tuple[bool, str]:
         """
         Verify plan file integrity and ownership.
         
@@ -417,32 +418,17 @@ class TerraformRunner:
         if not result.success:
             return False, f"Invalid plan file: {result.stderr}"
         
-        # Check if plan file belongs to current run (via metadata in run dir)
-        plan_path = Path(plan_file).resolve()
-        
-        # Check if plan file is in a valid run directory
-        try:
-            run_dirs = list(Path(".mays-installer/runs").glob("*"))
-            valid = False
-            for run_dir in run_dirs:
-                if plan_path.is_relative_to(run_dir / "plans"):
-                    valid = True
-                    break
-            
-            # Also check if plan file is in terraform directory (common case)
-            if not valid:
-                try:
-                    if plan_file.is_relative_to(Path("terraform")):
-                        valid = True
-                except ValueError:
-                    pass
-            
-            if not valid:
-                return False, f"Plan file does not belong to a known run directory"
-        except Exception:
-            # If any error occurs during validation, just skip this check
-            pass
-        
+        # Fail-closed run membership: the only authoritative saved plan is
+        # <run_base>/<run-id>/plans/<identity>.tfplan (MO-INSTALLER-PLAN-METADATA-
+        # CONSOLIDATION-01). Copies in the Terraform working directory and
+        # plans outside a run are rejected. No exception path may pass.
+        resolved = plan_path.resolve()
+        base = Path(run_base).resolve() if run_base is not None else (Path(".mays-installer/runs")).resolve()
+        if not resolved.is_relative_to(base) or resolved.parent.name != "plans":
+            return False, (
+                "Plan file does not belong to a known run directory "
+                f"(expected {base}/<run-id>/plans/): {resolved}"
+            )
         return True, ""
 
     def verify_plan_context_match(self, plan_file: str, expected_context: "AWSExecutionContext") -> Tuple[bool, str]:
@@ -489,8 +475,8 @@ class TerraformRunner:
             # The profile/account verification is done at apply time via AWSExecutionContext.
             
         except Exception as e:
-            # If we can't parse the plan, allow it but log warning
-            return True, f"Could not verify plan context: {e}"
+            # Fail closed: an unreadable plan cannot prove its AWS context.
+            return False, f"Could not verify plan context (fail-closed): {e}"
         
         return True, ""
 
@@ -558,6 +544,10 @@ class TerraformRunner:
         current = show.stdout.strip()
         if current != self.workspace:
             raise TerraformError(f"workspace mismatch after create: expected {self.workspace}, got {current}")
+
+    def ensure_workspace(self) -> None:
+        """Public workspace selection/verification for execution-boundary checks."""
+        self._ensure_workspace()
 
     def run_and_get_result(
         self, args: List[str], timeout: int = DEFAULT_COMMAND_TIMEOUT_SECONDS

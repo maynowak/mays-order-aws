@@ -58,6 +58,21 @@ RC4 v0.6.0-rc.1 Status:
 [x] Main-Merge abgeschlossen (82f7ae1)
 [x] Main-Push abgeschlossen
 [!] Produktivdeployment: NICHT durchgeführt
+[x] MO-INSTALLER-FINAL-ACCEPTANCE-03 (PR #22): accepted for standard lifecycle QA;
+    CI 6/6 on `cae8dec`; lifecycle QA prepared for `mays-orders-qa-consolidated-01`
+    (plan/deploy/destroy each gated, not executed)
+[x] MO-AWS-STANDARD-LIFECYCLE-QA-03 (PR #22 evidences): S0–S2 plan 58 add;
+    S3 deploy 58/58 (run 20261202-100555); S6 E2E 4/4 PASS; S8 destroy plan
+    58 delete; S10 destroy 58/58; residual state 0 — no retry, no manual
+    apply/destroy. Reports under `docs/reports/MO-AWS-STANDARD-LIFECYCLE-QA-03*`
+[!] Privacy-E2E und RIS-Kompatibilität bleiben separat (nicht Teil der QA-03)
+[!] RC4-Security-Patch-Errata: Korrektur vorbereitet, Veröffentlichung offen
+    (keine republizierten Release-Aussagen)
+[!] RIS-Referenzpin zeigt auf Vertragsrev. `b6ecd5b`; §14.1 (RIS-Zielzustand)
+    ist dort noch nicht enthalten — RIS-Nachzug separater Auftrag
+[x] MO-INSTALLER-FINAL-MERGE-05: PR #22 in `main` integriert (Merge-Commit `f4d16ff`);
+    Main-CI Run `46861156660` success; PR #20 als enthalten/superseded bestätigt
+    (kein separater Merge); Tag/Release unverändert, PR #21 unverändert
 
 Current Checkpoint:
 main 0fc8972 — RC4 v0.6.0-rc.1 released; feature `MO-ORDER-DESCRIPTION-01`

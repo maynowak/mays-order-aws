@@ -55,6 +55,7 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 |---|---|---|
 | Installer Guide | Bedienung, Flags, Sicherheitsgates | [`docs/INSTALLER_GUIDE.md`](../INSTALLER_GUIDE.md) |
 | Installer Lifecycle | Validate → Plan → Approval → Deploy → Verify → Destroy | [`docs/INSTALLER-LIFECYCLE.md`](../INSTALLER-LIFECYCLE.md) |
+| Plan-, Run- und Metadaten-Vertrag | verbindliche Verzeichnis-, Artefakt- und Metadatenregeln (Quelle für RIS) | [`contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md`](../contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md) |
 | Terraform Policy Gate | Plan-Regeln und Ressourcen-Policy | [`docs/TERRAFORM_POLICY_GATE.md`](../TERRAFORM_POLICY_GATE.md) |
 | Terraform-Root | Root-Modul und sieben Child-Module | [`terraform/`](../../terraform/) |
 | Bootstrap | State-Bucket/Lock-Infrastruktur | [`terraform/bootstrap/`](../../terraform/bootstrap/) |
