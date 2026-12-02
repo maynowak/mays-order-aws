@@ -1244,3 +1244,22 @@ Rein registrativ (Dateiname → Pfad); inhaltliche Quelle bleibt die jeweilige D
 - Preview/Execute and conditional per-item behavior exist. Returned operation IDs are not durable status records; timeout/reconciliation is not authoritative, and skipped-only outcomes can return `COMPLETED`. Safe global completion cannot be inferred from transport success or a later empty query.
 - Added `docs/reports/MO-PRIVACY-PROVIDER-CONTRACT-REVIEW-01.md` only. No runtime/provider code, tests, AWS/Terraform, deployment, public contract, legal decision, or Main merge.
 - Tests: NOT RUN (source/report review only). `git diff --check` and documentation link/secret audit are checkpoint validations.
+
+## 2026-12-02 — MO-DSGVO-CONSUMER-SCOPE-FIX-01
+
+**Status:** Implemented and locally tested on `feature/mo-privacy-provider-contract-01`; no deployment.
+
+- RIS change request: `RIS-MAYS-ORDERS-PROVIDER-OWNER-CHANGE-REQUEST-01`.
+- Made `consumerId`/existing `consumer` scope mandatory for provider privacy
+  inspect, export and erase. All three now fail closed on missing scope;
+  scoped reads and erasure exclude other-consumer and legacy-without-consumer
+  rows. Erase still uses its existing conditional subject/version mutation and
+  reports excluded records. No change to public order routes or signed
+  delegation architecture.
+- Added symmetric same-subject cross-consumer tests for inspect/export/erase,
+  and missing-scope rejection tests. Provider Lambda suite: **460 passed**.
+- Provider implementation commit: `18364b9405cb630bbff94c392437a972fbfeb195`
+  (pushed to the existing branch). RIS exact owner-contract test against this
+  SHA: **1 passed**.
+- Updated PROJECT_STATUS and user-facing privacy/wiki source indexes. No AWS,
+  Terraform, deployment, live invoke, Main merge, RIS pin, or legal approval.

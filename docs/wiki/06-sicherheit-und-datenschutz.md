@@ -27,6 +27,15 @@ Fähigkeiten sind in Lambda- und Integrationstests dokumentiert. Es gibt daraus
 keinen Schluss auf eine öffentliche Datenschutz-API oder eine freigegebene
 Produktivbedienung.
 
+Jede dieser internen Privacy-Operationen muss einen Consumer-Kontext mit
+`consumerId` (oder dem bestehenden `consumer` Alias) erhalten. Fehlt der Scope,
+wird die Anfrage abgelehnt; es gibt keinen deployment-weiten Fallback. Mit
+Scope werden gleichartige Subject-Datensätze anderer Consumer und Legacy-Daten
+ohne `consumerId` nicht offengelegt oder verändert. Das beweist nicht, dass der
+aufrufende Dienst den Consumer kryptografisch delegiert hat; der interne
+Aufrufer bleibt für die vertrauenswürdige Kontextbildung verantwortlich.
+Details und lokale Tests: [`MO-PRIVACY-CONSUMER-SCOPE-FIX-01`](../reports/MO-PRIVACY-CONSUMER-SCOPE-FIX-01.md).
+
 Technische Funktionen können Betreiberpflichten unterstützen, bestimmen aber
 nicht automatisch:
 
@@ -103,6 +112,7 @@ F012 in der Zielumgebung tatsächlich deployed wurde.
 - `docs/diagnostics/dynamodb/security-and-iam.md`
 - `docs/reports/MAYS-ORDERS-DSGVO-*.md`
 - `docs/reports/MO-RC4-P00-*.md`
+- `docs/reports/MO-PRIVACY-CONSUMER-SCOPE-FIX-01.md`
 - `docs/reports/MO-ORDER-DESCRIPTION-01…05`
 - `docs/roadmap/ROADMAP.md`
 - `docs/RELEASE_NOTES.md`

@@ -19,7 +19,7 @@ zusammenspielen und wo der belegte Entwicklungsstand endet.
 | Terraform | 7 Child-Module + Root + Policy Gate | `validate`/Plan-Nachweise; Produktion nicht freigegeben |
 | Module Builder | erzeugt eigenständige Terraform-Projekte | 129/129 Tests; Presets `complete` und `orders-service` |
 | Installer | Kontext-/Plan-/State-/Artefakt-Schutz um Terraform | 674 release-weite Tests, 81 fokussiert; Mutationen nur mit Freigabe |
-| Privacy | Inspect/Export/Erase/Anonymize im Code | interne Funktion; produktive Aktivierung BLOCKED |
+| Privacy | Inspect/Export/Erase/Anonymize im Code | Consumer-Scope für alle drei Operationen erforderlich; produktive Aktivierung BLOCKED; Details im lokalen Fix-Bericht |
 
 ## Neu seit dem RC4-Tag
 

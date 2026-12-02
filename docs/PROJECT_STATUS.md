@@ -1,5 +1,15 @@
 # Project Status — May's Orders
 
+## Current checkpoint (2026-12-02)
+
+`MO-PRIVACY-CONSUMER-SCOPE-FIX-01` is implemented on
+`feature/mo-privacy-provider-contract-01`: privacy inspect, export and erase
+require a consumer scope and isolate same-subject rows by exact `consumerId`.
+Provider Lambda suite: 460 passed; RIS's focused owner-contract test passed
+against the provider candidate source. No deployment, AWS/Terraform action, RIS
+pin update, Main merge, or legal approval. See
+`docs/reports/MO-PRIVACY-CONSUMER-SCOPE-FIX-01.md`.
+
 > **Single Source of Truth für den Entwicklungsstand.**
 > Nach jedem Checkpoint aktualisieren. Fachliche Entscheidungen liegen in den
 > jeweiligen Bereichs-Dokumenten (`requirements/`, `architecture/`, `api/`, …).
