@@ -2191,3 +2191,14 @@ Report prepared for commit and push.
 - **D — Gates:** PR #20 contained (`6be8b46` ancestor, merge `a92039f`); installer suite **780 OK, 2 skipped**; compileall + `terraform fmt -check -recursive` + `git diff --check` PASS; CI **6/6 success** on both `0813d86` (run `46857641208`) and `6c02899` (run `46858000895`). Final status commit verified on the same check set (reported as exact remote HEAD).
 - **E — Owner review:** 40 commits / 40 files vs `main`; PR #22 draft, `MERGEABLE`; recommendations: main-integration approval for PR #22, no separate PR #20 merge; PR #21 and release docs separate; RIS pin refresh for §14.1 separate; privacy E2E separate.
 - **Not done:** no AWS operation, no new plan, no apply/destroy, no main merge, no PR close, no tag/release change, no republication.
+
+## 2026-12-02 — MO-INSTALLER-FINAL-MERGE-05 (PR #22 main integration)
+
+- **Status:** `MERGED AND VERIFIED`. Report: `docs/reports/MO-INSTALLER-FINAL-MERGE-05.md`.
+- **Pre-gates:** head `30e1f39e01870d6ac60c8c8e56322fb1260063dc` (= EXPECTED_HEAD), main `e9e2926681f133b877c069903aff6c8aae6fae8c` (= EXPECTED_MAIN); PR #22 `MERGEABLE`/`CLEAN`; CI 6/6 success on exact head; no deployment trigger (only `security.yml` runs on push to main; no terraform apply/destroy/deploy jobs).
+- **Merge:** PR #22 marked ready, merged with merge commit and head match → `f4d16ffa8fe604bbaf9bb83a040fdf9ab1f4dea5` (2 parents), `mergedAt=2026-12-02T10:26:14Z`, history preserved.
+- **Main CI:** run `46861156660` success (push check set: CodeQL Analysis / Analyze (python), Dependency Change Detection, Installer Unit Tests, Security Gate).
+- **PR #20:** ancestry `6be8b46` contained in main; GitHub auto-marked the PR `MERGED` at `2026-12-02T10:26:16Z` with `mergeCommit=a92039f` (the earlier consolidation merge, not a separate main merge); no separate merge performed; clarifying comment added.
+- **QA/policy:** QA-03A–03D accepted; owner-approved test-only fingerprint delta (`5b14b76c…` tested → `6914c79f…` integrated; only `installer/tests/test_qa_policy_docs.py` in deployment paths).
+- **Governance:** `main` is PR-protected (required reviews 0, required checks CodeQL Analysis/python + Dependency Change Detection + Security Gate, `enforce_admins=true`, force-push/delete disabled); evidence documentation follows that rule.
+- **Not done:** no AWS operation, no installer code change, no new plan/apply/destroy, no tag/release change, no release republication; PR #21 untouched.

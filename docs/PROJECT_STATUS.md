@@ -65,6 +65,9 @@ RC4 v0.6.0-rc.1 Status:
     (keine republizierten Release-Aussagen)
 [!] RIS-Referenzpin zeigt auf Vertragsrev. `b6ecd5b`; §14.1 (RIS-Zielzustand)
     ist dort noch nicht enthalten — RIS-Nachzug separater Auftrag
+[x] MO-INSTALLER-FINAL-MERGE-05: PR #22 in `main` integriert (Merge-Commit `f4d16ff`);
+    Main-CI Run `46861156660` success; PR #20 als enthalten/superseded bestätigt
+    (kein separater Merge); Tag/Release unverändert, PR #21 unverändert
 
 Current Checkpoint:
 main 0fc8972 — RC4 v0.6.0-rc.1 released; feature `MO-ORDER-DESCRIPTION-01`
