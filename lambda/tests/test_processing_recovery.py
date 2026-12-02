@@ -391,7 +391,9 @@ class TestAnonymizeIndexRemoval(unittest.TestCase):
         service.erase_subject(
             "user-1",
             context={"project": "mays-orders", "authorized": True,
-                     "privacy_erase": True, "internal_token": "test-secret"},
+                     "privacy_erase": True,
+                     "consumerId": "cognito:test#client",
+                     "internal_token": "test-secret"},
             options={"mode": "EXECUTE", "policy": "ANONYMIZE"},
         )
 

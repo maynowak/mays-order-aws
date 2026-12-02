@@ -400,7 +400,7 @@ class TestPrivacyInspect(unittest.TestCase):
             table_name="mays-orders",
             client=make_client({"query": on_query}),
         )
-        result = service.inspect_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_inspect": True, "internal_token": "test-secret"})
+        result = service.inspect_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_inspect": True, "consumerId": "cognito:test#client", "internal_token": "test-secret"})
         self.assertEqual(result["subjectId"], "user-123")
         self.assertEqual(result["status"], "COMPLETED")
         self.assertEqual(result["affectedRecords"], 2)
@@ -421,7 +421,7 @@ class TestPrivacyInspect(unittest.TestCase):
         def on_query(**kwargs):
             return {"Items": []}
         service = create_order_service(table_name="mays-orders", client=make_client({"query": on_query}))
-        result = service.inspect_subject("user-999", context={"project": "mays-orders", "authorized": True, "privacy_inspect": True, "internal_token": "test-secret"})
+        result = service.inspect_subject("user-999", context={"project": "mays-orders", "authorized": True, "privacy_inspect": True, "consumerId": "cognito:test#client", "internal_token": "test-secret"})
         self.assertEqual(result["affectedRecords"], 0)
         self.assertEqual(result["orderReferences"], [])
 
@@ -438,7 +438,7 @@ class TestPrivacyExport(unittest.TestCase):
             return {"Items": items}
 
         service = create_order_service(table_name="mays-orders", client=make_client({"query": on_query}))
-        result = service.export_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_export": True, "internal_token": "test-secret"})
+        result = service.export_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_export": True, "consumerId": "cognito:test#client", "internal_token": "test-secret"})
         self.assertEqual(result["schemaVersion"], "1.0")
         self.assertEqual(result["subjectId"], "user-123")
         self.assertEqual(result["status"], "COMPLETED")
@@ -464,14 +464,14 @@ class TestPrivacyExport(unittest.TestCase):
             return {"Items": items_page1, "LastEvaluatedKey": {"dummy": "key"}}
 
         service = create_order_service(table_name="mays-orders", client=make_client({"query": on_query}))
-        result = service.export_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_export": True, "internal_token": "test-secret"})
+        result = service.export_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_export": True, "consumerId": "cognito:test#client", "internal_token": "test-secret"})
         self.assertEqual(result["recordCount"], 2)
 
     def test_export_no_pii_in_logs(self):
         # Ensure export does not raise and returns data without internal fields
         items = [make_order(orderId="ord_1")]
         service = create_order_service(table_name="mays-orders", client=make_client({"query": lambda **kw: {"Items": items}}))
-        result = service.export_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_export": True, "internal_token": "test-secret"})
+        result = service.export_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_export": True, "consumerId": "cognito:test#client", "internal_token": "test-secret"})
         for order in result["orders"]:
             self.assertNotIn("pk", order)
             self.assertNotIn("gsi1pk", order)
@@ -486,7 +486,7 @@ class TestPrivacyErase(unittest.TestCase):
             return {"Items": items}
 
         service = create_order_service(table_name="mays-orders", client=make_client({"query": on_query}))
-        result = service.erase_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_erase": True, "internal_token": "test-secret"}, options={"mode": "PREVIEW", "policy": "ERASE"})
+        result = service.erase_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_erase": True, "consumerId": "cognito:test#client", "internal_token": "test-secret"}, options={"mode": "PREVIEW", "policy": "ERASE"})
         self.assertEqual(result["status"], "PREVIEW")
         self.assertEqual(result["affectedRecords"], 1)
         self.assertEqual(result["plannedDeletes"], 1)
@@ -504,7 +504,7 @@ class TestPrivacyErase(unittest.TestCase):
             return {}
 
         service = create_order_service(table_name="mays-orders", client=make_client({"query": on_query, "delete_item": on_delete}))
-        result = service.erase_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_erase": True, "internal_token": "test-secret"}, options={"mode": "EXECUTE", "policy": "ERASE"})
+        result = service.erase_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_erase": True, "consumerId": "cognito:test#client", "internal_token": "test-secret"}, options={"mode": "EXECUTE", "policy": "ERASE"})
         self.assertEqual(result["status"], "COMPLETED")
         self.assertEqual(result["deletedRecords"], 1)
         self.assertEqual(len(deleted), 1)
@@ -527,7 +527,7 @@ class TestPrivacyErase(unittest.TestCase):
             return {}
 
         service = create_order_service(table_name="mays-orders", client=make_client({"query": on_query, "update_item": on_update}))
-        result = service.erase_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_erase": True, "internal_token": "test-secret"}, options={"mode": "EXECUTE", "policy": "ANONYMIZE"})
+        result = service.erase_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_erase": True, "consumerId": "cognito:test#client", "internal_token": "test-secret"}, options={"mode": "EXECUTE", "policy": "ANONYMIZE"})
         self.assertEqual(result["anonymizedRecords"], 1)
         self.assertEqual(len(updated), 1)
 
@@ -537,7 +537,7 @@ class TestPrivacyErase(unittest.TestCase):
         try:
             service = create_order_service(table_name="mays-orders", client=make_client({}))
             with self.assertRaises(OrderError):
-                service.inspect_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_inspect": True, "internal_token": "test-secret"})
+                service.inspect_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_inspect": True, "consumerId": "cognito:test#client", "internal_token": "test-secret"})
         finally:
             if original is not None:
                 os.environ["PRIVACY_INTERNAL_SECRET"] = original
@@ -591,7 +591,7 @@ class TestRuntimeFixRegression(unittest.TestCase):
             table_name="mays-orders",
             client=make_client({"query": on_query}),
         )
-        result = service.inspect_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_inspect": True, "internal_token": "test-secret"})
+        result = service.inspect_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_inspect": True, "consumerId": "cognito:test#client", "internal_token": "test-secret"})
         self.assertEqual(result["status"], "COMPLETED")
         self.assertEqual(result["affectedRecords"], 1)
         # MO-RC4-P02G-A: Die GSI2-Query projiziert nur projizierte Attribute
@@ -611,7 +611,7 @@ class TestRuntimeFixRegression(unittest.TestCase):
             table_name="mays-orders",
             client=make_client({"query": on_query}),
         )
-        result = service.export_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_export": True, "internal_token": "test-secret"})
+        result = service.export_subject("user-123", context={"project": "mays-orders", "authorized": True, "privacy_export": True, "consumerId": "cognito:test#client", "internal_token": "test-secret"})
         self.assertEqual(result["status"], "COMPLETED")
         self.assertEqual(captured.get("ProjectionExpression"), "orderId")
         self.assertNotIn("ExpressionAttributeNames", captured)
@@ -712,7 +712,7 @@ class TestPrivacyConsistency(unittest.TestCase):
 
     CONTEXT = {"project": "mays-orders", "authorized": True,
                "privacy_inspect": True, "privacy_export": True, "privacy_erase": True,
-               "internal_token": "test-secret"}
+               "consumerId": "cognito:test#client", "internal_token": "test-secret"}
 
     def test_inspect_paginates_all_pages(self):
         pages = [
@@ -980,13 +980,13 @@ class TestPrivacyConsumerScopeP02B(unittest.TestCase):
             make_order(orderId="ord_legacy", subjectId="user-123"),
         ]
 
-    def test_inspect_without_scope_returns_all(self):
+    def test_inspect_without_scope_is_rejected(self):
         service = create_order_service(
             "mays-orders",
             make_client({"query": lambda **kw: {"Items": self._items()}}),
         )
-        result = service.inspect_subject("user-123", context=self._ctx())
-        self.assertEqual(result["affectedRecords"], 3)
+        with self.assertRaises(OrderError):
+            service.inspect_subject("user-123", context=self._ctx())
 
     def test_inspect_with_scope_returns_only_matching_consumer(self):
         service = create_order_service(
@@ -995,6 +995,14 @@ class TestPrivacyConsumerScopeP02B(unittest.TestCase):
         )
         result = service.inspect_subject("user-123", context=self._ctx("consumer-a"))
         self.assertEqual(result["orderReferences"], ["ord_a"])
+
+    def test_inspect_other_consumer_is_not_discoverable(self):
+        service = create_order_service(
+            "mays-orders",
+            make_client({"query": lambda **kw: {"Items": self._items()}}),
+        )
+        result = service.inspect_subject("user-123", context=self._ctx("consumer-b"))
+        self.assertEqual(result["orderReferences"], ["ord_b"])
 
     def test_export_with_scope_hides_other_consumer_and_legacy(self):
         service = create_order_service(
@@ -1006,6 +1014,14 @@ class TestPrivacyConsumerScopeP02B(unittest.TestCase):
         self.assertEqual(result["orders"][0]["orderId"], "ord_b")
         # consumerId ist kein Exportfeld
         self.assertNotIn("consumerId", result["orders"][0])
+
+    def test_export_consumer_a_isolated_from_consumer_b(self):
+        service = create_order_service(
+            "mays-orders",
+            make_client({"query": lambda **kw: {"Items": self._items()}}),
+        )
+        result = service.export_subject("user-123", context=self._ctx("consumer-a"))
+        self.assertEqual([row["orderId"] for row in result["orders"]], ["ord_a"])
 
     def test_erase_with_scope_does_not_touch_foreign_consumer(self):
         deleted = []
@@ -1028,6 +1044,20 @@ class TestPrivacyConsumerScopeP02B(unittest.TestCase):
         expected_pk = self._items()[0]["pk"]
         self.assertEqual(deleted, [{"pk": expected_pk, "sk": "#ORDER"}])
         self.assertTrue(any("outside consumer scope" in note for note in result["limitations"]))
+
+    def test_erase_consumer_b_leaves_consumer_a_unchanged(self):
+        deleted = []
+        service = create_order_service(
+            "mays-orders",
+            make_client({"query": lambda **kw: {"Items": self._items()},
+                         "delete_item": lambda **kw: deleted.append(kw["Key"]) or {}}),
+        )
+        result = service.erase_subject(
+            "user-123", context=self._ctx("consumer-b"),
+            options={"mode": "EXECUTE", "policy": "ERASE"},
+        )
+        self.assertEqual(result["deletedRecords"], 1)
+        self.assertEqual(deleted, [{"pk": self._items()[1]["pk"], "sk": "#ORDER"}])
 
     def test_erase_with_scope_loads_full_item_after_gsi2_projection(self):
         """GAP F-PRV-01: GSI2 projection has no consumerId; load full item."""
@@ -1068,7 +1098,7 @@ class TestPrivacyConsumerScopeP02B(unittest.TestCase):
         self.assertEqual(deleted, [{"pk": expected_pk, "sk": "#ORDER"}])
         self.assertIn("outside consumer scope", result["limitations"][0])
 
-    def test_erase_without_scope_keeps_previous_behavior(self):
+    def test_erase_without_scope_is_rejected_without_mutation(self):
         deleted = []
 
         service = create_order_service(
@@ -1076,12 +1106,20 @@ class TestPrivacyConsumerScopeP02B(unittest.TestCase):
             make_client({"query": lambda **kw: {"Items": self._items()},
                          "delete_item": lambda **kw: deleted.append(kw["Key"]) or {}}),
         )
-        result = service.erase_subject(
-            "user-123", context=self._ctx(),
-            options={"mode": "EXECUTE", "policy": "ERASE"},
+        with self.assertRaises(OrderError):
+            service.erase_subject(
+                "user-123", context=self._ctx(),
+                options={"mode": "EXECUTE", "policy": "ERASE"},
+            )
+        self.assertEqual(deleted, [])
+
+    def test_export_without_scope_is_rejected(self):
+        service = create_order_service(
+            "mays-orders",
+            make_client({"query": lambda **kw: {"Items": self._items()}}),
         )
-        self.assertEqual(result["deletedRecords"], 3)
-        self.assertEqual(result["limitations"], [])
+        with self.assertRaises(OrderError):
+            service.export_subject("user-123", context=self._ctx())
 
     def test_status_update_does_not_touch_identity_fields(self):
         captured = {}
@@ -1202,7 +1240,7 @@ class TestProcessingResultPrivacyP02GA(unittest.TestCase):
 
     CONTEXT = {"project": "mays-orders", "authorized": True,
                "privacy_inspect": True, "privacy_export": True,
-               "privacy_erase": True, "internal_token": "test-secret"}
+               "privacy_erase": True, "consumerId": "consumer-a", "internal_token": "test-secret"}
 
     def _item(self, **extra):
         return make_order(subjectId="user-123", consumerId="consumer-a",

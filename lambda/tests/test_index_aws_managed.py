@@ -82,6 +82,7 @@ class TestHandlerAwsManagedPath(unittest.TestCase):
                 "project": "mays-orders",
                 "authorized": True,
                 "privacy_inspect": True,
+                "consumerId": "cognito:test#client",
                 "internal_token": token,
             },
         }
