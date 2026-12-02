@@ -1,0 +1,16 @@
+{
+  "candidate_id": "mo-privacy-consumer-scope-fix-01",
+  "version": "0.1.0-alpha.1",
+  "status": "isolated-local-candidate-not-for-deployment",
+  "source": {
+    "repository": "maynowak/mays-order-aws",
+    "branch": "feature/mo-privacy-provider-contract-01",
+    "code_commit": "18364b9405cb630bbff94c392437a972fbfeb195"
+  },
+  "artifacts_sha256": {
+    "lambda/dist/lambda.zip": "bdbc302855656e8f6ad2abc5b960792bb009cf03347616ec0da25a045b7018f4"
+  },
+  "active_ris_provider_pin": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
+  "aws_mutations_authorized": false,
+  "deployment_authorized": false
+}

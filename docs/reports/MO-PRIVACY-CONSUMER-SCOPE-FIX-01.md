@@ -6,6 +6,15 @@
 **Consumer request:** RIS `RIS-MAYS-ORDERS-PROVIDER-OWNER-CHANGE-REQUEST-01`
 **Scope:** enforce the existing internal consumer scope consistently for privacy inspect/export/erase. No signed delegation, new privacy architecture, infrastructure, or public API change.
 
+## Provider candidate registration
+
+- **Candidate ID/version:** `mo-privacy-consumer-scope-fix-01` / `0.1.0-alpha.1`.
+- **Manifest:** [`provider-candidate.json`](../../provider-candidate.json), following the existing RIS provider-candidate manifest contract and the prior candidate version convention.
+- **Code provenance:** manifest binds the already verified implementation commit `18364b9405cb630bbff94c392437a972fbfeb195`; the candidate/manifest commit remains a separate Git object, avoiding self-referential commit binding.
+- **Artifact:** reproducible `lambda/dist/lambda.zip`, 47,839 bytes; SHA-256 `bdbc302855656e8f6ad2abc5b960792bb009cf03347616ec0da25a045b7018f4`. Two consecutive builds produced the same digest.
+- **Manifest SHA-256:** `6a9c7a577298e64feef87d9f6982fdfc836a936de2c395adac45c3b7630172c3`.
+- Candidate is local verification input only. It does not change the RIS active pin and does not authorize deployment, AWS mutation, or privacy activation.
+
 ## Change
 
 `OrderService.inspect_subject`, `export_subject`, and `erase_subject` now reject

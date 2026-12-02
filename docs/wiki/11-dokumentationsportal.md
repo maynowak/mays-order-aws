@@ -77,6 +77,7 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 | IAM-Design | Least Privilege, Rollen, Grenzen | [`security/iam-design.md`](../../security/iam-design.md) |
 | DSGVO-/Privacy-Reports | Erasure, Retention, Restore-Gates | [`docs/security/`](../security/) |
 | Consumer-Isolation für Inspect/Export/Erase | Pflicht-Scope und lokale Cross-Consumer-Regression | [`MO-PRIVACY-CONSUMER-SCOPE-FIX-01.md`](../reports/MO-PRIVACY-CONSUMER-SCOPE-FIX-01.md) |
+| Provider Candidate für RIS-Adoption | Versioniertes Kandidatenmanifest, Code-Provenienz und ZIP-Hash | [`provider-candidate.json`](../../provider-candidate.json) |
 | Datenschutz-Entscheidungen | Erasure/Retention/Backup-Gates | [`ORDER-ERASURE-RETENTION-DECISIONS.md`](../security/ORDER-ERASURE-RETENTION-DECISIONS.md) |
 
 ## Wiki-spezifische Nachweise
