@@ -11,7 +11,7 @@ all provisioned via Terraform. Repo docs are mostly German; status enums are Eng
 - `docs/PROJECT_STATUS.md` — declared single source of truth for progress. May lag reality
   (dated header vs. newer work); verify against `git log` and update it after checkpoints.
 - `docs/AI_AGENT_PLAYBOOK.md` — standard workflow for repeated agent tasks.
-- Topic SoT: state machine `order-lifecycle/`, API contract `api/endpoints.md`,
+- Topic SoT: installer plan/run/metadata contract `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md`, state machine `order-lifecycle/`, API contract `api/endpoints.md`,
   data model `database/`, ADRs `architecture/architecture-decisions.md`, IAM `security/`.
 
 ## Verified commands
@@ -47,6 +47,14 @@ Run artifacts land in `.mays-installer/runs/` (gitignored).
   IAM = service-to-service only; never use IAM access keys as user login.
 - **Evidence-based claims only.** Never state Build/Test/Deploy PASS without having run it.
   Use states: PLANNED / IMPLEMENTED / TESTED / VERIFIED / COMPLETE / BLOCKED / NOT TESTED.
+- **Report-Struktur:** Task-Berichte beginnen mit einem Phasen-Index, der die Überschriften des
+  Auftrags (z. B. `A`–`E`, `S0`–`S11`) auf Berichtsabschnitte und Status abbildet; so ist der Report
+  ohne Volltext lesbar. Details stehen in den Abschnitten, der Index bleibt die Einstiegsebene.
+- **Ephemeral QA infrastructure:** develop and regress locally or in CI; provision AWS only for a
+  prepared live test and destroy the stack directly after the contiguous QA window
+  (`deploy → verify → E2E → destroy plan → owner approval → destroy → residual audit`).
+  No unused QA stacks between phases, no auto-deletion, no approval bypass — see
+  `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md` §14.
 - **Wiki pflegen:** `docs/wiki/` ist die menschenlesbare Einstiegsebene. Bei Änderungen an
   API, Architektur, Status, Release, Tests, Installer/Module Builder oder Privacy die
   betroffenen Wiki-Seiten (01–12), `docs/wiki/README.md`, `QUELLEN.md` und

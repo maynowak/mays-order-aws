@@ -69,6 +69,7 @@ class PlanManifest:
     git_dirty: Optional[bool] = None
     version_status: Optional[str] = None
     version_source: Optional[str] = None
+    deployment_source_fingerprint: Optional[str] = None
     # MO-P0C: State-Baseline und Drift-/No-op-Klassifikation (v2-kompatibel,
     # optionale Felder; Apply verlangt die Baseline explizit).
     state_baseline: Optional[Dict[str, Any]] = None
@@ -81,6 +82,12 @@ class PlanManifest:
     backup_required: Optional[bool] = None
     backup_evidence: Optional[Dict[str, Any]] = None
     backup_expected_arn: Optional[str] = None
+    # MO-INSTALLER-LIFECYCLE-REMEDIATION-01B: State-/Ownership-Bindung.
+    # Optionale v2-kompatible Felder; Destroy-Ausfuehrung fail-closed wenn
+    # erforderliche Ownership-Evidenz fehlt.
+    state_lineage: Optional[str] = None
+    state_serial: Optional[int] = None
+    managed_resource_inventory: Optional[list] = None
     created_at: str = field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
@@ -104,6 +111,7 @@ class PlanManifest:
         git_dirty: Optional[bool] = None,
         version_status: Optional[str] = None,
         version_source: Optional[str] = None,
+        deployment_source_fingerprint: Optional[str] = None,
         state_baseline: Optional[Dict[str, Any]] = None,
         drift_status: Optional[str] = None,
         noop_status: Optional[str] = None,
@@ -112,6 +120,9 @@ class PlanManifest:
         backup_required: Optional[bool] = None,
         backup_evidence: Optional[Dict[str, Any]] = None,
         backup_expected_arn: Optional[str] = None,
+        state_lineage: Optional[str] = None,
+        state_serial: Optional[int] = None,
+        managed_resource_inventory: Optional[list] = None,
     ) -> "PlanManifest":
         plan = Path(plan_path)
         safe_vars = {
@@ -137,6 +148,7 @@ class PlanManifest:
             git_dirty=git_dirty,
             version_status=version_status,
             version_source=version_source,
+            deployment_source_fingerprint=deployment_source_fingerprint,
             state_baseline=state_baseline,
             drift_status=drift_status,
             noop_status=noop_status,
@@ -145,6 +157,9 @@ class PlanManifest:
             backup_required=backup_required,
             backup_evidence=backup_evidence,
             backup_expected_arn=backup_expected_arn,
+            state_lineage=state_lineage,
+            state_serial=state_serial,
+            managed_resource_inventory=managed_resource_inventory,
         )
 
     # -- Persistenz --------------------------------------------------------
@@ -181,6 +196,9 @@ class PlanManifest:
             git_dirty=data.get("gitDirty", data.get("git_dirty")),
             version_status=data.get("versionStatus", data.get("version_status")),
             version_source=data.get("versionSource", data.get("version_source")),
+            deployment_source_fingerprint=data.get(
+                "deploymentSourceFingerprint", data.get("deployment_source_fingerprint")
+            ),
             state_baseline=data.get("stateBaseline", data.get("state_baseline")),
             drift_status=data.get("driftStatus", data.get("drift_status")),
             noop_status=data.get("noopStatus", data.get("noop_status")),
@@ -190,6 +208,11 @@ class PlanManifest:
             backup_evidence=data.get("backupEvidence", data.get("backup_evidence")),
             backup_expected_arn=data.get(
                 "backupExpectedArn", data.get("backup_expected_arn")
+            ),
+            state_lineage=data.get("stateLineage", data.get("state_lineage")),
+            state_serial=data.get("stateSerial", data.get("state_serial")),
+            managed_resource_inventory=data.get(
+                "managedResourceInventory", data.get("managed_resource_inventory")
             ),
             created_at=data.get("created_at", ""),
             manifest_version=int(data.get("manifest_version", MANIFEST_VERSION)),

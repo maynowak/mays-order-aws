@@ -215,7 +215,7 @@ class TestApplyPathBinding(ManifestTestCase):
     def test_destroy_verifies_destroy_operation_only(self):
         source = inspect.getsource(InstallerCLI._cmd_destroy)
         self.assertIn("PlanOperation.DESTROY", source)
-        self.assertIn("allow_legacy_manifest=True", source)
+        self.assertIn("allow_legacy_manifest", source)
         self.assertNotIn("PlanOperation.DEPLOY", source)
 
     def test_legacy_plan_without_manifest_blocked_for_deploy(self):
@@ -226,11 +226,11 @@ class TestApplyPathBinding(ManifestTestCase):
             cli._verify_plan_manifest(self._context(), self.plan, PlanOperation.DEPLOY)
         )
 
-    def test_destroy_allows_manifest_less_plan(self):
-        """Destroy ist kein Upgrade und bleibt für Legacy-Plaene nutzbar."""
+    def test_destroy_manifest_less_plan_blocked_fail_closed(self):
+        """Destroy ohne Manifest ist fail-closed blockiert (Ownership/Drift unbekannt)."""
         manifest_path_for(self.plan).unlink()
         cli = InstallerCLI()
-        self.assertTrue(
+        self.assertFalse(
             cli._verify_plan_manifest(
                 self._context(),
                 self.plan,

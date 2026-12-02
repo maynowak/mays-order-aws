@@ -24,6 +24,14 @@ TEST
 DESTROY PLAN
 ```
 
+### Ephemeral QA infrastructure
+
+Live QA stacks are short-lived: provision only for a prepared live test, run the window contiguously
+(`deploy → verify → E2E → destroy plan → owner approval → destroy → residual audit`) and destroy
+immediately afterwards. Development and regression stay local or in CI. The binding rule (isolation,
+failure handling, residual audit, protected shared/production assets) is
+`docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md` §14; this page does not restate it.
+
 ### Order data backup (P3A, local)
 
 `backup --orders --dry-run` plant ein DynamoDB-On-Demand-Backup ohne AWS-Aufruf;

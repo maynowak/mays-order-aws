@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import shutil
 import tempfile
 import unittest
 from contextlib import ExitStack, redirect_stdout
@@ -71,6 +72,7 @@ def _deploy_gate_patches():
         patch.object(InstallerCLI, "_verify_backup_gate", return_value=True),
         patch.object(InstallerCLI, "_verify_upgrade_readiness", return_value=True),
         patch.object(InstallerCLI, "_enforce_upgrade_safety", return_value=True),
+        patch.object(InstallerCLI, "_verify_execution_boundary", return_value=True),
         patch("installer.cli.main.PlanDiscovery.validate_plan_context", return_value=(True, "")),
         patch("installer.cli.main.PlanMetadata.parse_filename", return_value=None),
     ]
@@ -80,10 +82,13 @@ def _destroy_gate_patches():
     from installer.cli.main import InstallerCLI
 
     backend = MagicMock()
-    backend.state_key.return_value = "mays-orders/terraform.tfstate"
+    backend.state_key.return_value = "env:/mays-orders/terraform.tfstate"
+    backend.comparison_dict.return_value = {"type": "s3"}
+    backend.bucket = "test-bucket"
     return [
         patch.object(InstallerCLI, "_verify_plan_manifest", return_value=True),
         patch.object(InstallerCLI, "_verify_destroy_plan", return_value=(True, "")),
+        patch.object(InstallerCLI, "_verify_execution_boundary", return_value=True),
         patch("installer.cli.main.PlanDiscovery.validate_plan_context", return_value=(True, "")),
         patch("installer.cli.main.PlanMetadata.parse_filename", return_value=None),
         patch("installer.core.plan_contract.load_backend_contract", return_value=backend),
@@ -538,10 +543,55 @@ class TestDeployCommand(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             plan = Path(tmpdir) / "destroy.tfplan"
-            plan.write_text('{"resource_changes": []}', encoding="utf-8")
+            plan.write_text(
+                '{"resource_changes":[{"address":"aws_s3_bucket.test","type":"aws_s3_bucket","change":{"actions":["delete"]}}]}',
+                encoding="utf-8",
+            )
+            import hashlib
+            from installer.core.plan_manifest import PlanManifest, PlanOperation as PlanOp
+            from installer.core.deployment_identity import DeploymentId
+            plan_bytes = plan.read_bytes()
+            PlanManifest(
+                deployment_id=DeploymentId("123456789012", "mays-orders", "test"),
+                operation=PlanOp.DESTROY,
+                region="eu-central-1",
+                workspace="mays-orders",
+                backend={"type": "s3"},
+                state_key="env:/mays-orders/terraform.tfstate",
+                plan_file=plan.name,
+                plan_sha256=hashlib.sha256(plan_bytes).hexdigest(),
+                plan_size=len(plan_bytes),
+                drift_status="NO_DRIFT",
+                state_lineage="lineage-test",
+                state_serial=1,
+                managed_resource_inventory=[
+                    {
+                        "address": "aws_s3_bucket.test",
+                        "type": "aws_s3_bucket",
+                        "mode": "managed",
+                        "provider_name": "registry.terraform.io/hashicorp/aws",
+                        "identity_fingerprint": "88e258743e476450d28777a09061bdd91ce9e8d8100f938c55c0e441409109ed",
+                    }
+                ],
+            ).write(plan)
             ctx = _make_installer_context(tmpdir)
-            parsed = SimpleNamespace(plan=str(plan), yes=False)
+            parsed = SimpleNamespace(plan=str(plan), yes=False, allow_legacy_manifest=True)
             runner = _make_runner_mock()
+            plan_json = json.dumps({
+                "resource_changes": [{
+                    "address": "aws_s3_bucket.test", "type": "aws_s3_bucket", "mode": "managed",
+                    "change": {"actions": ["delete"], "before": {"id": "bucket-1", "bucket": "bucket-1"}}
+                }],
+                "prior_state": {
+                    "format_version": "1.0", "terraform_version": "1.6.0", "lineage": "lineage-test", "serial": 1,
+                    "values": {"root_module": {"resources": [{"address": "aws_s3_bucket.test", "type": "aws_s3_bucket", "mode": "managed", "provider_name": "registry.terraform.io/hashicorp/aws", "values": {"id": "bucket-1", "bucket": "bucket-1"}}]}}
+                }
+            })
+            runner.show_plan.return_value = SimpleNamespace(
+                success=True,
+                stdout=plan_json,
+                stderr="",
+            )
             make_runner = MagicMock(return_value=runner)
             stdout = io.StringIO()
 
@@ -1020,7 +1070,6 @@ class TestHardeningScenarios(unittest.TestCase):
             # Create a dummy plan file
             with tempfile.NamedTemporaryFile(mode='w', suffix='.tfplan', delete=False) as f:
                 f.write('{"resource_changes": []}')
-                plan_file = f.name
 
             # Test that CLI would block (we test the logic, not the full CLI)
             self.assertFalse(ctx.allow_aws_operations)
@@ -1325,6 +1374,7 @@ class TestD8CICD(unittest.TestCase):
             self.assertNotIn("aws_access_key_id", content)
             self.assertNotIn("secret_access_key", content)
 
+    @unittest.skipUnless(shutil.which("terraform"), "terraform binary not available")
     def test_terraform_fmt_check(self):
         """Test that Terraform code passes fmt check."""
         import subprocess
@@ -1339,6 +1389,7 @@ class TestD8CICD(unittest.TestCase):
             # terraform fmt doesn't require init
             self.assertEqual(result.returncode, 0, f"terraform fmt failed in {tf_dir}: {result.stdout}")
 
+    @unittest.skipUnless(shutil.which("terraform"), "terraform binary not available")
     def test_terraform_validate(self):
         """Test that Terraform code validates (requires init)."""
         import subprocess
