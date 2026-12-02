@@ -2142,3 +2142,14 @@ Report prepared for commit and push.
 - **S6 prepared (not executed):** `MO_E2E_LIVE=1`, `API_BASE_URL`, pre-provisioned `ACCESS_TOKEN` (pool currently has 0 users → test user required), `MO_E2E_LIVE_CLEANUP=1`, `E2E_SUBJECT`, `ORDERS_TABLE`; separate privacy E2E; timeout 1 200 000 ms.
 - **Live state:** ephemeral QA stack is running and billable (58 managed) until E2E + destroy; no recovery loops, no further deploy.
 - **Not done:** no E2E, no destroy, no destroy plan, no RIS/DEV2/production/shared-backend change, no installer code change, no main merge, no tag/release change.
+
+## 2026-12-02 — MO-AWS-STANDARD-LIFECYCLE-QA-03C (S6 E2E + S8 destroy plan)
+
+- **Status:** `S6 FUNCTIONAL E2E PASS (4/4)` · `S8 DESTROY PLAN GENERATED + GATES PASS` · `STOP — S9 DESTROY APPROVAL REQUIRED`. Report: `docs/reports/MO-AWS-STANDARD-LIFECYCLE-QA-03C-EXECUTION.md`. Branch `test/mo-aws-standard-lifecycle-qa-03c` (base `df5d4e0`).
+- **Pre-checks:** HEAD `df5d4e0` clean; account `240571105849`; state serial `5` / lineage `1d22d69e…` / 58 managed; pool `eu-central-1_N4VR0G3VP` (0 users, USER_PASSWORD_AUTH); table `mays-orders-qa-consolidated-01` (0 items); API `pn16i7x1il` unauth 401.
+- **S6:** synthetic user `qa03c-e2e-03f10816` (no PII), permanent password, `sub` from ID token verified against `admin-get-user`; 4 live tests `Ran 4 tests in 12.839s — OK` (creation→PENDING, →CONFIRMED, data integrity, unauth 401). Token absent from logs (`token_in_log=0`); no credentials/tokens in report or repo.
+- **Cleanup:** 0 orders with test subject, table ItemCount 0, user deleted, pool users 0, `admin-get-user` not found.
+- **S8:** `plan-destroy --remote` run `20261202-103406`; 0 add / 0 change / **58 delete** / 0 replace; all actions delete (`is_destroy_plan=True`); inventory 58 from `prior_state` equals delete set; state managed 58 / data 15, 0 missing / 0 extra; manifest v2 `verify=True`, op destroy, plan SHA match; state binding serial 5 / lineage `1d22d69e…`; drift `NO_DRIFT`; ownership/scope `inspect_destroy_plan_resources` 0 errors; cleanup target valid; 0 shared/RIS/production/foreign hits; safety `PASS`; policy gate `PASS` (separate evidence; destroy path has no policy gate by design); readiness `BLOCKED` informational with `blockingReasons=[]`.
+- **Artefacts:** authoritative run-dir plan `…/runs/20261202-103406/plans/mays-orders-qa-consolidated-01-development-0.1.0-H2-240571105849-destroy-0001.tfplan` SHA-256 `e756f43d…eaad`; manifest SHA-256 `8b16b72d…caf9`; fingerprint `5b14b76c…303a`; state serial `5` / lineage `1d22d69e-4ff1-8259-8e3d-edc8e0bf6390`; export copy identical and non-authoritative.
+- **Live state:** ephemeral QA stack still running (58 managed) pending separate destroy approval.
+- **Not done:** no destroy, no further deploy, no retry, no installer code change, no privacy activation, no RIS-DEV/DEV2/production/shared-backend change, no main merge, no tag/release change.
