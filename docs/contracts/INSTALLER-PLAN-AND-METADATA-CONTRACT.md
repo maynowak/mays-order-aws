@@ -284,5 +284,17 @@ retention change, and it relaxes **no** approval.
 bypass, and `-destroy`/`-target` shortcuts. Deploy and destroy keep separate explicit human
 approvals; the Policy Gate and the manifest/boundary gates stay in force.
 
+### 14.1 Binding target state for RIS installations
+
+| Installation | Target state |
+|---|---|
+| `ris-dev` | **persistent and protected**: never torn down as part of a QA cycle, never a cleanup target |
+| `ris-dev2` | **ephemeral**: built for a prepared test window and removed through the regular controlled teardown after the tests |
+| Temporary QA installations (Orders and RIS) | **ephemeral**: created per cycle and destroyed at the end of the contiguous window |
+| Production (`mays-orders`, dedicated Jobsearch pool) and shared backend/lock table | **protected**: unchanged by QA cleanup; state history of other workspaces preserved |
+
+This is the single policy (no second definition). Orders applies it through §14; RIS references it via
+`docs/installer/PLAN-AND-METADATA-CONTRACT-REF.md` in the RIS repository.
+
 **Reference application:** MO-AWS-STANDARD-LIFECYCLE-QA-03A (S0–S2) and the RC4-style lifecycle
 (`docs/INSTALLER-LIFECYCLE.md`), current cycle contract `docs/reports/MO-INSTALLER-FINAL-ACCEPTANCE-03.md`.

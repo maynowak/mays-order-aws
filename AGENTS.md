@@ -47,6 +47,9 @@ Run artifacts land in `.mays-installer/runs/` (gitignored).
   IAM = service-to-service only; never use IAM access keys as user login.
 - **Evidence-based claims only.** Never state Build/Test/Deploy PASS without having run it.
   Use states: PLANNED / IMPLEMENTED / TESTED / VERIFIED / COMPLETE / BLOCKED / NOT TESTED.
+- **Report-Struktur:** Task-Berichte beginnen mit einem Phasen-Index, der die Überschriften des
+  Auftrags (z. B. `A`–`E`, `S0`–`S11`) auf Berichtsabschnitte und Status abbildet; so ist der Report
+  ohne Volltext lesbar. Details stehen in den Abschnitten, der Index bleibt die Einstiegsebene.
 - **Ephemeral QA infrastructure:** develop and regress locally or in CI; provision AWS only for a
   prepared live test and destroy the stack directly after the contiguous QA window
   (`deploy → verify → E2E → destroy plan → owner approval → destroy → residual audit`).

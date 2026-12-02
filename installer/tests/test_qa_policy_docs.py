@@ -47,6 +47,20 @@ class TestEphemeralQaPolicyDocs(unittest.TestCase):
         # The lifecycle page must point to the contract, not duplicate the rule text.
         self.assertNotIn("automatic deletion routines", lifecycle)
 
+    def test_contract_binds_the_ris_target_state(self):
+        text = CONTRACT.read_text(encoding="utf-8")
+        section = text.split(POLICY_HEADING, 1)[1]
+        self.assertIn("### 14.1 Binding target state for RIS installations", section)
+        self.assertIn("`ris-dev` | **persistent and protected**", section)
+        self.assertIn("`ris-dev2` | **ephemeral**", section)
+        self.assertIn("single policy (no second definition)", section)
+        self.assertIn("Production (`mays-orders`, dedicated Jobsearch pool)", section)
+
+    def test_reports_carry_a_phase_index(self):
+        agents = AGENTS.read_text(encoding="utf-8")
+        self.assertIn("Report-Struktur", agents)
+        self.assertIn("Phasen-Index", agents)
+
 
 if __name__ == "__main__":
     unittest.main()
