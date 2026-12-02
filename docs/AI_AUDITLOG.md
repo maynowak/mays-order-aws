@@ -2099,6 +2099,29 @@ Report prepared for commit and push.
 - **Correction found:** `rc4-security-patch` release documentation states destroy gates (manifest-bound ownership, drift block, refusal without manifest) that exist only on PR #20, not on the release revision. No republication performed; correction pending owner decision.
 - **Not done:** no AWS operation, no remote plan, no apply/destroy, no state change, no artefact deletion, no main merge, no tag change.
 
+## 2026-11-30 — MO-RC4-SECURITY-PATCH-DOCUMENTATION-01 (consolidated release documentation, documentation-only)
+
+- **Mode:** CONSOLIDATED_RELEASE_DOCUMENTATION. No source-code change, no installer change, no AWS operation, no main merge, no production deployment, no tag overwrite.
+- **Branch / base:** `docs/rc4-security-patch-release-01` from `origin/main` `e9e2926681f133b877c069903aff6c8aae6fae8c` (release source). Execution log: `docs/reports/MO-RC4-SECURITY-PATCH-DOCUMENTATION-01-EXECUTION_LOG.md`.
+- **Package:** `docs/release/rc4-security-patch/` (README, RELEASE-OVERVIEW, SECURITY-REPORT, INSTALLER-OPERATIONS-GUIDE, QA-VERIFICATION, COMPATIBILITY-KNOWN-ISSUES, QUICKSTART, PDF dossier 17 pages A4 with `dossier/` source and `build-pdf.sh`).
+- **Verified on source (CURRENT):** installer 691 OK (2 skipped), lambda 456 OK, module_builder 129 OK, tests/security 74 OK, scripts 28 OK; `lambda.zip` `90eb668d…946b77`, `cognito_backup.zip` `0da16f87…d8cde1` reproduced; main CI run `46274504201` on `e9e2926` success (3 jobs).
+- **Fingerprint (PR #20 algorithm on this tree, function absent on main):** `eb7051c52b4334cb00ef7a4ca37d386901c60c204ecb23c415923112dd142640`. Not comparable with QA fingerprint `3d00e6a0…` (includes 01E).
+- **Classification:** QA-02 is recorded as recovery test completed / cleanup verified, **not** a complete fresh-install lifecycle. Installer 01A–01E remains on PR #20 (draft) and is not part of the release revision.
+- **Policy deviation recorded:** `docs/release/README.md` now lists one documented subdirectory exception (`rc4-security-patch/`) requested by the release owner.
+- **Commits (pushed):** A `238cf7e` (package + dossier), B `ac16716` (links), C = this documentation commit (PROJECT_STATUS, AUDITLOG, execution log).
+- **Publication gate:** CI on exact head via draft PR, fingerprint re-check, annotated tag `rc4-security-patch`, GitHub pre-release with PDF asset — recorded in the execution log §7 and in a follow-up audit entry after publication.
+- **Status:** DOCUMENTED / PENDING PUBLICATION GATE / PRODUCTION APPROVAL PENDING.
+
+## 2026-11-30 — MO-RC4-SECURITY-PATCH-DOCUMENTATION-01 — publication evidence (post-tag)
+
+- **Tag:** annotated `rc4-security-patch` → `8d2aeba2bf90d19f0e6119ef6d3828b426ae6777` (documentation commit on `docs/rc4-security-patch-release-01`, on top of source `origin/main` `e9e2926`). Tag verified as peeled commit on remote.
+- **CI on exact tagged head:** PR #21 (draft, not merged), run `46487270057`, event `pull_request`, success; 5/5 checks pass.
+- **Documentation-only:** 0 non-documentation paths since `e9e2926`; deployment fingerprint `eb7051c5…2640` unchanged.
+- **GitHub pre-release:** `rc4-security-patch` (prerelease, not draft) with notes and asset `RC4-SECURITY-PATCH-DOSSIER.pdf` (3929429 B, SHA-256 `6b19c629…1262`, identical to repository file). Prior asset of `v0.6.0-rc.1` unchanged.
+- **Link check:** tag-based links to package README, dossier, security report, RC4 release doc and audit log return HTTP 200.
+- **Workflow triggers:** no tag, release or workflow_run trigger; no AWS operation; no main merge; no source or installer change.
+- **Status:** RC4 – SECURITY PATCH · DOCUMENTED / TAGGED / PUBLISHED AS PRE-RELEASE · PRODUCTION APPROVAL PENDING.
+
 ## 2026-12-01 — MO-INSTALLER-FINAL-CONSOLIDATION-02 (Orders integration)
 
 - **Branch:** `feature/mo-installer-plan-metadata-consolidation-01` (PR #22, draft) · base `origin/main` `e9e2926` · integrated PR #20 head `6be8b46`. Report: `docs/reports/MO-INSTALLER-FINAL-CONSOLIDATION-02-EXECUTION-LOG.md`.
@@ -2202,3 +2225,13 @@ Report prepared for commit and push.
 - **QA/policy:** QA-03A–03D accepted; owner-approved test-only fingerprint delta (`5b14b76c…` tested → `6914c79f…` integrated; only `installer/tests/test_qa_policy_docs.py` in deployment paths).
 - **Governance:** `main` is PR-protected (required reviews 0, required checks CodeQL Analysis/python + Dependency Change Detection + Security Gate, `enforce_admins=true`, force-push/delete disabled); evidence documentation follows that rule.
 - **Not done:** no AWS operation, no installer code change, no new plan/apply/destroy, no tag/release change, no release republication; PR #21 untouched.
+
+## 2026-12-02 — MO-RC4-SECURITY-PATCH-FINAL-06 (release documentation reconciliation)
+
+- **Status:** `READY FOR CORRECTED RELEASE PUBLICATION` — no tag created/moved, no publication, no installer change. Report: `docs/reports/MO-RC4-SECURITY-PATCH-FINAL-06.md`.
+- **Branch:** `docs/rc4-security-patch-release-01` (PR #21, draft) consolidated with `main` `a377ba6` (merge `1a0d285`; auditlog conflict resolved chronologically). Previous branch head `b309ed7`.
+- **A — Package update (not redevelopment):** revision status (published tag `rc4-security-patch` → `8d2aeba`, source `e9e2926` vs corrected `main a377ba6`), QA-03A–03D evidence (58/58 deploy run `20261202-100555`, E2E 4/4, 58/58 destroy run `20261202-103406`, residual 0, installer 780 OK/2 skipped), installer hardening 01A–01E and consolidation marked integrated, ephemeral QA policy §14/§14.1, RIS pin gap K17.
+- **Errata E1–E5 corrected version-aware** in `INSTALLER-OPERATIONS-GUIDE.md`, `SECURITY-REPORT.md` and dossier §3.6; historical statements retained and labelled.
+- **B — Dossier/PDF:** cover badge RC4 – Security Patch with correction revision and proposed tag; correction banner; QA-03 section; PDF rebuilt (17 pages A4, SHA-256 `be1cb714d5ad7a585ea920db1ce471da9078a3ec1e9d406e69c0e91fdf732d3f`).
+- **C — Publication preparation:** `CORRECTED-PRERELEASE-NOTICE.md` with `RELEASE_TITLE=RC4 – Security Patch`, `PROPOSED_TAG=rc4-security-patch.1`, outdated-documentation warning (E1–E5), owner publication checklist. Existing tag not moved; no publication executed.
+- **D — Acceptance:** relative links 0 broken (one pre-existing dead QA-02 report link corrected), `git diff --check` PASS, no code/installer changes vs main; CI **6/6 success** on `d5a501a` (run `46867339122`). Final docs commit verified on the same check set after push.

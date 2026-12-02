@@ -23,6 +23,11 @@ integriert (Fast-Forward 12d8963, Review-Cherry-Pick 0ef73db, Evidence 0fc8972);
 kein Deployment. Zusätzlich WIKI-CONSISTENCY-01: `docs/wiki/` geprüft und
 menschenlesbar erweitert.
 
+Release-Dokumentation RC4 Security Patch (`rc4-security-patch`): Pre-Release-Paket unter
+docs/release/rc4-security-patch/ (Quellrevision origin/main `e9e2926`; Dokumentationscommit trägt den Tag).
+Produktionsfreigabe AUSSTEHEND. Installer-Härtung 01A–01E liegt auf PR #20 (Draft) und ist nicht Teil
+dieser Revision. Details: docs/release/rc4-security-patch/README.md.
+
 Hinweis Release:
 v0.6.0-rc.1 ist als RC4-Release-Label freigegeben. Deployment-/Teststack-Version
 bleibt 0.2.0; Installer und Module Builder bleiben 0.1.0. Der AWS-Development-
@@ -68,6 +73,12 @@ RC4 v0.6.0-rc.1 Status:
 [x] MO-INSTALLER-FINAL-MERGE-05: PR #22 in `main` integriert (Merge-Commit `f4d16ff`);
     Main-CI Run `46861156660` success; PR #20 als enthalten/superseded bestätigt
     (kein separater Merge); Tag/Release unverändert, PR #21 unverändert
+[x] MO-RC4-SECURITY-PATCH-FINAL-06: RC4-Security-Patch-Dokumentation mit `main`
+    `a377ba6` konsolidiert; Paket + Dossier/PDF (17 S. A4) korrigiert (Errata E1–E5),
+    QA-03-Evidenz und Ephemeral-QA-Policy eingearbeitet; korrigiertes Pre-release
+    vorbereitet (`rc4-security-patch.1`, nicht erstellt), bestehender Tag unverändert
+[!] Veröffentlichung des korrigierten Pre-releases: Owner-Freigabe erforderlich
+[!] Privacy-E2E, RIS-Kompatibilität (Pin `b6ecd5b` ohne §14.1) und Produktionsfreigabe offen
 
 Current Checkpoint:
 main 0fc8972 — RC4 v0.6.0-rc.1 released; feature `MO-ORDER-DESCRIPTION-01`

@@ -21,6 +21,7 @@ Wiki-Nachweise.
 |---|---|
 | Was ist aktuell erledigt/blockiert? | `docs/PROJECT_STATUS.md`, `docs/roadmap/ROADMAP.md` |
 | Was umfasst das veröffentlichte RC4? | `docs/RELEASE_NOTES.md`, `docs/release/RELEASE-v0.6.0-rc.1.md`, `docs/release/RC4-MODULE-RELEASE-CANDIDATE.md` |
+| Was umfasst der RC4 Security Patch (Pre-Release)? | `docs/release/rc4-security-patch/README.md` und das PDF-Dossier im selben Verzeichnis |
 | Welche API-Verträge gelten? | `api/endpoints.md`, `api/test-cases.md` |
 | Wie ändern sich Order-Status? | `order-lifecycle/` |
 | Wie sehen Schema und Zugriffsmuster aus? | `database/` und `docs/diagnostics/dynamodb/` |

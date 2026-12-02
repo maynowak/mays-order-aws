@@ -11,6 +11,8 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 | Dokument | Inhalt | Pfad |
 |---|---|---|
 | Release Notes | RC4-Release, Versionen, Testzahlen, Grenzen | [`docs/RELEASE_NOTES.md`](../RELEASE_NOTES.md) |
+| RC4 Security Patch — Paketindex | Release-Paket `rc4-security-patch` (Pre-Release, Produktionsfreigabe ausstehend) | [`rc4-security-patch/README.md`](../release/rc4-security-patch/README.md) |
+| RC4 Security Patch — PDF-Dossier | konsolidiertes Release-Dossier (PDF, 17 Seiten) | [`RC4-SECURITY-PATCH-DOSSIER.pdf`](../release/rc4-security-patch/RC4-SECURITY-PATCH-DOSSIER.pdf) |
 | Official Release Document | kanonisches RC4-Dossier (Markdown) | [`RELEASE-v0.6.0-rc.1.md`](../release/RELEASE-v0.6.0-rc.1.md) |
 | Official Release PDF | kanonisches RC4-Dossier (PDF) | [`RELEASE-v0.6.0-rc.1.pdf`](../release/RELEASE-v0.6.0-rc.1.pdf) |
 | Detailed Release Package PDF | ausführliches Release-Paket | [`MAYS-ORDERS-AWS-v0.6.0-rc.1.pdf`](../release/MAYS-ORDERS-AWS-v0.6.0-rc.1.pdf) |

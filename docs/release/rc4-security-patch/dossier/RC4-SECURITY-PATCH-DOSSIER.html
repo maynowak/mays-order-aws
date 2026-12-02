@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mays Orders AWS – RC4 Security Patch Release Dossier</title>
+<meta name="author" content="Mays Orders AWS">
+<meta name="description" content="RC4 – Security Patch: corrected pre-release dossier (proposed tag rc4-security-patch.1) on main a377ba6. Pre-release. Production approval pending.">
+<style>
+  @page {
+    size: A4;
+    margin: 22mm 18mm 22mm 18mm;
+    @bottom-left { content: "Mays Orders AWS · RC4 – Security Patch"; font: 8pt "DejaVu Sans", sans-serif; color: #6b7785; }
+    @bottom-right { content: "Page " counter(page) " / " counter(pages); font: 8pt "DejaVu Sans", sans-serif; color: #6b7785; }
+  }
+  @page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+  :root { --ink:#1b2430; --muted:#5b6674; --accent:#0f7c8c; --accent-2:#e7f3f5; --warn:#8a5a00; --warn-bg:#fff6e0; --line:#d6dde4; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { font: 9.6pt/1.45 "DejaVu Sans", "Liberation Sans", Arial, sans-serif; color: var(--ink); }
+  a { color: var(--accent); text-decoration: none; border-bottom: 0.5pt dotted var(--accent); }
+  h1 { font-size: 19pt; margin: 0 0 6pt; color: var(--ink); page-break-before: always; border-top: 3pt solid var(--accent); padding-top: 8pt; }
+  h2 { font-size: 12.5pt; margin: 14pt 0 5pt; color: var(--ink); border-bottom: 0.6pt solid var(--line); padding-bottom: 2pt; }
+  h3 { font-size: 10.4pt; margin: 9pt 0 3pt; color: var(--accent); }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 2pt 0 6pt 14pt; padding: 0; }
+  li { margin: 0 0 2pt; }
+  table { width:100%; border-collapse: collapse; margin: 4pt 0 8pt; font-size: 8.4pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th { background: var(--accent); color:#fff; text-align:left; padding: 3pt 4pt; font-weight:bold; }
+  td { border-bottom: 0.5pt solid var(--line); padding: 2.6pt 4pt; vertical-align: top; }
+  tr:nth-child(even) td { background: #f7f9fb; }
+  code, .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 7.8pt; background:#f1f4f7; padding: 0 2pt; border-radius: 2pt; word-break: break-all; }
+  pre { font-family: "DejaVu Sans Mono", monospace; font-size: 7.6pt; background:#f1f4f7; border-left: 2.5pt solid var(--accent); padding: 5pt 6pt; white-space: pre-wrap; word-break: break-word; margin: 4pt 0 8pt; page-break-inside: avoid; }
+  .note { background: var(--accent-2); border-left: 2.5pt solid var(--accent); padding: 5pt 7pt; margin: 6pt 0 8pt; }
+  .warn { background: var(--warn-bg); border-left: 2.5pt solid var(--warn); padding: 5pt 7pt; margin: 6pt 0 8pt; }
+  .tag { display:inline-block; font-size:7pt; font-weight:bold; padding:0.5pt 3pt; border-radius:2pt; background:#e4e9ef; color:#33404f; }
+  .tag.cur { background:#dff3e8; color:#1d6b3f; }
+  .tag.his { background:#e4e9ef; color:#33404f; }
+  .tag.pend { background:#fff1d6; color:#7a5200; }
+  .tag.blk { background:#fbe3e3; color:#8a1f1f; }
+  .small { font-size: 7.8pt; color: var(--muted); }
+  .kpi { display: table; width: 100%; border-spacing: 6pt 0; margin: 4pt -6pt 10pt; }
+  .kpi > div { display: table-cell; background: var(--accent-2); padding: 6pt 6pt; border-radius: 3pt; width: 25%; }
+  .kpi b { display:block; font-size: 14pt; color: var(--accent); }
+  .kpi span { font-size: 7.6pt; color: var(--muted); }
+  .toc { margin: 4pt 0 0; }
+  .toc li { list-style: none; margin: 0 0 5pt; font-size: 10pt; }
+  .toc a { border: 0; color: var(--ink); }
+  .toc .n { display:inline-block; width: 24pt; color: var(--accent); font-weight: bold; }
+  .cover { page: cover; height: 297mm; width: 210mm; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+  .cover .hero { position:absolute; left:0; top:0; width:210mm; height:132mm; object-fit: cover; }
+  .cover .band { position:absolute; left:0; top:132mm; width:210mm; height:3mm; background: var(--accent); }
+  .cover .title { position:absolute; left:20mm; top:150mm; right:20mm; }
+  .cover .kicker { font-size: 9pt; letter-spacing: 1.6pt; text-transform: uppercase; color: var(--accent); }
+  .cover h1 { font-size: 30pt; border: 0; padding:0; margin: 6pt 0 4pt; page-break-before: auto; }
+  .cover .sub { font-size: 12pt; color: var(--muted); margin-bottom: 14pt; }
+  .cover table { width: 100%; font-size: 8.8pt; }
+  .cover td { border-bottom: 0.5pt solid var(--line); }
+  .cover td:first-child { width: 36%; color: var(--muted); }
+  .cover .status { margin-top: 12pt; padding: 8pt 10pt; border: 1pt solid var(--accent); border-radius: 3pt; }
+  .cover .status b { color: var(--accent); }
+  .cover .foot { position:absolute; left:20mm; bottom:16mm; right:20mm; font-size: 7.6pt; color: var(--muted); }
+  .diagram { border: 0.6pt solid var(--line); border-radius: 3pt; padding: 6pt; margin: 6pt 0 10pt; background:#fff; page-break-inside: avoid; }
+  .diagram svg { width: 100%; height: auto; display:block; }
+  .bar { height: 7pt; background: #e4e9ef; border-radius: 2pt; overflow: hidden; }
+  .bar > i { display:block; height:100%; background: var(--accent); }
+  .pb { page-break-before: always; }
+  .keep { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover">
+  <img class="hero" src="../../../assets/mays-orders-aws-rc4-hero.png" alt="Mays Orders AWS RC4 hero">
+  <div class="band"></div>
+  <div class="title">
+    <div class="kicker">Mays Orders AWS · Release Dossier</div>
+    <h1>RC4 – Security Patch</h1>
+    <div class="sub">Consolidated release documentation · Pre-release</div>
+    <table>
+      <tr><td>Git tag</td><td><span class="mono">rc4-security-patch</span> (annotated, new)</td></tr>
+      <tr><td>Baseline release</td><td><span class="mono">v0.6.0-rc.1</span> (RC4), release commit <span class="mono">5bc154e</span></td></tr>
+      <tr><td>Source revision (published)</td><td><span class="mono">e9e2926681f133b877c069903aff6c8aae6fae8c</span> (<span class="mono">origin/main</span>, historical)</td></tr>
+      <tr><td>Correction revision</td><td><span class="mono">a377ba667ebe908372f59091d710a1d2c9dbbc31</span> (<span class="mono">main</span>, 2026-12-02)</td></tr>
+      <tr><td>Proposed tag</td><td><span class="mono">rc4-security-patch.1</span> (not created; existing tag unchanged)</td></tr>
+      <tr><td>Document date</td><td>2 December 2026 (correction); original 30 November 2026</td></tr>
+    </table>
+    <div class="status">
+      <b>DOCUMENTED / CORRECTED PRE-RELEASE PREPARED</b><br>
+      <b>PUBLICATION PENDING OWNER APPROVAL</b> — no production deployment has been performed or approved.
+    </div>
+  </div>
+  <div class="foot">
+    This dossier consolidates existing evidence. It does not add new architecture, procedures or security contracts.
+    It contains no credentials, no raw Terraform state and no sensitive plan artefacts.
+  </div>
+</section>
+
+<!-- ============ TOC ============ -->
+<h1 id="toc">Contents</h1>
+<ol class="toc">
+  <li><span class="n">1</span><a href="#s1">Release overview</a></li>
+  <li><span class="n">2</span><a href="#s2">Architecture and lifecycle</a></li>
+  <li><span class="n">3</span><a href="#s3">Security improvements</a></li>
+  <li><span class="n">4</span><a href="#s4">Installer operations (normal operation)</a></li>
+  <li><span class="n">5</span><a href="#s5">Installer exceptional recovery</a></li>
+  <li><span class="n">6</span><a href="#s6">QA and verification</a></li>
+  <li><span class="n">7</span><a href="#s7">Compatibility</a></li>
+  <li><span class="n">8</span><a href="#s8">Known issues and remaining findings</a></li>
+  <li><span class="n">9</span><a href="#s9">Production approval status</a></li>
+  <li><span class="n">10</span><a href="#s10">Quick start</a></li>
+  <li><span class="n">11</span><a href="#s11">Source references and labels</a></li>
+</ol>
+<p class="small">Evidence labels: <span class="tag cur">CURRENT SOURCE</span> re-executed on the release source for this package ·
+<span class="tag his">HISTORICAL</span> cited from an earlier run · <span class="tag pend">PENDING</span> not yet verified ·
+<span class="tag blk">BLOCKED</span> prerequisite missing.</p>
+
+<!-- ============ 1 OVERVIEW ============ -->
+<h1 id="s1">1 · Release overview</h1>
+<div class="warn"><b>Correction (2026-12-02).</b> The published pre-release <span class="mono">rc4-security-patch</span>
+(source <span class="mono">e9e2926</span>) described destroy safeguards that were not in that revision
+(errata E1–E5). This dossier is updated for the corrected revision <span class="mono">main a377ba6</span>,
+where installer hardening 01A–01E, plan/metadata consolidation, QA-03A–03D and the ephemeral QA policy are
+integrated. Historical statements are labelled as historical.</div>
+<p>Mays Orders AWS is a modular, serverless order-management system on AWS. An order moves through
+<span class="mono">PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED</span>. Terraform builds the
+infrastructure. A Python installer wraps Terraform with validation, plan binding, a policy gate and human approval.
+A Module Builder generates standalone Terraform projects from the same components.</p>
+
+<div class="kpi">
+  <div><b>0 / 0</b><span>CodeQL ERROR / WARNING on <i>main</i> (baseline 1 / 8)</span></div>
+  <div><b>61</b><span>CodeQL NOTE, non-blocking, documented</span></div>
+  <div><b>691</b><span>installer tests OK on the release source (2 skipped)</span></div>
+  <div><b>0</b><span>resources in the final QA-02 state after controlled destroy</span></div>
+</div>
+
+<h2>1.1 Building blocks</h2>
+<table>
+  <tr><th>Block</th><th>Role</th><th>Version / state</th></tr>
+  <tr><td>Order service</td><td>API, status machine, persistence, async worker and DLQ</td><td>Lambda Python 3.14 (AWS runtime)</td></tr>
+  <tr><td>Terraform root + 7 child modules</td><td><span class="mono">dynamodb, iam, lambda, cognito, api, monitoring, cloudtrail</span></td><td>AWS provider <span class="mono">6.65.0</span> (unchanged)</td></tr>
+  <tr><td>Bootstrap</td><td>State bucket and lock table</td><td>AWS provider <span class="mono">6.74.0</span> (lockfile)</td></tr>
+  <tr><td>Installer</td><td>Lifecycle CLI: validate, plan, deploy, destroy, state, identity, backup</td><td><span class="mono">0.1.0</span></td></tr>
+  <tr><td>Module Builder</td><td>Generates standalone projects (presets <span class="mono">complete</span>, <span class="mono">orders-service</span>)</td><td><span class="mono">0.1.0</span></td></tr>
+  <tr><td>Policy Gate</td><td><span class="mono">terraform/policy/validate-plan.py</span> on the plan JSON</td><td>Rule file unchanged; output changed (§3.5)</td></tr>
+  <tr><td>Deployment test stack</td><td>Deployment identity for test runs</td><td><span class="mono">0.2.0</span>; release label RC4</td></tr>
+</table>
+
+<h2>1.2 What changed compared with the original RC4</h2>
+<table>
+  <tr><th>Area</th><th>Original RC4 <span class="mono">v0.6.0-rc.1</span></th><th>RC4 Security Patch</th></tr>
+  <tr><td>CodeQL</td><td>101 results at remediation baseline (1 ERROR, 8 WARNING, 92 NOTE)</td><td>0 ERROR, 0 WARNING; 61 NOTE <span class="tag his">HISTORICAL</span></td></tr>
+  <tr><td>Dependency detector</td><td>false positive <span class="mono">#332</span> (lock constraint drift)</td><td>false positive fixed; advisory <span class="mono">#349</span> open</td></tr>
+  <tr><td>GitHub Actions</td><td>tag-referenced</td><td>SHA-pinned; setup-python 7.1.0, checkout 7.0.1, upload-artifact 7.0.2, download-artifact 8.0.2</td></tr>
+  <tr><td>Dependabot</td><td>not configured for Actions and Terraform in CI</td><td>configured; 5 PRs consolidated (#8–#12)</td></tr>
+  <tr><td>Security Gate</td><td>echo-only</td><td>fail-closed findings gate; negative simulations verified</td></tr>
+  <tr><td>Branch protection</td><td>not verified</td><td>required checks and <span class="mono">enforce_admins=true</span> verified</td></tr>
+  <tr><td>Bootstrap provider</td><td>6.66.0</td><td>6.74.0 (offline validation only)</td></tr>
+  <tr><td>Policy Gate output</td><td>violation text on FAIL</td><td>details omitted on FAIL; sensitive patterns redacted</td></tr>
+  <tr><td>Order description (F012)</td><td>not present</td><td>optional field in <span class="mono">main</span>; not deployed</td></tr>
+  <tr><td>Installer hardening 01A–01E</td><td>not present</td><td class="warn"><b>PR #20 (draft). Not part of this revision.</b></td></tr>
+</table>
+
+<h2>1.3 Scope</h2>
+<ul>
+  <li><b>In scope:</b> security and quality remediation of the existing <span class="mono">main</span> line; supply-chain
+  hardening; release documentation; consolidated evidence; this PDF.</li>
+  <li><b>Not in scope:</b> production deployment or approval; live privacy E2E; provider upgrades beyond the bootstrap
+  lockfile; PR #20 merge; any AWS create, apply or destroy as part of this documentation task.</li>
+</ul>
+
+<!-- ============ 2 ARCHITECTURE ============ -->
+<h1 id="s2">2 · Architecture and lifecycle</h1>
+<p>Ownership boundaries follow the documented contracts. The installer owns the Terraform lifecycle but never bypasses
+approval. Terraform state lives in a shared S3 backend with a DynamoDB lock table, separated by workspace. Cognito
+authenticates users; IAM covers service-to-service access only. The privacy functions exist in code but are not
+productively enabled.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 720 230" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans, Arial, sans-serif" font-size="11">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#0f7c8c"/></marker></defs>
+  <rect x="8" y="20" width="120" height="48" rx="6" fill="#e7f3f5" stroke="#0f7c8c"/>
+  <text x="68" y="40" text-anchor="middle" font-weight="bold">Client</text><text x="68" y="56" text-anchor="middle" font-size="9">JWT from Cognito</text>
+  <rect x="170" y="20" width="130" height="48" rx="6" fill="#fff" stroke="#1b2430"/>
+  <text x="235" y="40" text-anchor="middle" font-weight="bold">Cognito</text><text x="235" y="56" text-anchor="middle" font-size="9">User pool, app client</text>
+  <rect x="340" y="20" width="170" height="48" rx="6" fill="#fff" stroke="#1b2430"/>
+  <text x="425" y="40" text-anchor="middle" font-weight="bold">API Gateway HTTP API</text><text x="425" y="56" text-anchor="middle" font-size="9">JWT authorizer, all routes</text>
+  <rect x="550" y="20" width="160" height="48" rx="6" fill="#e7f3f5" stroke="#0f7c8c"/>
+  <text x="630" y="40" text-anchor="middle" font-weight="bold">Order Lambda</text><text x="630" y="56" text-anchor="middle" font-size="9">Python 3.14</text>
+  <line x1="128" y1="44" x2="168" y2="44" stroke="#0f7c8c" stroke-width="1.6" marker-end="url(#ar)"/>
+  <line x1="300" y1="44" x2="338" y2="44" stroke="#0f7c8c" stroke-width="1.6" marker-end="url(#ar)"/>
+  <line x1="510" y1="44" x2="548" y2="44" stroke="#0f7c8c" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="550" y="110" width="160" height="46" rx="6" fill="#fff" stroke="#1b2430"/>
+  <text x="630" y="130" text-anchor="middle" font-weight="bold">DynamoDB</text><text x="630" y="146" text-anchor="middle" font-size="9">orders table, GSI1 / GSI2</text>
+  <line x1="630" y1="68" x2="630" y2="108" stroke="#0f7c8c" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="330" y="110" width="170" height="46" rx="6" fill="#fff" stroke="#1b2430"/>
+  <text x="415" y="130" text-anchor="middle" font-weight="bold">SQS orders queue</text><text x="415" y="146" text-anchor="middle" font-size="9">+ DLQ on repeated failure</text>
+  <line x1="580" y1="68" x2="470" y2="108" stroke="#0f7c8c" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="330" y="180" width="170" height="40" rx="6" fill="#fff" stroke="#1b2430"/>
+  <text x="415" y="198" text-anchor="middle" font-weight="bold">Worker Lambda</text><text x="415" y="212" text-anchor="middle" font-size="9">status transitions</text>
+  <line x1="415" y1="156" x2="415" y2="178" stroke="#0f7c8c" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="8" y="110" width="250" height="110" rx="6" fill="#f7f9fb" stroke="#d6dde4"/>
+  <text x="18" y="130" font-weight="bold">CloudWatch</text>
+  <text x="18" y="148" font-size="9.5">logs · alarms · dashboard</text>
+  <text x="18" y="168" font-weight="bold">CloudTrail</text>
+  <text x="18" y="186" font-size="9.5">trail → S3 audit bucket</text>
+  <text x="18" y="206" font-size="9.5" fill="#5b6674">Terraform: 7 child modules + root</text>
+</svg>
+<div class="small">Figure 1 · RC4 runtime architecture (from the documented RC4 contracts). Labels describe components, not new behaviour.</div>
+</div>
+
+<div class="diagram">
+<svg viewBox="0 0 720 120" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans, Arial, sans-serif" font-size="10.5">
+  <defs><marker id="ar2" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#1b2430"/></marker></defs>
+  <g>
+    <rect x="4"   y="36" width="92" height="44" rx="5" fill="#e7f3f5" stroke="#0f7c8c"/><text x="50" y="62" text-anchor="middle">validate</text>
+    <rect x="110" y="36" width="104" height="44" rx="5" fill="#fff" stroke="#1b2430"/><text x="162" y="56" text-anchor="middle">plan --remote</text><text x="162" y="72" text-anchor="middle" font-size="8.5">manifest, no apply</text>
+    <rect x="228" y="36" width="104" height="44" rx="5" fill="#fff" stroke="#1b2430"/><text x="280" y="62" text-anchor="middle">Policy Gate</text>
+    <rect x="346" y="36" width="104" height="44" rx="5" fill="#fff8e6" stroke="#8a5a00"/><text x="398" y="56" text-anchor="middle">human approval</text><text x="398" y="72" text-anchor="middle" font-size="8.5">exact plan only</text>
+    <rect x="464" y="36" width="92" height="44" rx="5" fill="#e7f3f5" stroke="#0f7c8c"/><text x="510" y="62" text-anchor="middle">deploy --plan</text>
+    <rect x="570" y="36" width="146" height="44" rx="5" fill="#fff" stroke="#1b2430"/><text x="643" y="56" text-anchor="middle">verify · upgrade</text><text x="643" y="72" text-anchor="middle" font-size="8.5">readiness never applies</text>
+  </g>
+  <g stroke="#1b2430" stroke-width="1.2" marker-end="url(#ar2)">
+    <line x1="97" y1="58" x2="108" y2="58"/><line x1="215" y1="58" x2="226" y2="58"/><line x1="333" y1="58" x2="344" y2="58"/><line x1="451" y1="58" x2="462" y2="58"/><line x1="557" y1="58" x2="568" y2="58"/>
+  </g>
+  <rect x="110" y="96" width="500" height="20" rx="4" fill="#fbe3e3" stroke="#8a1f1f"/>
+  <text x="360" y="110" text-anchor="middle" font-size="9.5" fill="#8a1f1f">Destroy: plan-destroy --remote → human destroy approval → destroy --plan → residual verification</text>
+</svg>
+<div class="small">Figure 2 · Installer lifecycle. Every mutation requires <span class="mono">ALLOW_AWS_OPERATIONS=true</span>, <span class="mono">DRY_RUN=false</span> and an explicit approval of the exact plan.</div>
+</div>
+
+<!-- ============ 3 SECURITY ============ -->
+<h1 id="s3">3 · Security improvements</h1>
+<h2>3.1 Starting point</h2>
+<p>Before the security line (MO-GH-SEC-01, 2026-11-28): 257 open code-scanning alerts (3 high), no branch protection
+or rulesets on <span class="mono">main</span>, an echo-only Security Gate, dependency-detector defects and Actions referenced by
+tags. <span class="tag his">HISTORICAL</span> (<span class="mono">docs/PROJECT_STATUS.md</span>). A later CodeQL snapshot reports 101 results
+at its baseline. Both are recorded as made; they are different snapshots and are not reconciled here.</p>
+
+<h2>3.2 CodeQL quality remediation</h2>
+<table>
+  <tr><th>Severity</th><th>Baseline</th><th>After (main)</th></tr>
+  <tr><td>ERROR</td><td>1</td><td>0</td></tr>
+  <tr><td>WARNING</td><td>8</td><td>0</td></tr>
+  <tr><td>NOTE</td><td>92</td><td>61 (SARIF 61/61)</td></tr>
+  <tr><td>Dependency advisory</td><td>1 (#332)</td><td>#332 fixed by detector; #349 advisory open</td></tr>
+</table>
+<p class="small"><span class="tag his">HISTORICAL</span> MO-GH-CODEQL-QUALITY-REMEDIATION-01 (01A/01B main evidence). No alert dismissed, suppressed or excluded.
+Batches: wrong-arguments test, multiple-definition warnings, unused imports and globals, mixed-returns notes,
+semantic constraint comparison.</p>
+
+<h2>3.3 Dependency and Actions supply chain</h2>
+<table>
+  <tr><th>Item</th><th>Before</th><th>After</th></tr>
+  <tr><td><span class="mono">actions/setup-python</span></td><td>v5</td><td>7.1.0, SHA-pinned</td></tr>
+  <tr><td><span class="mono">actions/checkout</span></td><td>v4</td><td>7.0.1, SHA-pinned</td></tr>
+  <tr><td><span class="mono">actions/upload-artifact</span></td><td>v4</td><td>7.0.2, SHA-pinned</td></tr>
+  <tr><td><span class="mono">actions/download-artifact</span></td><td>v4</td><td>8.0.2, SHA-pinned</td></tr>
+  <tr><td><span class="mono">hashicorp/aws</span> bootstrap lock</td><td>6.66.0</td><td>6.74.0</td></tr>
+  <tr><td><span class="mono">hashicorp/aws</span> root lock</td><td>6.65.0</td><td>6.65.0 (deliberately unchanged)</td></tr>
+</table>
+<p class="small"><span class="tag his">HISTORICAL</span> MO-GH-DEPENDABOT-UPGRADE-01. Dependabot PRs #8–#12 were superseded by PR #18 and closed by GitHub. No Dependabot PR was merged or altered directly.</p>
+
+<h2>3.4 Security Gate and branch protection</h2>
+<ul>
+  <li>Fail-closed findings gate (<span class="mono">security/findings_gate.py</span>, <span class="mono">run_findings_gate.sh</span>):
+  missing artefact → BLOCKED; corrupted SARIF → BLOCKED; simulated HIGH → FAIL. <span class="tag his">HISTORICAL</span></li>
+  <li>Required checks on <span class="mono">main</span>: <span class="mono">CodeQL Analysis / Analyze (python)</span>,
+  <span class="mono">Dependency Change Detection / Dependency Change Detection</span>, <span class="mono">Security Gate</span>;
+  <span class="mono">enforce_admins=true</span>. <span class="tag his">HISTORICAL</span></li>
+  <li>Main CI on the release source, run <span class="mono">46274504201</span> (<span class="mono">e9e2926</span>): success for CodeQL, Dependency Change Detection and Security Gate.
+  <span class="tag cur">CURRENT SOURCE</span></li>
+  <li>Security test suite on the release source: 74 tests OK. <span class="tag cur">CURRENT SOURCE</span></li>
+</ul>
+
+<h2>3.5 Policy Gate output change</h2>
+<div class="warn">On a Policy Gate FAIL the console no longer lists violation details
+(<span class="mono">details omitted from log output</span>). Sensitive patterns (AWS key IDs, private key blocks,
+<span class="mono">password/secret/token=</span> values) are redacted before printing. Operators must review the plan JSON
+against <span class="mono">resource-policy.json</span> directly.</div>
+
+<h2>3.6 Installer protection (inherited, unchanged in this release)</h2>
+<ul>
+  <li>Dry-run default; mutations need <span class="mono">ALLOW_AWS_OPERATIONS=true</span>, <span class="mono">DRY_RUN=false</span>, explicit approval.</li>
+  <li>Plan manifest binding: account, project, environment, region, workspace, backend, state key, operation, git commit, SHA-256.</li>
+  <li>State baseline (serial, lineage, fingerprint) checked before apply; drift classified fail-closed.</li>
+  <li>Destroy (published revision): safety analysis, cleanup-contract target, deletion inventory, protection of known shared/protected resources, post-destroy state check — <b>no</b> manifest-bound scope gate (errata E4).</li>
+  <li>Destroy (corrected revision <span class="mono">main a377ba6</span>): additionally requires a plan manifest, drift evidence, prior-state ownership/scope checks and blocks <span class="mono">DRIFT_UNKNOWN</span>.</li>
+</ul>
+
+<h2>3.7 Privacy and secret design (decisions, not activations)</h2>
+<table>
+  <tr><th>Item</th><th>Status</th></tr>
+  <tr><td>ADR-008 and P00-C security re-review 06: F-01 and F-03</td><td>verified fixed <span class="tag his">HISTORICAL</span></td></tr>
+  <tr><td>Secret provider foundation (P00-B)</td><td>implemented; production key transport and rotation open</td></tr>
+  <tr><td>ApprovalEvidence V2 (12A-1)</td><td><span class="tag blk">PROPOSED — NOT APPROVED</span></td></tr>
+  <tr><td>Production secret and KMS activation</td><td><span class="tag blk">BLOCKED</span></td></tr>
+</table>
+
+<!-- ============ 4 OPERATIONS ============ -->
+<h1 id="s4">4 · Installer operations (normal operation)</h1>
+<p>The procedure below uses only commands from the release revision. Every step is written to the run evidence in
+<span class="mono">.mays-installer/runs/</span>, which is git-ignored and must not be committed.</p>
+<table>
+  <tr><th>Step</th><th>Command (short form)</th><th>Stop condition</th></tr>
+  <tr><td>Prerequisites</td><td><span class="mono">aws sts get-caller-identity --profile &lt;PROFILE&gt;</span>, clean tree, rebuilt artefacts</td><td>identity or region mismatch</td></tr>
+  <tr><td>Validate</td><td><span class="mono">validate</span> (incl. collision scan)</td><td>failing check; unexplained collision WARNING</td></tr>
+  <tr><td>Plan</td><td><span class="mono">plan --remote --out &lt;DIR&gt;</span></td><td>any BLOCKED result</td></tr>
+  <tr><td>Policy Gate</td><td>runs on plan JSON</td><td>FAIL (never bypass)</td></tr>
+  <tr><td>Approval</td><td>human decision for one exact plan (path, SHA-256, manifest, summary)</td><td>plan differs from the approved record</td></tr>
+  <tr><td>Deploy</td><td><span class="mono">deploy --plan &lt;PLAN&gt; --yes</span> with mutation switches</td><td>manifest, baseline or drift check fails</td></tr>
+  <tr><td>Verify</td><td><span class="mono">identity</span>, <span class="mono">output</span>, <span class="mono">state list</span>, <span class="mono">state show</span></td><td>state or identity inconsistent</td></tr>
+  <tr><td>Upgrade</td><td><span class="mono">plan --remote --upgrade</span> with backup evidence and ARN</td><td>readiness BLOCKED — stop, do not force</td></tr>
+  <tr><td>Destroy plan</td><td><span class="mono">plan-destroy --remote --out &lt;DIR&gt;</span></td><td>safety or scope result not PASS</td></tr>
+  <tr><td>Destroy</td><td><span class="mono">destroy --plan &lt;PLAN&gt; --yes</span> after separate approval</td><td>any check fails; no retry</td></tr>
+  <tr><td>Residual verification</td><td><span class="mono">state list</span> in the correct workspace = 0; lock released; history kept; other workspaces unchanged</td><td>any residue, lock or foreign change</td></tr>
+</table>
+
+<h2>4.1 Backup</h2>
+<p>The <span class="mono">backup</span> command plans or creates a verified DynamoDB on-demand backup (P3A). Use its help output for the
+exact arguments of the checked-out version.</p>
+
+<h2>4.2 Read-only orientation</h2>
+<p><span class="mono">--help</span> and <span class="mono">--guide</span> print help and the handbook path without AWS contact.
+<span class="mono">--guide</span> is the project convention.</p>
+
+<!-- ============ 5 RECOVERY ============ -->
+<h1 id="s5">5 · Installer exceptional recovery</h1>
+<div class="warn"><b>Exceptional procedures are not normal operation.</b> Each needs its own written authorisation,
+a preflight and a stop condition. None is retried automatically. The installer has no import, refresh-only or
+lock-release subcommand.</div>
+
+<table>
+  <tr><th>Situation</th><th>What happened in QA (HISTORICAL)</th><th>Rule</th></tr>
+  <tr><td>Apply interrupted by external timeout</td><td>QA-02C: partial stack, 40 of 58 managed</td><td>Stop, no retry; read-only inspection first</td></tr>
+  <tr><td>Stale state lock</td><td>QA-02E: one lock removed once via <span class="mono">terraform force-unlock -force &lt;LOCK_ID&gt;</span> after ownership proof</td><td>no lock-table deletion; ownership proof required</td></tr>
+  <tr><td>Untracked existing resource</td><td>QA-02G: one lifecycle configuration imported once via <span class="mono">terraform import</span></td><td>one address only; no <span class="mono">state push</span></td></tr>
+  <tr><td>Stored state differs from AWS</td><td>QA-02H/K: saved refresh-only plan, applied once as the exact file</td><td>state-only; new manifest-bound plan must follow</td></tr>
+  <tr><td>Plan blocked for drift evidence</td><td>QA-02K/M: <span class="mono">UPGRADE_DRIFT_UNVERIFIED</span>, no manifest</td><td>source fix (PR #20), not a bypass</td></tr>
+  <tr><td>Direct apply after installer blocks</td><td>QA-01: 73 state resources created with <span class="mono">terraform apply &lt;exact plan&gt;</span></td><td class="warn"><b>Historical deviation. Not a procedure. Do not repeat.</b></td></tr>
+</table>
+
+<h2>5.1 General recovery rules</h2>
+<ul>
+  <li>No <span class="mono">state push</span>, no manual state edit, no manual digest or lock record deletion.</li>
+  <li>No Terraform fallback for installer-blocked mutations without a separate approval.</li>
+  <li>Every step goes to run evidence and to <span class="mono">docs/AI_AUDITLOG.md</span>. On failure: stop and report.</li>
+</ul>
+
+<!-- ============ 6 QA ============ -->
+<h1 id="s6">6 · QA and verification</h1>
+<h2>6.1 Verification classes</h2>
+<p><span class="tag cur">CURRENT SOURCE</span> re-executed for this package on <span class="mono">e9e2926</span> ·
+<span class="tag his">HISTORICAL</span> cited from earlier runs · <span class="tag cur">CURRENT MAIN</span> re-executed on <span class="mono">main a377ba6</span> · <span class="tag pend">PENDING</span> open decision or external run.</p>
+
+<h2>6.2 Release revision verification (<span class="mono">e9e2926</span>) — historical</h2>
+<table>
+  <tr><th>Suite</th><th>Result</th><th>Label</th></tr>
+  <tr><td>Installer (<span class="mono">installer/tests</span>)</td><td>691 OK, 2 skipped</td><td><span class="tag cur">CURRENT</span></td></tr>
+  <tr><td>Lambda (<span class="mono">lambda/tests</span>, after compileall)</td><td>456 OK</td><td><span class="tag cur">CURRENT</span></td></tr>
+  <tr><td>Module Builder (<span class="mono">module_builder/tests</span>)</td><td>129 OK</td><td><span class="tag cur">CURRENT</span></td></tr>
+  <tr><td>Security (<span class="mono">tests/security</span>)</td><td>74 OK</td><td><span class="tag cur">CURRENT</span></td></tr>
+  <tr><td>Seed tools (<span class="mono">scripts/tests</span>)</td><td>28 OK</td><td><span class="tag cur">CURRENT</span></td></tr>
+  <tr><td>Lambda artefact <span class="mono">lambda.zip</span></td><td><span class="mono">90eb668d0fc0f0ce53d287f22f290037ecde8b324573b621a6d9036683946b77</span>, 47462 B</td><td><span class="tag cur">CURRENT</span></td></tr>
+  <tr><td>Cognito backup artefact</td><td><span class="mono">0da16f87246340028fd1a380f248a6b130a426f2b926126585cd0f2e2ad8cde1</span>, 4812 B</td><td><span class="tag cur">CURRENT</span></td></tr>
+  <tr><td>Main CI run <span class="mono">46274504201</span></td><td>success (3 jobs)</td><td><span class="tag cur">CURRENT</span></td></tr>
+</table>
+
+<h2>6.2a Corrected revision <span class="mono">main a377ba6</span> — standard lifecycle QA-03A–03D</h2>
+<table>
+  <tr><th>Phase</th><th>Result</th><th>Label</th></tr>
+  <tr><td>Remote plan</td><td>58 add / 0 change / 0 destroy / 0 replace; Policy Gate PASS; manifest v2</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Deploy</td><td>58/58 added, exit 0, all gates PASS, no retry (run <span class="mono">20261202-100555</span>)</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Post-deploy verify</td><td>58 managed, 23/23 REVIEW resources, 401 smoke, tags/outputs verified</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Functional E2E</td><td>4 / 4 PASS (12.8 s), synthetic user, subject-bound cleanup</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Destroy plan</td><td>58 delete / 0 other; inventory from prior state; ownership/scope 0 errors</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Destroy</td><td>58/58 removed, exit 0, state empty (run <span class="mono">20261202-103406</span>)</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Residual audit</td><td>0 managed resources, serial 8, lineage unchanged; 0 QA resources in 16 services; shared backend/production/RIS unchanged</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Installer suite</td><td><b>780 OK, 2 skipped</b> (incl. policy guard)</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+</table>
+<p class="small">Audit limits: name/prefix inventory, no cost API, no CloudTrail forensics, single region <span class="mono">eu-central-1</span>, empty QA state object retained.</p>
+
+<h2>6.3 Historical RC4 lifecycle (<span class="mono">v0.6.0-rc.1</span>)</h2>
+<table>
+  <tr><th>Step</th><th>Result</th></tr>
+  <tr><td>Validate</td><td>12 PASS, 1 WARN, 0 FAIL</td></tr>
+  <tr><td>Deploy plan</td><td>58 add, 0 change, 0 destroy; Policy Gate PASS</td></tr>
+  <tr><td>Live E2E</td><td>4 / 4 PASS (lifecycle report); 9 / 9 steps (install lifecycle log). Different scopes; both recorded.</td></tr>
+  <tr><td>Destroy</td><td>58 delete; state 0 resources</td></tr>
+</table>
+<p class="small"><span class="tag his">HISTORICAL</span> Finding F-05 (auto-apply on push, 2 Nov 2026) is not present in the current workflows
+(checked on <span class="mono">e9e2926</span>): no <span class="mono">apply</span>, <span class="mono">auto-approve</span>, tag or release trigger.</p>
+
+<h2>6.4 Installer remediation 01A–01E (integrated in corrected revision)</h2>
+<table>
+  <tr><th>Step</th><th>Content</th><th>Status</th></tr>
+  <tr><td>01A–01C</td><td>baseline and root cause; targeted safety completion; final ownership gate</td><td><span class="tag his">HISTORICAL</span> on PR #20</td></tr>
+  <tr><td>01D</td><td>partial-state output hardening (count-guarded outputs)</td><td><span class="tag his">HISTORICAL</span> on PR #20; used in QA-02J</td></tr>
+  <tr><td>01E</td><td>drift classifier: absent <span class="mono">resource_drift</span> only with bound refresh evidence; otherwise <span class="mono">DRIFT_UNKNOWN</span></td><td><span class="tag cur">CURRENT MAIN</span> 780-test suite + QA-03; not in published <span class="mono">e9e2926</span></td></tr>
+  <tr><td>PR #20 CI</td><td>head <span class="mono">6be8b462…</span>: 5 / 5 checks success</td><td><span class="tag cur">CURRENT</span> (inspected)</td></tr>
+</table>
+
+<h2>6.5 QA-01 (historical partial lifecycle)</h2>
+<p><span class="tag his">HISTORICAL</span> Branch <span class="mono">test/mo-aws-full-lifecycle-qa-01</span> (not merged). Plan 58 create, 6 read.
+Installer deploy blocked three times and once by a workspace-initialisation error. The apply was a direct
+<span class="mono">terraform apply</span> of the exact approved plan (documented deviation). Live async-order E2E: 4 tests PASS.
+Destroy via installer, Safety PASS. Final: <b>PARTIAL LIFECYCLE QA — CLEANUP VERIFIED</b>. The QA-01 state prefix was still present
+and unchanged on 30 Nov 2026.</p>
+
+<h2>6.6 QA-02 A–O (recovery test)</h2>
+<table>
+  <tr><th>Phase</th><th>Outcome</th></tr>
+  <tr><td>A / B</td><td>preflight; remote plan; apply authorised</td></tr>
+  <tr><td>C</td><td>apply interrupted by external timeout; no retry; partial stack</td></tr>
+  <tr><td>D</td><td>read-only recovery preflight: orphaned lock, untracked lifecycle configuration</td></tr>
+  <tr><td>E</td><td>one lock removed via force-unlock; recovery plan <span class="tag blk">BLOCKED</span></td></tr>
+  <tr><td>F</td><td>read-only drift reconciliation, 19 findings; options analysed</td></tr>
+  <tr><td>G</td><td>one import, 40 → 41 managed; fresh plan still <span class="tag blk">BLOCKED</span></td></tr>
+  <tr><td>H</td><td>refresh-only plan written, exit 1 (6 <span class="mono">Invalid index</span> errors); not applyable</td></tr>
+  <tr><td>I</td><td>root cause of the six output errors confirmed; no action</td></tr>
+  <tr><td>J</td><td>source re-acceptance (01D); one refresh-only plan, applyable, 0 resource changes</td></tr>
+  <tr><td>K</td><td>exact refresh-only plan applied once; state serial 7 → 8; fresh plan <span class="tag blk">BLOCKED</span> (drift unverified)</td></tr>
+  <tr><td>L</td><td>read-only analysis: classifier treats absent <span class="mono">resource_drift</span> as missing evidence; 12 updates classified; none authorised</td></tr>
+  <tr><td>M</td><td>destroy plan blocked (<span class="mono">UPGRADE_DRIFT_UNVERIFIED</span>); no manifest; no destroy</td></tr>
+  <tr><td>N</td><td>01E on the QA branch; <span class="mono">plan-destroy --remote</span> exit 0: 41 delete, manifest, Policy Gate PASS</td></tr>
+  <tr><td>O</td><td><span class="mono">destroy --plan --yes</span> exit 0; state 0 resources; residual audit clean (name-based)</td></tr>
+</table>
+
+<h2>6.7 Controlled destroy of the 41 managed QA-02 resources</h2>
+<table>
+  <tr><th>Item</th><th>Value</th></tr>
+  <tr><td>Account / region / workspace</td><td><span class="mono">240571105849</span> / <span class="mono">eu-central-1</span> / <span class="mono">mo-aws-full-lifecycle-qa-02</span></td></tr>
+  <tr><td>State before</td><td>serial 8, lineage <span class="mono">1e25b69a-d3bf-db10-e218-9fdc78f865a8</span>, 41 managed</td></tr>
+  <tr><td>Plan</td><td>41 delete · 0 add · 0 update · 0 replace; SHA-256 <span class="mono">6527390e53d19d44347e08597e3dc11c2bdaa6e105d7e365cc8514337631f50b</span></td></tr>
+  <tr><td>Manifest</td><td>SHA-256 <span class="mono">ee4722dd3182ec8286d4099c19ef3d4137ac7dfa9fd043f88493a4bcc0c1745a</span></td></tr>
+  <tr><td>Policy Gate and safety</td><td>PASS and PASS</td></tr>
+  <tr><td>Destroy</td><td>one run, exit 0, no retry</td></tr>
+  <tr><td>State after</td><td>serial 11, same lineage, 0 resources; 11 object versions retained; lock released</td></tr>
+</table>
+
+<h2>6.8 State and backend preservation</h2>
+<p>The QA-02 state key was not deleted. Other workspaces (<span class="mono">qa-01</span>, <span class="mono">rc4</span>, <span class="mono">rc4-test</span>) were unchanged
+in last-modified time. The lock table holds only the four <span class="mono">-md5</span> digest records.</p>
+
+<div class="warn"><b>Classification.</b> QA-02 is <b>not</b> a successful complete fresh-install lifecycle. The stack never
+reached its planned 58 resources; 17 planned creates were never applied. QA-02 is recorded as
+<b>recovery test completed / cleanup verified</b>.</div>
+
+<h2>6.9 Residual audit limit</h2>
+<p>The residual search was name- and pattern-based and paginated only where the CLI returned one page (Cognito with
+<span class="mono">max-results 60</span>). Billable resources without the project name, or outside those services, are not excluded.
+The empty state is the authoritative result.</p>
+
+<!-- ============ 7 COMPATIBILITY ============ -->
+<h1 id="s7">7 · Compatibility</h1>
+<table>
+  <tr><th>Component</th><th>Status</th><th>Label</th></tr>
+  <tr><td>Order core</td><td>API contract unchanged since RC4; release-source tests OK</td><td><span class="tag cur">CURRENT</span></td></tr>
+  <tr><td>Installer 0.1.0</td><td>release-source tests OK; 01A–01E not included</td><td><span class="tag cur">CURRENT</span></td></tr>
+  <tr><td>Module Builder 0.1.0</td><td>129 tests OK; presets complete and orders-service</td><td><span class="tag cur">CURRENT</span></td></tr>
+  <tr><td>Terraform root provider</td><td>6.65.0 unchanged</td><td><span class="tag cur">CURRENT</span></td></tr>
+  <tr><td>Bootstrap provider</td><td>6.74.0; offline validation only; live compatibility not verified</td><td><span class="tag pend">PENDING</span></td></tr>
+  <tr><td>RIS</td><td>synthetic DEV2 round trip documented on the RIS side; RIS pins its own source <span class="mono">db4f9e7</span>; synthetic data only, not a privacy approval</td><td><span class="tag his">HISTORICAL</span></td></tr>
+  <tr><td>RIS ownership binding</td><td>write path analysed; owner binding waits for a contract decision</td><td><span class="tag blk">BLOCKED</span></td></tr>
+  <tr><td>Parallel RIS installation</td><td>same project name and account; collision WARNINGs, ownership to be confirmed</td><td><span class="tag his">HISTORICAL</span></td></tr>
+  <tr><td>Privacy live E2E</td><td>P-01 to P-03 blocked: <span class="mono">PRIVACY_INTERNAL_SECRET</span> not provisioned; gates required</td><td><span class="tag blk">BLOCKED</span></td></tr>
+</table>
+
+<!-- ============ 8 KNOWN ISSUES ============ -->
+<h1 id="s8">8 · Known issues and remaining findings</h1>
+<table>
+  <tr><th>#</th><th>Issue</th><th>Status and rule</th></tr>
+  <tr><td>K1</td><td>Drift classifier: absent <span class="mono">resource_drift</span> → <span class="mono">DRIFT_UNKNOWN</span>, plans blocked</td><td>fix 01E on PR #20; no bypass</td></tr>
+  <tr><td>K2</td><td>Output <span class="mono">Invalid index</span> on partial state (refresh-only)</td><td>fix 01D on PR #20; not in this revision</td></tr>
+  <tr><td>K3</td><td>Fix edge cases: missing, disabled, faulty evidence</td><td>fail-closed; tested on PR #20</td></tr>
+  <tr><td>K4</td><td>12 planned updates: 10 tag normalisation, 2 policy <span class="mono">after_unknown</span></td><td>plan JSON alone does not prove the policy outcome; manual review</td></tr>
+  <tr><td>K5</td><td>Policy Gate details suppressed on FAIL</td><td>review plan JSON against rule file</td></tr>
+  <tr><td>K6</td><td>Parallel installation (RIS) under same project name</td><td>confirm ownership before plan or apply</td></tr>
+  <tr><td>K7</td><td>QA-02 partial stack before recovery</td><td>closed by controlled destroy (QA-02O)</td></tr>
+  <tr><td>K8</td><td>QA-01 test-owned DLQ message before destroy</td><td>origin not analysed in recorded evidence; no purge</td></tr>
+  <tr><td>K9</td><td>Residual audit name-based and partly paginated</td><td>tag-based inventory before cost claims</td></tr>
+  <tr><td>K10</td><td>Root Dependabot <span class="mono">terraform /terraform</span> post-fix run not observed</td><td><span class="tag pend">PENDING</span></td></tr>
+  <tr><td>K11</td><td>Advisory <span class="mono">#349</span> provider update available</td><td>no upgrade without separate authorisation</td></tr>
+  <tr><td>K12</td><td>61 CodeQL NOTE findings (38 unused-local, 22 empty-except, 1 unused-global)</td><td>case-by-case; no suppression</td></tr>
+  <tr><td>K13</td><td>Bootstrap provider 6.74.0 live compatibility</td><td><span class="tag pend">PENDING</span></td></tr>
+  <tr><td>K14</td><td>F012 <span class="mono">orderDescription</span> in <span class="mono">main</span>, not deployed</td><td>treat as undeployed</td></tr>
+  <tr><td>K15</td><td>Historical auto-apply workflow F-05</td><td>absent in current workflows (checked)</td></tr>
+</table>
+
+<h2>8.1 Verification gaps</h2>
+<table>
+  <tr><th>Gap</th><th>Status</th></tr>
+  <tr><td>Fresh complete installer lifecycle on the release revision</td><td><span class="tag pend">PENDING</span></td></tr>
+  <tr><td>Live privacy E2E (P-01 to P-03)</td><td><span class="tag blk">BLOCKED</span></td></tr>
+  <tr><td>PR #20 merge and its release</td><td><span class="tag pend">PENDING</span> decision</td></tr>
+  <tr><td>Penetration test, full IAM deep-dive, external audit</td><td>not performed</td></tr>
+</table>
+
+<!-- ============ 9 PRODUCTION ============ -->
+<h1 id="s9">9 · Production approval status</h1>
+<table>
+  <tr><th>Item</th><th>Status</th></tr>
+  <tr><td>Production deployment</td><td><span class="tag blk">NOT PERFORMED</span></td></tr>
+  <tr><td>Production approval</td><td><span class="tag pend">PENDING</span> — not granted</td></tr>
+  <tr><td>Privacy functions in production</td><td><span class="tag blk">BLOCKED</span></td></tr>
+  <tr><td>Secret and KMS activation</td><td><span class="tag blk">BLOCKED</span></td></tr>
+  <tr><td>Retention policy P00-G</td><td><span class="tag blk">BLOCKED</span></td></tr>
+  <tr><td>Pre-release (this package)</td><td><span class="tag pend">CORRECTED PRE-RELEASE PREPARED</span> — publication pending owner approval; proposed tag <span class="mono">rc4-security-patch.1</span></td></tr>
+</table>
+<div class="note">Production approval needs a separate decision covering at least: K1 and K2 (resolution or an explicitly
+accepted risk), the privacy prerequisites, the RIS ownership contract, and a fresh complete installer lifecycle on the
+approved revision.</div>
+
+<!-- ============ 10 QUICK START ============ -->
+<h1 id="s10">10 · Quick start</h1>
+<pre>./Mays-Order-AWS-installer --help
+./Mays-Order-AWS-installer --guide
+./Mays-Order-AWS-installer validate
+./Mays-Order-AWS-installer plan
+./Mays-Order-AWS-installer --profile &lt;PROFILE&gt; --region eu-central-1 \
+  --project-name &lt;PROJECT&gt; --environment Development \
+  plan --remote --out .mays-installer/runs/&lt;RUN&gt;/plans
+
+# after human approval of the exact plan only:
+export ALLOW_AWS_OPERATIONS=true
+export DRY_RUN=false
+./Mays-Order-AWS-installer deploy --plan &lt;APPROVED_PLAN&gt; --yes
+
+./Mays-Order-AWS-installer identity
+./Mays-Order-AWS-installer output
+./Mays-Order-AWS-installer state list
+
+# destroy: separate plan and separate approval
+./Mays-Order-AWS-installer --profile &lt;PROFILE&gt; --region eu-central-1 \
+  --project-name &lt;PROJECT&gt; --environment Development \
+  --terraform-dir &lt;TERRAFORM_DIR&gt; --run-dir &lt;RUN_DIR&gt; \
+  plan-destroy --remote --out &lt;RUN_DIR&gt;/plans
+./Mays-Order-AWS-installer destroy --plan &lt;APPROVED_DESTROY_PLAN&gt; --yes</pre>
+<p class="small">Local tests need no AWS: <span class="mono">python3 -m unittest discover -s installer/tests -p 'test_*.py'</span>,
+<span class="mono">cd lambda &amp;&amp; PYTHONPATH=src python3 -m unittest discover -s tests</span>,
+<span class="mono">python3 -m unittest discover -s module_builder/tests</span>, <span class="mono">python3 -m unittest discover -s tests/security</span>.</p>
+
+<!-- ============ 11 REFERENCES ============ -->
+<h1 id="s11">11 · Source references and labels</h1>
+<p>All references are clickable. Links resolve to the <span class="mono">rc4-security-patch</span> tag after publication.</p>
+<table>
+  <tr><th>Topic</th><th>Reference</th></tr>
+  <tr><td>Release package index</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/release/rc4-security-patch/README.md">docs/release/rc4-security-patch/README.md</a></td></tr>
+  <tr><td>Overview</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/release/rc4-security-patch/RELEASE-OVERVIEW.md">RELEASE-OVERVIEW.md</a></td></tr>
+  <tr><td>Security report</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/release/rc4-security-patch/SECURITY-REPORT.md">SECURITY-REPORT.md</a></td></tr>
+  <tr><td>Installer operations</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/release/rc4-security-patch/INSTALLER-OPERATIONS-GUIDE.md">INSTALLER-OPERATIONS-GUIDE.md</a></td></tr>
+  <tr><td>QA and verification</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/release/rc4-security-patch/QA-VERIFICATION.md">QA-VERIFICATION.md</a></td></tr>
+  <tr><td>Compatibility and known issues</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/release/rc4-security-patch/COMPATIBILITY-KNOWN-ISSUES.md">COMPATIBILITY-KNOWN-ISSUES.md</a></td></tr>
+  <tr><td>Quick start</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/release/rc4-security-patch/QUICKSTART.md">QUICKSTART.md</a></td></tr>
+  <tr><td>Previous release</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/release/RELEASE-v0.6.0-rc.1.md">RELEASE-v0.6.0-rc.1.md</a></td></tr>
+  <tr><td>CodeQL remediation report</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/reports/MO-GH-CODEQL-QUALITY-REMEDIATION-01-EXECUTION.md">MO-GH-CODEQL-QUALITY-REMEDIATION-01</a></td></tr>
+  <tr><td>Dependabot upgrade report</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/reports/MO-GH-DEPENDABOT-UPGRADE-01-EXECUTION.md">MO-GH-DEPENDABOT-UPGRADE-01</a></td></tr>
+  <tr><td>RC4 lifecycle report</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/reports/MO-RC4-AWS-LIFECYCLE-FINAL-01.md">MO-RC4-AWS-LIFECYCLE-FINAL-01</a></td></tr>
+  <tr><td>QA-02 report (branch)</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/test/mo-aws-full-lifecycle-qa-02/docs/reports/MO-AWS-FULL-LIFECYCLE-QA-02-EXECUTION.md">MO-AWS-FULL-LIFECYCLE-QA-02-EXECUTION.md</a></td></tr>
+  <tr><td>Installer remediation (PR #20)</td><td><a href="https://github.com/maynowak/mays-order-aws/pull/20">PR #20</a></td></tr>
+  <tr><td>Audit trail</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/AI_AUDITLOG.md">docs/AI_AUDITLOG.md</a></td></tr>
+  <tr><td>Canonical status</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/PROJECT_STATUS.md">docs/PROJECT_STATUS.md</a></td></tr>
+  <tr><td>Installer handbook</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/INSTALLER_GUIDE.md">docs/INSTALLER_GUIDE.md</a></td></tr>
+  <tr><td>Policy Gate</td><td><a href="https://github.com/maynowak/mays-order-aws/blob/rc4-security-patch/docs/TERRAFORM_POLICY_GATE.md">docs/TERRAFORM_POLICY_GATE.md</a></td></tr>
+</table>
+<p class="small">Labels: <span class="tag cur">CURRENT SOURCE</span> · <span class="tag his">HISTORICAL</span> · <span class="tag pend">PENDING</span> · <span class="tag blk">BLOCKED</span>.
+No secret, credential, token, raw Terraform state or sensitive plan artefact is part of this dossier.</p>
+
+</body>
+</html>

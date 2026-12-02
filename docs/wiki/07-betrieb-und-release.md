@@ -25,6 +25,14 @@ einem älteren Report ist kein aktueller Statusbeweis.
 > deployt. Für einen echten Einsatz braucht es zusätzlich Betreiber-, Security-
 > und Datenschutz-Freigaben.
 
+## RC4 Security Patch (Dokumentation)
+
+Das Release-Paket `rc4-security-patch` konsolidiert Security-Cleanup, CodeQL-, Dependency- und
+Installer-Nachweise sowie den QA-Stand. Es ist ein **Pre-Release** mit dokumentierter
+Quellrevision `origin/main` `e9e2926`. **Produktionsfreigabe ist ausstehend.** Die Installer-Härtung
+01A–01E liegt noch auf PR #20 und ist nicht Teil dieser Revision. Details und Einschränkungen:
+[`docs/release/rc4-security-patch/README.md`](../release/rc4-security-patch/README.md).
+
 ## Was die Zahlen aussagen
 
 Der RC4-Release-Notes-Stand vom 14. November nennt lokal:
