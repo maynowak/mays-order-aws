@@ -77,7 +77,10 @@ RC4 v0.6.0-rc.1 Status:
     `a377ba6` konsolidiert; Paket + Dossier/PDF (17 S. A4) korrigiert (Errata E1–E5),
     QA-03-Evidenz und Ephemeral-QA-Policy eingearbeitet; korrigiertes Pre-release
     vorbereitet (`rc4-security-patch.1`, nicht erstellt), bestehender Tag unverändert
-[!] Veröffentlichung des korrigierten Pre-releases: Owner-Freigabe erforderlich
+[x] RC4 – Security Patch korrigiertes Pre-release VERÖFFENTLICHT:
+    Tag `rc4-security-patch.1` (annotiert) → `c70b90c`; GitHub Pre-release mit aktualisiertem
+    PDF-Dossier (SHA-256 `be1cb714…32d3f`); altes Pre-release `rc4-security-patch` mit
+    Korrekturhinweis, Tag/Assets unverändert
 [!] Privacy-E2E, RIS-Kompatibilität (Pin `b6ecd5b` ohne §14.1) und Produktionsfreigabe offen
 
 Current Checkpoint:
