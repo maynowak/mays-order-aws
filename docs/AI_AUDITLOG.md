@@ -64,8 +64,8 @@ der Chatverlauf ist keine Recovery-Quelle.
 
 ## AUDIT LOG INDEX
 
-Current Branch: feature/mo-github-security-cleanup-01
-Latest HEAD: 0b423a22b2e6ae6d51948865f48a07d3aee3d0e2 (main; MO-GH-SEC-ORCHESTRATOR-02E controlled merge of PR #2 complete)
+Current Branch: feature/mo-installer-plan-metadata-consolidation-01 (PR #22, draft; QA-03 + policy integrated)
+Latest HEAD: see the FINAL-INTEGRATION-04 entry below (main remains `e9e2926`)
 
 The following tasks have been completed with reports in docs/reports/:
 - B8.6 FINAL-CONSISTENCY-RECOVERY-AUDIT-AND-DOCUMENTATION-01 → docs/reports/BACKUP-08.6-FINAL-REMOTE-STATE-RECOVERY-AUDIT.md
@@ -418,6 +418,15 @@ Rein registrativ (Dateiname → Pfad); inhaltliche Quelle bleibt die jeweilige D
 - MO-RC4-P00-ORCHESTRATION-01 → docs/reports/MO-RC4-P00-ORCHESTRATION-01.md + docs/release/MO-RC4-P00-DECISION-REGISTER.md + docs/release/MO-RC4-P00-DEPENDENCY-GRAPH.md + docs/release/MO-RC4-P00-EXECUTION-PLAN.md (Multi-Agent-Konsolidierung: Q-02…Q-14 priorisiert, Abhängigkeiten/Parallelisierung, P00-B…I-Implementierungsaufträge, SG-01…08; Q-01 nur Baseline; Q-02/Q-08/Q-10 als Foundation-Bundle, Q-04/Q-09, Retention-Bundle und spätere Gates; Status `EXECUTION PLAN READY / OWNER APPROVAL PENDING`; keine Produkt-/AWS-/Terraform-/RIS-Änderung, kein Push)
 - MO-RC4-P00-OWNER-DECISION-02 → docs/reports/MO-RC4-P00-OWNER-DECISION-02.md + docs/release/MO-RC4-P00-DECISION-REGISTER.md + docs/release/MO-RC4-P00-ADR-008-CONTRACT-COMPARISON.md + Contract/P00-A/Orchestrierung/Backlog/Execution-Plan/Project-Status (Owner-Entscheidungen Q-02 Secrets Manager und Q-08 ARN/Name-Referenz + Laufzeit-Fetch APPROVED; Q-10 ADR-008 PENDING; konkreter ADR/Contract-Abgleich: keine harten Konflikte, 7 Klarstellungen C-01…C-07 und 2 Governance-Punkte; ADR-008 bleibt PROPOSED; keine P00-Implementierung, keine AWS-/Terraform-/RIS-Änderung, kein Push)
 - MO-RC4-P00-Q10 → docs/reports/MO-RC4-P00-Q10-APPROVAL.md + architecture/architecture-decisions.md + Decision-Register/Contract/P00-A/Orchestrierung/Comparison/Backlog/Execution-Plan/Manifest/Project-Status (C-01…C-07 vollständig in ADR-008 eingearbeitet: P01→P00-Mapping, optionale PRIVACY_KMS_KEY_ARN-Referenz, Least-Privilege-IAM, manuelle Rotation ohne Auto-Rotator, unveränderter orders-service-Vertrag, ADR-006 bleibt ACCEPTED, Orphan-Detection P00-G; ADR-008 ACCEPTED; Q-10 APPROVED; P00-B READY FOR AUTHORIZATION, nicht gestartet; keine Produkt-/AWS-/Terraform-/RIS-Änderung, kein Push)
+- MO-INSTALLER-PLAN-METADATA-CONSOLIDATION-01 → docs/reports/MO-INSTALLER-PLAN-METADATA-CONSOLIDATION-01-EXECUTION_LOG.md (fail-closed run membership, single run-dir plan, --run-dir)
+- MO-INSTALLER-FINAL-CONSOLIDATION-02 → docs/reports/MO-INSTALLER-FINAL-CONSOLIDATION-02-EXECUTION-LOG.md (PR #20 integrated; 6/6 CI; contract §13)
+- MO-INSTALLER-FINAL-ACCEPTANCE-03 → docs/reports/MO-INSTALLER-FINAL-ACCEPTANCE-03.md (acceptance matrix; lifecycle QA prepared)
+- MO-AWS-STANDARD-LIFECYCLE-QA-03A → docs/reports/MO-AWS-STANDARD-LIFECYCLE-QA-03A-EXECUTION.md (S0–S2: validate 13/13, plan 58 add, policy PASS)
+- MO-AWS-STANDARD-LIFECYCLE-QA-03B → docs/reports/MO-AWS-STANDARD-LIFECYCLE-QA-03B-EXECUTION.md (S3 deploy 58/58; S5 verify PASS)
+- MO-AWS-STANDARD-LIFECYCLE-QA-03C → docs/reports/MO-AWS-STANDARD-LIFECYCLE-QA-03C-EXECUTION.md (S6 E2E 4/4; S8 destroy plan 58 delete)
+- MO-AWS-STANDARD-LIFECYCLE-QA-03D → docs/reports/MO-AWS-STANDARD-LIFECYCLE-QA-03-FINAL-REPORT.md (S9 destroy 58/58; S11 residual 0; limits)
+- MAYS-AWS-QA-COST-AND-LIFECYCLE-POLICY-01 → docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md §14/§14.1 + AGENTS.md (ephemeral QA policy; ris-dev persistent, ris-dev2 ephemeral)
+- MO-INSTALLER-FINAL-INTEGRATION-04 → docs/reports/MO-INSTALLER-FINAL-INTEGRATION-04.md (QA-03 + policy integrated into PR #22; final gates)
 - MO-RC4-P00-B → docs/reports/MO-RC4-P00-B-SECRET-PROVIDER-FOUNDATION.md + lambda/src/secret_provider.py + lambda/src/order_service.py + lambda/tests/test_secret_provider.py + lambda/dist/lambda.zip (P00-B SecretProvider Foundation: ENV-Default gekapselt, AWS_MANAGED-/APP_MANAGED-Konfigurationsverträge, Runtime-Fetch-Adapter mit injiziertem Fetcher, Cache, Fail-closed-Fehlerklassen, Redaction, keine Request-Provider-Auswahl; Lambda 379, Installer 669, Builder 128, E2E lokal 32 = 1.208 PASS + 28 Seed; Gate-Commits c2708ba/cb93cc2/c2bdab7/2f405be/c53f7f7; Feature-Branch nicht gemerged; keine AWS-/Terraform-/RIS-Änderung, kein Push/Tag/Deploy)
 
 
