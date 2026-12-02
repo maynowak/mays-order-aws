@@ -47,6 +47,11 @@ Run artifacts land in `.mays-installer/runs/` (gitignored).
   IAM = service-to-service only; never use IAM access keys as user login.
 - **Evidence-based claims only.** Never state Build/Test/Deploy PASS without having run it.
   Use states: PLANNED / IMPLEMENTED / TESTED / VERIFIED / COMPLETE / BLOCKED / NOT TESTED.
+- **Ephemeral QA infrastructure:** develop and regress locally or in CI; provision AWS only for a
+  prepared live test and destroy the stack directly after the contiguous QA window
+  (`deploy → verify → E2E → destroy plan → owner approval → destroy → residual audit`).
+  No unused QA stacks between phases, no auto-deletion, no approval bypass — see
+  `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md` §14.
 - **Wiki pflegen:** `docs/wiki/` ist die menschenlesbare Einstiegsebene. Bei Änderungen an
   API, Architektur, Status, Release, Tests, Installer/Module Builder oder Privacy die
   betroffenen Wiki-Seiten (01–12), `docs/wiki/README.md`, `QUELLEN.md` und

@@ -2117,3 +2117,11 @@ Report prepared for commit and push.
 - **Next action:** owner approval for the remote plan (S1/S2); deploy and destroy each require separate explicit approvals.
 - **Evidence commit:** `451ec49` (report + auditlog + PROJECT_STATUS note) — CI run [46716176282](https://github.com/maynowak/mays-order-aws/actions/runs/46716176282) **6/6 success** on the exact head; PR #22 remains draft/MERGEABLE.
 - **Not done:** no AWS call, no remote plan, no apply/destroy, no state change, no artefact deletion, no installer code change, no main merge, no tag/release change.
+
+## 2026-12-02 — MAYS-AWS-QA-COST-AND-LIFECYCLE-POLICY-01 (Orders anchor)
+
+- **Status:** `COMPLETE` — docs-only policy anchor. Branch `feature/mo-qa-ephemeral-lifecycle-policy-01` from accepted `ae3037b` (PR #22). No installer code change.
+- **Change:** `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md` §14 *Ephemeral QA infrastructure policy* (contiguous QA window, isolation per cycle, immediate destroy-plan preparation after QA, failure → actual resource/state status + controlled cleanup, no recovery loops on billable resources, residual audit, protected shared backend/production/foreign stacks); `AGENTS.md` hard rule with §14 pointer; `docs/INSTALLER-LIFECYCLE.md` short pointer (no duplication); new docs guard `installer/tests/test_qa_policy_docs.py` (3 tests).
+- **Tests:** new 3 tests PASS; full installer suite **778 OK, 2 skipped**; `compileall` PASS; `terraform fmt -check -recursive` PASS; `git diff --check` PASS.
+- **No automation added:** no deletion routine, no stack expiry, no approval bypass, no retention change.
+- **Not done:** no AWS call, no installer code change, no main merge, no tag/release change. RIS reference pin updated in `Mays-Recruiting-Intelligence-System` (separate branch/commit).
