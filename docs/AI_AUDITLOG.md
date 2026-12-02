@@ -2225,3 +2225,13 @@ Report prepared for commit and push.
 - **QA/policy:** QA-03A–03D accepted; owner-approved test-only fingerprint delta (`5b14b76c…` tested → `6914c79f…` integrated; only `installer/tests/test_qa_policy_docs.py` in deployment paths).
 - **Governance:** `main` is PR-protected (required reviews 0, required checks CodeQL Analysis/python + Dependency Change Detection + Security Gate, `enforce_admins=true`, force-push/delete disabled); evidence documentation follows that rule.
 - **Not done:** no AWS operation, no installer code change, no new plan/apply/destroy, no tag/release change, no release republication; PR #21 untouched.
+
+## 2026-12-02 — MO-RC4-SECURITY-PATCH-FINAL-06 (release documentation reconciliation)
+
+- **Status:** `READY FOR CORRECTED RELEASE PUBLICATION` — no tag created/moved, no publication, no installer change. Report: `docs/reports/MO-RC4-SECURITY-PATCH-FINAL-06.md`.
+- **Branch:** `docs/rc4-security-patch-release-01` (PR #21, draft) consolidated with `main` `a377ba6` (merge `1a0d285`; auditlog conflict resolved chronologically). Previous branch head `b309ed7`.
+- **A — Package update (not redevelopment):** revision status (published tag `rc4-security-patch` → `8d2aeba`, source `e9e2926` vs corrected `main a377ba6`), QA-03A–03D evidence (58/58 deploy run `20261202-100555`, E2E 4/4, 58/58 destroy run `20261202-103406`, residual 0, installer 780 OK/2 skipped), installer hardening 01A–01E and consolidation marked integrated, ephemeral QA policy §14/§14.1, RIS pin gap K17.
+- **Errata E1–E5 corrected version-aware** in `INSTALLER-OPERATIONS-GUIDE.md`, `SECURITY-REPORT.md` and dossier §3.6; historical statements retained and labelled.
+- **B — Dossier/PDF:** cover badge RC4 – Security Patch with correction revision and proposed tag; correction banner; QA-03 section; PDF rebuilt (17 pages A4, SHA-256 `be1cb714d5ad7a585ea920db1ce471da9078a3ec1e9d406e69c0e91fdf732d3f`).
+- **C — Publication preparation:** `CORRECTED-PRERELEASE-NOTICE.md` with `RELEASE_TITLE=RC4 – Security Patch`, `PROPOSED_TAG=rc4-security-patch.1`, outdated-documentation warning (E1–E5), owner publication checklist. Existing tag not moved; no publication executed.
+- **D — Acceptance:** relative links 0 broken (one pre-existing dead QA-02 report link corrected), `git diff --check` PASS, no code/installer changes vs main; CI on final head verified after push (see entry below/PR #21).

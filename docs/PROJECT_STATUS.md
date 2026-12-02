@@ -73,6 +73,12 @@ RC4 v0.6.0-rc.1 Status:
 [x] MO-INSTALLER-FINAL-MERGE-05: PR #22 in `main` integriert (Merge-Commit `f4d16ff`);
     Main-CI Run `46861156660` success; PR #20 als enthalten/superseded bestätigt
     (kein separater Merge); Tag/Release unverändert, PR #21 unverändert
+[x] MO-RC4-SECURITY-PATCH-FINAL-06: RC4-Security-Patch-Dokumentation mit `main`
+    `a377ba6` konsolidiert; Paket + Dossier/PDF (17 S. A4) korrigiert (Errata E1–E5),
+    QA-03-Evidenz und Ephemeral-QA-Policy eingearbeitet; korrigiertes Pre-release
+    vorbereitet (`rc4-security-patch.1`, nicht erstellt), bestehender Tag unverändert
+[!] Veröffentlichung des korrigierten Pre-releases: Owner-Freigabe erforderlich
+[!] Privacy-E2E, RIS-Kompatibilität (Pin `b6ecd5b` ohne §14.1) und Produktionsfreigabe offen
 
 Current Checkpoint:
 main 0fc8972 — RC4 v0.6.0-rc.1 released; feature `MO-ORDER-DESCRIPTION-01`
