@@ -41,7 +41,10 @@ Historical release documents are retained unchanged under this convention.
 | Source of the dossier | [`rc4-security-patch/dossier/`](rc4-security-patch/dossier/) |
 
 Pre-release `rc4-security-patch`: production approval pending. The package does not replace
-the `v0.6.0-rc.1` assets.
+the `v0.6.0-rc.1` assets. **Correction (2026-12-02):** the package is updated for the corrected
+pre-release on `main` `a377ba6`; the published tag `rc4-security-patch` is unchanged and its
+documentation is superseded (errata E1–E5). See
+[`rc4-security-patch/CORRECTED-PRERELEASE-NOTICE.md`](rc4-security-patch/CORRECTED-PRERELEASE-NOTICE.md).
 
 ## Relocated Internal Documents
 
@@ -87,9 +90,10 @@ documented rather than silently repaired.
 The directory policy creates no new subdirectories, with one documented exception:
 
 - `rc4-security-patch/` holds the consolidated RC4 Security Patch package
-  (documentation date 30 November 2026, tag `rc4-security-patch`). The release
-  owner requested this structure explicitly. It contains the Markdown documents,
-  the PDF dossier and its build source in `rc4-security-patch/dossier/`.
+  (originally 30 November 2026, tag `rc4-security-patch`; corrected 2026-12-02 for the
+  proposed tag `rc4-security-patch.1`). The release owner requested this structure
+  explicitly. It contains the Markdown documents, the PDF dossier and its build source
+  in `rc4-security-patch/dossier/`.
 
 No other subdirectory is added by this policy. The existing `img/` directory remains
 the release-image location.

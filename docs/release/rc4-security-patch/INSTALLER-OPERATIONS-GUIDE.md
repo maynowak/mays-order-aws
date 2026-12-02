@@ -152,15 +152,23 @@ Checks the installer performs before and during destroy:
 - safety analysis of the destroy plan (`PASS` required);
 - cleanup-contract validation of the target state key;
 - full deletion inventory printed before execution;
-- manifest-bound ownership and drift checks (`DRIFT_UNKNOWN` blocks);
-- resource-scope check against account, region, workspace, backend and state key;
 - execution boundary check (workspace, state binding, plan integrity);
 - post-destroy: `state list` must show **0 resources**, otherwise the installer reports
   the cleanup contract as not satisfied.
 
-In the release code, `destroy` stops with `Destroy blocked: manifest missing` when the
-plan manifest cannot be loaded. QA-01 ran an older installer version that accepted a
-legacy destroy artefact without a manifest; that behaviour is not part of this release.
+**Revision behaviour (corrected pre-release, current main `a377ba6`):**
+
+- destroy requires a plan **manifest**; a missing manifest is refused with
+  `Destroy blocked: manifest missing`;
+- `--allow-legacy-manifest` relaxes only the manifest **schema** version (v1), never its presence;
+- manifest-bound drift evidence is required; `DRIFT_UNKNOWN` blocks;
+- ownership/scope is checked against prior-state identities, account, region, workspace,
+  backend and state key (`inspect_destroy_plan_resources`).
+
+**Published revision `e9e2926` (historical, errata E1/E2):** destroy accepted a legacy
+plan **without** a manifest and continued with filename, context and cleanup checks only
+(warning: `WARNING: Plan has no manifest (legacy artifact); ...`). That behaviour is **not**
+the corrected pre-release behaviour and is documented here only for historical accuracy.
 
 ### A.9 Residual verification (after destroy)
 

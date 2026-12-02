@@ -1,6 +1,6 @@
 # RC4 – Security Patch: QA & Verification
 
-Status: **DOCUMENTED / TAGGED / PUBLISHED AS PRE-RELEASE — PRODUCTION APPROVAL PENDING**
+Status: **DOCUMENTED / CORRECTED PRE-RELEASE PREPARED — PUBLICATION PENDING OWNER APPROVAL**
 
 > **Important classification.** QA-02 is **not** a successful complete fresh-install
 > lifecycle. QA-02 never reached the planned 58-resource deployment. It was recovered
@@ -14,7 +14,8 @@ Status: **DOCUMENTED / TAGGED / PUBLISHED AS PRE-RELEASE — PRODUCTION APPROVAL
 | Class | Meaning | Used for |
 |---|---|---|
 | **HISTORICAL** | Run and recorded in an earlier report or branch; not re-executed here | RC4 lifecycle, CodeQL and Dependabot runs, QA-01, QA-02 A–O |
-| **CURRENT SOURCE** | Re-executed on the release source `e9e2926` during this task | unit test suites, Lambda artefact hashes, main CI run inspection |
+| **CURRENT SOURCE** | Re-executed on the release source `e9e2926` during the original package task | unit test suites, Lambda artefact hashes, main CI run inspection (historical revision) |
+| **CURRENT MAIN** | Re-executed on current `main` `a377ba6` for the corrected pre-release | QA-03A–03D lifecycle, 780 installer tests, main CI |
 | **PENDING** | Not yet verified, or waiting for a human decision or an external run | PR #20 merge, root Dependabot run, live privacy E2E, production |
 
 ## 2. Historical RC4 lifecycle (`v0.6.0-rc.1`) — HISTORICAL
@@ -38,7 +39,7 @@ as a blocker for main integration. **CURRENT SOURCE:** no `apply`, `auto-approve
 tag/release trigger exists in `.github/workflows/` on `e9e2926`. The removal commit is
 not restated here.
 
-## 3. Current source verification (release revision `e9e2926`) — CURRENT SOURCE
+## 3. Release revision verification (`e9e2926`) — HISTORICAL REVISION (published tag)
 
 Environment: local Linux, Python 3.12, isolated git worktree of `origin/main`.
 No AWS calls.
@@ -57,9 +58,9 @@ No AWS calls.
 The release source was not modified by these runs. The worktree used for them is
 removed after the release.
 
-## 4. Installer remediation 01A–01E — PR #20 (not part of the release revision)
+## 4. Installer remediation 01A–01E — integrated into current main (historical: PR #20)
 
-Source branch `feature/mo-installer-lifecycle-remediation-01`, PR #20 (**draft, open**).
+Source branch `feature/mo-installer-lifecycle-remediation-01`; PR #20 was integrated through PR #22 and is part of current `main` `a377ba6`. It was **not** part of the published `e9e2926` revision.
 Report: [MO-INSTALLER-LIFECYCLE-REMEDIATION-01-EXECUTION](../../reports/MO-INSTALLER-LIFECYCLE-REMEDIATION-01-EXECUTION.md) on the branch.
 
 | Step | Content (as recorded in the branch report) | Status |
@@ -68,12 +69,33 @@ Report: [MO-INSTALLER-LIFECYCLE-REMEDIATION-01-EXECUTION](../../reports/MO-INSTA
 | 01B | Targeted mandatory safety completion (local batch) | HISTORICAL, on PR #20 |
 | 01C | Targeted final ownership gate (prior-state-derived inventory, fail-closed identity, protected checks) | HISTORICAL, on PR #20 |
 | 01D | Partial-state output hardening (count-guarded `try(…, null)` on 9 outputs) | HISTORICAL, on PR #20; used by QA-02J |
-| 01E | Drift classifier: absent `resource_drift` may be `NO_DRIFT` only with refresh evidence bound to a complete, non-errored plan; otherwise `DRIFT_UNKNOWN` (fail-closed) | Tests on the PR branch: 61 targeted OK; full installer discover 761 OK, 2 skipped (branch state at 01E). **Not merged.** |
-| PR #20 CI | head `6be8b46229721e60046e3f02997fd179fabf117c` | CURRENT: 5/5 checks success (CodeQL, CodeQL Analysis, Dependency Change Detection, Security Dependency Detector, Security Gate) |
+| 01E | Drift classifier: absent `resource_drift` may be `NO_DRIFT` only with refresh evidence bound to a complete, non-errored plan; otherwise `DRIFT_UNKNOWN` (fail-closed) | Integrated in current main; covered by the 780-test suite and QA-03 |
+| PR #20 CI | head `6be8b46229721e60046e3f02997fd179fabf117c` | HISTORICAL: 5/5 checks success; merged via PR #22 (`f4d16ff`) |
 
-**Decision required:** merge PR #20 into `main` (separate decision, not part of this
-package) or keep it as a documented pending remediation. This release revision does not
-contain 01A–01E.
+**Status:** the decision was taken; 01A–01E are integrated in current `main` `a377ba6` and
+superseded the earlier "not merged" state for the corrected pre-release. The published
+`e9e2926` revision does not contain them (historical statement).
+
+## 4a. Current main `a377ba6` — standard lifecycle QA-03A–03D — CURRENT MAIN
+
+Isolated workspace `mays-orders-qa-consolidated-01` (`Development`), account `240571105849`,
+region `eu-central-1`, no reuse of earlier QA workspaces.
+
+| Phase | Result | Evidence |
+|---|---|---|
+| Preflight + validate | 13/13 checks PASS; fresh state key | QA-03A report |
+| Remote plan | 58 add / 0 change / 0 destroy / 0 replace; Policy Gate PASS; manifest v2 | plan `90e546e3…` |
+| Deploy | 58/58 added, exit 0, all gates PASS; no retry | run `20261202-100555` |
+| Post-deploy verification | 58 managed, 23/23 REVIEW resources, 401 smoke, tags/outputs verified | QA-03B report |
+| Functional E2E | 4/4 PASS (12.8 s), synthetic user, subject-bound cleanup | QA-03C report |
+| Destroy plan | 58 delete / 0 other; inventory from prior state; ownership/scope 0 errors; safety + policy PASS | plan `e756f43d…` |
+| Destroy | 58/58 removed, exit 0, post-destroy state empty | run `20261202-103406` |
+| Residual audit | state 0 managed, serial 8, lineage unchanged; 0 resources in 16 audited services; shared backend/production/RIS states unchanged | QA-03D report |
+| Installer suite on integrated main | **780 OK, 2 skipped** (incl. policy guard) | integration report |
+
+Reports: `docs/reports/MO-AWS-STANDARD-LIFECYCLE-QA-03A/03B/03C-EXECUTION.md` and
+`MO-AWS-STANDARD-LIFECYCLE-QA-03-FINAL-REPORT.md`. Audit limits: name/prefix inventory, no cost
+API, no CloudTrail forensics, single region, empty QA state object retained.
 
 ## 5. QA-01 — historical partial lifecycle — HISTORICAL
 
@@ -195,9 +217,10 @@ before any cost-sensitive claim.
 
 | Gap | Status |
 |---|---|
-| Fresh complete installer lifecycle on the release revision | **PENDING** (not performed) |
+| Fresh complete installer lifecycle on the released revision `e9e2926` | **PENDING** (not performed; the corrected main revision is covered by QA-03A–03D) |
 | Live privacy E2E (P-01 to P-03) | **BLOCKED** (secret provisioning not approved) |
 | Live bootstrap provider 6.74.0 compatibility | **PENDING** |
 | Root Dependabot `terraform /terraform` post-fix run | **PENDING** |
-| PR #20 merge and its release | **PENDING** (decision) |
+| PR #20 integration | **DONE** — merged through PR #22 into `main` `f4d16ff`; released? **PENDING** (corrected pre-release) |
 | Production readiness | **PENDING** (separate approval; not granted) |
+| RIS contract alignment for policy §14.1 | **PENDING** — RIS reference pin still `b6ecd5b` (separate RIS task) |

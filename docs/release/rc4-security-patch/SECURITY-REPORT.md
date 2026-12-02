@@ -9,6 +9,11 @@ Evidence labels: **HISTORICAL** (earlier run, cited) · **CURRENT SOURCE** (re-e
 
 ## 1. Summary
 
+> **Correction note (2026-12-02).** This report is updated for the corrected pre-release on
+> current `main` `a377ba6`. Statements that describe the published tag `rc4-security-patch`
+> (source `e9e2926`) are labelled as such; errata E1–E5 are reflected in §3.4 and the
+> operations guide.
+
 | Area | Result | Label |
 |---|---|---|
 | Code-scanning ERROR / WARNING on `main` | **0 / 0** (down from 1 / 8 at baseline) | HISTORICAL (MO-GH-CODEQL-QUALITY-REMEDIATION-01, 01A/01B main evidence) |
@@ -18,7 +23,8 @@ Evidence labels: **HISTORICAL** (earlier run, cited) · **CURRENT SOURCE** (re-e
 | GitHub Actions | SHA-pinned; verified upstream tags | HISTORICAL (MO-GH-DEPENDABOT-UPGRADE-01) |
 | Main CI on release source (`e9e2926`) | run `46274504201` success: CodeQL, Dependency Change Detection, Security Gate | CURRENT SOURCE (run inspected) |
 | Security test suite on release source | 74 tests OK | CURRENT SOURCE |
-| Installer test suite on release source | 691 tests OK, 2 skipped | CURRENT SOURCE |
+| Installer test suite on release source | 691 tests OK, 2 skipped | CURRENT SOURCE (historical revision) |
+| Installer test suite on current main `a377ba6` | **780 tests OK, 2 skipped** (incl. policy guard) | CURRENT MAIN |
 | Root Dependabot `terraform /terraform` run after fix | not observed | PENDING |
 | Live compatibility of bootstrap provider 6.74.0 | not verified | PENDING |
 
@@ -86,7 +92,7 @@ Sources: `security/findings_gate.py`, `security/run_findings_gate.sh`, `.github/
 - Required checks on `main` (verified by PR evidence, enforce_admins=true):
   `CodeQL Analysis / Analyze (python)`, `Dependency Change Detection / Dependency Change Detection`, `Security Gate`.
 
-### 3.4 Installer security posture (unchanged in this release)
+### 3.4 Installer security posture (published revision `e9e2926`; remediation integrated in current main)
 
 The installer contract that protects the lifecycle is inherited from the original RC4.
 It is verified by the test suite (CURRENT SOURCE: 691 OK) and by QA evidence
@@ -95,12 +101,18 @@ It is verified by the test suite (CURRENT SOURCE: 691 OK) and by QA evidence
 - Dry-run default: `DRY_RUN=true`, `ALLOW_AWS_OPERATIONS=false`. Mutations need both
   plus `--yes` and an explicit human release.
 - Plan manifest binding: account, project, environment, region, workspace, backend,
-  state key, operation, git commit and SHA-256. `deploy` / `destroy` refuse a plan
-  whose manifest does not match.
+  state key, operation, git commit and SHA-256. `deploy` refuses a plan whose manifest
+  does not match; `destroy` refuses a plan whose **present** manifest does not match.
+  **Correction (errata E5):** on the published revision `e9e2926` a **missing** destroy
+  manifest was accepted with a warning. In current main `a377ba6` a manifest is required
+  for destroy (fail-closed) and `--allow-legacy-manifest` relaxes only the schema version.
 - State baseline check (serial, lineage, fingerprint) before apply.
 - Protected-resource gate and drift classification. `DRIFT_UNKNOWN` is blocking.
-- Destroy path: safety analysis, cleanup-contract target validation, deletion inventory,
-  manifest-bound resource-scope check, post-destroy residual state check.
+- Destroy path (published revision `e9e2926`, errata E3): safety analysis, cleanup-contract
+  target validation, complete deletion inventory, protection of known shared/protected
+  resources, post-destroy residual state check. **No** manifest-bound ownership/scope gate.
+- Destroy path (current main `a377ba6`): the above **plus** required manifest, drift evidence,
+  manifest-bound ownership/scope checks from prior state, and `DRIFT_UNKNOWN` blocking.
 - Policy Gate (`terraform/policy/validate-plan.py`, rules in `resource-policy.json`).
 
 **Change in this release:** on a Policy Gate FAIL the console output no longer lists

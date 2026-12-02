@@ -1,13 +1,13 @@
 # RC4 – Security Patch: Compatibility & Known Issues
 
-Status: **DOCUMENTED / TAGGED / PUBLISHED AS PRE-RELEASE — PRODUCTION APPROVAL PENDING**
+Status: **DOCUMENTED / CORRECTED PRE-RELEASE PREPARED — PUBLICATION PENDING OWNER APPROVAL**
 
 ## 1. Compatibility matrix
 
 | Component | Status for this release | Evidence label | Source |
 |---|---|---|---|
 | Mays-Orders core (API, status machine, worker) | Unchanged API contract since RC4; tests pass on the release source | CURRENT SOURCE (Lambda 456 OK) | §3 of [QA-VERIFICATION](QA-VERIFICATION.md) |
-| Installer `0.1.0` | Release-source tests OK (691, 2 skipped); lifecycle hardening 01A–01E **not** in this revision | CURRENT SOURCE | [INSTALLER-OPERATIONS-GUIDE](INSTALLER-OPERATIONS-GUIDE.md) |
+| Installer `0.1.0` | Published revision `e9e2926`: 691 tests OK, 2 skipped; 01A–01E not included. Current main `a377ba6`: **780 tests OK, 2 skipped**; hardening 01A–01E, consolidation and policy §14 integrated | CURRENT MAIN | [INSTALLER-OPERATIONS-GUIDE](INSTALLER-OPERATIONS-GUIDE.md) |
 | Module Builder `0.1.0` | Release-source tests OK (129); presets `complete` and `orders-service` | CURRENT SOURCE | `module_builder/` |
 | Terraform root | AWS provider `6.65.0` (unchanged) | CURRENT SOURCE (lockfile) | `terraform/.terraform.lock.hcl` |
 | Terraform bootstrap | AWS provider `6.74.0` (offline validation only) | HISTORICAL offline; live **PENDING** | MO-GH-DEPENDABOT-UPGRADE-01 |
@@ -60,8 +60,8 @@ productively enabled.
 
 | # | Issue | Impact | Workaround / rule | Status |
 |---|---|---|---|---|
-| K1 | **Drift classifier:** absent `resource_drift` in a Terraform 1.16.1 plan is classified `DRIFT_UNKNOWN`. Plans are blocked with `UPGRADE_DRIFT_UNVERIFIED`. | Blocks plan and destroy generation even when the plan is clean (QA-02K/M). | No bypass. Use the fixed source only after it is merged. | Fix **01E on PR #20 (draft)**. Not in this release. |
-| K2 | **Output evaluation on partial state:** six `Invalid index` errors in refresh-only plans (outputs of lambda and monitoring modules). | Refresh-only and plan on partial state fail or produce incomplete output. | Count-guarded outputs (`try(…, null)`, 9 outputs) on PR #20 (01D). | Fix on PR #20. Not in this release. |
+| K1 | **Drift classifier (published revision):** absent `resource_drift` in a Terraform 1.16.1 plan was classified `DRIFT_UNKNOWN`. | Blocked plan/destroy generation even for clean plans (QA-02K/M). | Fixed source required. | **FIXED in current main** (01E integrated); historical in published `e9e2926`. |
+| K2 | **Output evaluation on partial state (published revision):** six `Invalid index` errors in refresh-only plans (lambda/monitoring outputs). | Refresh-only and plan on partial state failed or produced incomplete output. | Count-guarded outputs (`try(…, null)`, 9 outputs). | **FIXED in current main** (01D integrated); historical in published `e9e2926`. |
 | K3 | **Edge case of the drift fix:** the fix accepts absent `resource_drift` only with refresh evidence for a complete, non-errored plan. Invalid field content stays fail-closed (checked in QA-02N). | None known. | — | Tests on PR #20 cover missing, disabled and faulty evidence. |
 | K4 | **Benign update classification:** QA-02L classified 12 planned updates on the stack. 10 are tag normalisation (`tags_all`). 2 are policy `after_unknown` changes. The plan JSON alone does not prove the policy outcome. | Boundary between benign and non-benign updates is not fully provable from plan JSON. | Review manually. No update was authorised. | Open, documented in QA-02L. |
 | K5 | **Policy Gate output:** details are suppressed on FAIL. | Operators cannot read the violation text from the console. | Review `plan` JSON against `resource-policy.json`. | Known behaviour in this release. |
@@ -75,6 +75,8 @@ productively enabled.
 | K13 | **Bootstrap provider 6.74.0:** live compatibility not verified. | Unknown behaviour in a live bootstrap run. | Live plan only with separate authorisation. | PENDING |
 | K14 | **Feature `orderDescription` (F012)** is in `main` but not deployed. | Not part of any tested deployment. | Treat as undeployed. | Open. |
 | K15 | **Historic auto-apply workflow (F-05)** was recorded on 2 Nov 2026. | None in the current workflows (checked). | Keep the apply-free workflow set. | Closed by evidence (§2 of QA-VERIFICATION). |
+| K16 | **Ephemeral QA policy** (contract §14/§14.1): QA stacks are short-lived; `ris-dev` stays persistent/protected; `ris-dev2` and temporary QA installs are torn down after the test window. | Unused QA stacks would incur cost and drift. | Follow §14 sequence: deploy → verify → E2E → destroy plan → owner approval → destroy → residual audit. | Policy **integrated**; no automation by design. |
+| K17 | **RIS reference pin** in the RIS repository still points to contract revision `b6ecd5b`, which does **not** include §14.1 (RIS target state). | RIS docs lag the Orders contract by one revision. | Refresh the RIS pin in a separate RIS-scoped task; do not edit RIS from this repository. | PENDING |
 
 ## 6. Production approval status
 
@@ -85,7 +87,7 @@ productively enabled.
 | Privacy functions in production | **BLOCKED** |
 | Secret and KMS activation | **BLOCKED** |
 | Retention policy P00-G | **BLOCKED** |
-| Pre-release (this package) | Published as **pre-release** only. It is not a production statement. |
+| Pre-release (this package) | Published pre-release `rc4-security-patch` (historical) and **corrected pre-release prepared** for `rc4-security-patch.1`; neither is a production statement. |
 
 Production approval needs a separate decision that covers at least: K1 and K2 resolution
 (or an explicit accepted-risk decision), the privacy prerequisites in §4, the RIS

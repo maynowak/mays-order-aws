@@ -1,6 +1,22 @@
 # RC4 – Security Patch: Release Overview
 
-Status: **DOCUMENTED / TAGGED / PUBLISHED AS PRE-RELEASE — PRODUCTION APPROVAL PENDING**
+Status: **DOCUMENTED / CORRECTED PRE-RELEASE PREPARED — PUBLICATION PENDING OWNER APPROVAL**
+
+## 0. Revision status (correction, 2026-12-02)
+
+| Item | Value | Label |
+|---|---|---|
+| Published pre-release | tag `rc4-security-patch` → `8d2aeba`; source `e9e2926`; package text contains errata E1–E5 | HISTORICAL |
+| Corrected revision | `origin/main` `a377ba667ebe908372f59091d710a1d2c9dbbc31` — includes installer hardening 01A–01E, plan/metadata consolidation, QA-03A–03D, ephemeral QA policy | CURRENT MAIN |
+| Proposed tag | `rc4-security-patch.1` (not created; no tag is moved) | PENDING OWNER APPROVAL |
+| Documentation package | this updated package; historical statements kept, corrected statements labelled | CURRENT |
+
+**What changed since the published pre-release:** the destroy path is now manifest-bound with
+ownership/scope checks, drift evidence and fail-closed refusals (01A–01E, contract §13); the plan
+artefact has one authoritative run-dir location; the standard lifecycle was executed end-to-end
+on an isolated QA stack (QA-03A–03D: 58/58 deploy, 4/4 functional E2E, 58/58 destroy, residual
+state 0); the ephemeral QA policy is binding (contract §14/§14.1). The published pre-release text
+remains affected by errata E1–E5 and is superseded by this package.
 
 ## 1. What Mays Orders AWS is
 
@@ -57,6 +73,20 @@ validate → plan --remote → Policy Gate → human approval → deploy --plan
 ```
 
 The full procedure is in [INSTALLER-OPERATIONS-GUIDE.md](INSTALLER-OPERATIONS-GUIDE.md).
+
+**Verified lifecycle on current `main` (QA-03A–03D, isolated workspace `mays-orders-qa-consolidated-01`):**
+
+| Phase | Result |
+|---|---|
+| Remote plan | 58 add / 0 change / 0 destroy / 0 replace; Policy Gate PASS |
+| Deploy | 58/58 added (run `20261202-100555`), installer gates PASS, exit 0 |
+| Post-deploy verification | 58 managed, 23/23 REVIEW resources, API 401 smoke, tags/outputs verified |
+| Functional E2E | 4/4 PASS (creation → PENDING, → CONFIRMED, data integrity, unauth 401) |
+| Destroy plan | 58 delete / 0 other; manifest v2, inventory from prior state, ownership/scope 0 errors |
+| Destroy | 58/58 removed (run `20261202-103406`), exit 0 |
+| Residual audit | state 0 resources, serial 8, lineage unchanged, no QA resources in 16 services |
+
+No retries, no manual apply/destroy, no re-plan. Evidence: `docs/reports/MO-AWS-STANDARD-LIFECYCLE-QA-03*`.
 
 ## 4. What changed compared with the original RC4 (`v0.6.0-rc.1`)
 

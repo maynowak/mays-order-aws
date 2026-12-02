@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Mays Orders AWS – RC4 Security Patch Release Dossier</title>
 <meta name="author" content="Mays Orders AWS">
-<meta name="description" content="RC4 – Security Patch (rc4-security-patch): consolidated release dossier. Pre-release. Production approval pending.">
+<meta name="description" content="RC4 – Security Patch: corrected pre-release dossier (proposed tag rc4-security-patch.1) on main a377ba6. Pre-release. Production approval pending.">
 <style>
   @page {
     size: A4;
@@ -81,13 +81,14 @@
     <table>
       <tr><td>Git tag</td><td><span class="mono">rc4-security-patch</span> (annotated, new)</td></tr>
       <tr><td>Baseline release</td><td><span class="mono">v0.6.0-rc.1</span> (RC4), release commit <span class="mono">5bc154e</span></td></tr>
-      <tr><td>Source revision</td><td><span class="mono">e9e2926681f133b877c069903aff6c8aae6fae8c</span> (<span class="mono">origin/main</span>)</td></tr>
-      <tr><td>Tagged revision</td><td>one documentation commit on top of the source revision; no code change</td></tr>
-      <tr><td>Document date</td><td>30 November 2026</td></tr>
+      <tr><td>Source revision (published)</td><td><span class="mono">e9e2926681f133b877c069903aff6c8aae6fae8c</span> (<span class="mono">origin/main</span>, historical)</td></tr>
+      <tr><td>Correction revision</td><td><span class="mono">a377ba667ebe908372f59091d710a1d2c9dbbc31</span> (<span class="mono">main</span>, 2026-12-02)</td></tr>
+      <tr><td>Proposed tag</td><td><span class="mono">rc4-security-patch.1</span> (not created; existing tag unchanged)</td></tr>
+      <tr><td>Document date</td><td>2 December 2026 (correction); original 30 November 2026</td></tr>
     </table>
     <div class="status">
-      <b>DOCUMENTED / TAGGED / PUBLISHED AS PRE-RELEASE</b><br>
-      <b>PRODUCTION APPROVAL PENDING</b> — no production deployment has been performed or approved.
+      <b>DOCUMENTED / CORRECTED PRE-RELEASE PREPARED</b><br>
+      <b>PUBLICATION PENDING OWNER APPROVAL</b> — no production deployment has been performed or approved.
     </div>
   </div>
   <div class="foot">
@@ -117,6 +118,11 @@
 
 <!-- ============ 1 OVERVIEW ============ -->
 <h1 id="s1">1 · Release overview</h1>
+<div class="warn"><b>Correction (2026-12-02).</b> The published pre-release <span class="mono">rc4-security-patch</span>
+(source <span class="mono">e9e2926</span>) described destroy safeguards that were not in that revision
+(errata E1–E5). This dossier is updated for the corrected revision <span class="mono">main a377ba6</span>,
+where installer hardening 01A–01E, plan/metadata consolidation, QA-03A–03D and the ephemeral QA policy are
+integrated. Historical statements are labelled as historical.</div>
 <p>Mays Orders AWS is a modular, serverless order-management system on AWS. An order moves through
 <span class="mono">PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED</span>. Terraform builds the
 infrastructure. A Python installer wraps Terraform with validation, plan binding, a policy gate and human approval.
@@ -279,7 +285,8 @@ against <span class="mono">resource-policy.json</span> directly.</div>
   <li>Dry-run default; mutations need <span class="mono">ALLOW_AWS_OPERATIONS=true</span>, <span class="mono">DRY_RUN=false</span>, explicit approval.</li>
   <li>Plan manifest binding: account, project, environment, region, workspace, backend, state key, operation, git commit, SHA-256.</li>
   <li>State baseline (serial, lineage, fingerprint) checked before apply; drift classified fail-closed.</li>
-  <li>Destroy: safety analysis, cleanup-contract target, deletion inventory, manifest-bound scope check, post-destroy state check.</li>
+  <li>Destroy (published revision): safety analysis, cleanup-contract target, deletion inventory, protection of known shared/protected resources, post-destroy state check — <b>no</b> manifest-bound scope gate (errata E4).</li>
+  <li>Destroy (corrected revision <span class="mono">main a377ba6</span>): additionally requires a plan manifest, drift evidence, prior-state ownership/scope checks and blocks <span class="mono">DRIFT_UNKNOWN</span>.</li>
 </ul>
 
 <h2>3.7 Privacy and secret design (decisions, not activations)</h2>
@@ -345,9 +352,9 @@ lock-release subcommand.</div>
 <h1 id="s6">6 · QA and verification</h1>
 <h2>6.1 Verification classes</h2>
 <p><span class="tag cur">CURRENT SOURCE</span> re-executed for this package on <span class="mono">e9e2926</span> ·
-<span class="tag his">HISTORICAL</span> cited from earlier runs · <span class="tag pend">PENDING</span> open decision or external run.</p>
+<span class="tag his">HISTORICAL</span> cited from earlier runs · <span class="tag cur">CURRENT MAIN</span> re-executed on <span class="mono">main a377ba6</span> · <span class="tag pend">PENDING</span> open decision or external run.</p>
 
-<h2>6.2 Current source verification (<span class="mono">e9e2926</span>)</h2>
+<h2>6.2 Release revision verification (<span class="mono">e9e2926</span>) — historical</h2>
 <table>
   <tr><th>Suite</th><th>Result</th><th>Label</th></tr>
   <tr><td>Installer (<span class="mono">installer/tests</span>)</td><td>691 OK, 2 skipped</td><td><span class="tag cur">CURRENT</span></td></tr>
@@ -360,6 +367,20 @@ lock-release subcommand.</div>
   <tr><td>Main CI run <span class="mono">46274504201</span></td><td>success (3 jobs)</td><td><span class="tag cur">CURRENT</span></td></tr>
 </table>
 
+<h2>6.2a Corrected revision <span class="mono">main a377ba6</span> — standard lifecycle QA-03A–03D</h2>
+<table>
+  <tr><th>Phase</th><th>Result</th><th>Label</th></tr>
+  <tr><td>Remote plan</td><td>58 add / 0 change / 0 destroy / 0 replace; Policy Gate PASS; manifest v2</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Deploy</td><td>58/58 added, exit 0, all gates PASS, no retry (run <span class="mono">20261202-100555</span>)</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Post-deploy verify</td><td>58 managed, 23/23 REVIEW resources, 401 smoke, tags/outputs verified</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Functional E2E</td><td>4 / 4 PASS (12.8 s), synthetic user, subject-bound cleanup</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Destroy plan</td><td>58 delete / 0 other; inventory from prior state; ownership/scope 0 errors</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Destroy</td><td>58/58 removed, exit 0, state empty (run <span class="mono">20261202-103406</span>)</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Residual audit</td><td>0 managed resources, serial 8, lineage unchanged; 0 QA resources in 16 services; shared backend/production/RIS unchanged</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+  <tr><td>Installer suite</td><td><b>780 OK, 2 skipped</b> (incl. policy guard)</td><td><span class="tag cur">CURRENT MAIN</span></td></tr>
+</table>
+<p class="small">Audit limits: name/prefix inventory, no cost API, no CloudTrail forensics, single region <span class="mono">eu-central-1</span>, empty QA state object retained.</p>
+
 <h2>6.3 Historical RC4 lifecycle (<span class="mono">v0.6.0-rc.1</span>)</h2>
 <table>
   <tr><th>Step</th><th>Result</th></tr>
@@ -371,12 +392,12 @@ lock-release subcommand.</div>
 <p class="small"><span class="tag his">HISTORICAL</span> Finding F-05 (auto-apply on push, 2 Nov 2026) is not present in the current workflows
 (checked on <span class="mono">e9e2926</span>): no <span class="mono">apply</span>, <span class="mono">auto-approve</span>, tag or release trigger.</p>
 
-<h2>6.4 Installer remediation 01A–01E (PR #20, not in this revision)</h2>
+<h2>6.4 Installer remediation 01A–01E (integrated in corrected revision)</h2>
 <table>
   <tr><th>Step</th><th>Content</th><th>Status</th></tr>
   <tr><td>01A–01C</td><td>baseline and root cause; targeted safety completion; final ownership gate</td><td><span class="tag his">HISTORICAL</span> on PR #20</td></tr>
   <tr><td>01D</td><td>partial-state output hardening (count-guarded outputs)</td><td><span class="tag his">HISTORICAL</span> on PR #20; used in QA-02J</td></tr>
-  <tr><td>01E</td><td>drift classifier: absent <span class="mono">resource_drift</span> only with bound refresh evidence; otherwise <span class="mono">DRIFT_UNKNOWN</span></td><td>61 targeted tests OK; 761 full installer OK on branch state; <span class="tag pend">not merged</span></td></tr>
+  <tr><td>01E</td><td>drift classifier: absent <span class="mono">resource_drift</span> only with bound refresh evidence; otherwise <span class="mono">DRIFT_UNKNOWN</span></td><td><span class="tag cur">CURRENT MAIN</span> 780-test suite + QA-03; not in published <span class="mono">e9e2926</span></td></tr>
   <tr><td>PR #20 CI</td><td>head <span class="mono">6be8b462…</span>: 5 / 5 checks success</td><td><span class="tag cur">CURRENT</span> (inspected)</td></tr>
 </table>
 
@@ -485,6 +506,7 @@ The empty state is the authoritative result.</p>
   <tr><td>Privacy functions in production</td><td><span class="tag blk">BLOCKED</span></td></tr>
   <tr><td>Secret and KMS activation</td><td><span class="tag blk">BLOCKED</span></td></tr>
   <tr><td>Retention policy P00-G</td><td><span class="tag blk">BLOCKED</span></td></tr>
+  <tr><td>Pre-release (this package)</td><td><span class="tag pend">CORRECTED PRE-RELEASE PREPARED</span> — publication pending owner approval; proposed tag <span class="mono">rc4-security-patch.1</span></td></tr>
 </table>
 <div class="note">Production approval needs a separate decision covering at least: K1 and K2 (resolution or an explicitly
 accepted risk), the privacy prerequisites, the RIS ownership contract, and a fresh complete installer lifecycle on the
