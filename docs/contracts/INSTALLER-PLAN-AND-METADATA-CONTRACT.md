@@ -251,3 +251,38 @@ Placeholders in angle brackets are operator inputs. No value in this file is a c
 
 **Not changed by the integration:** `cleanup_old_runs` retention (G7), `expected_run_id` enforcement (G5),
 sequence base (G8), `manifest_version` default (G4), `PlanMetadata.git_commit` (G3), dead `plan_integrity.py` (G6).
+
+## 14. Ephemeral QA infrastructure policy (operating rule)
+
+QA stacks exist for a prepared live test and must not outlive it. This is an operating rule for
+operators and agents on top of the existing lifecycle; it adds **no** automation, scheduled expiry or
+retention change, and it relaxes **no** approval.
+
+**Rule**
+
+- Development and regression tests run locally or in CI. AWS is provisioned only for a prepared,
+  concrete live test.
+- One live window per QA cycle, executed contiguously without development detours:
+  `deploy → verify → functional E2E → destroy plan → owner approval → destroy → residual audit`.
+- No unused QA installation between development phases. Reusing a stack requires a deliberate
+  decision; otherwise it is destroyed at the end of the window.
+- Isolation per cycle: dedicated project name/workspace, an unused state key, and no reuse of
+  historical QA workspaces, states or plan artefacts.
+- Directly after a passed QA, prepare the regular destroy plan through the existing path
+  (`plan-destroy --remote`, manifest-bound) and request the owner approval. Destroy never runs
+  without that approval.
+- On failure: establish the actual resource and state status first (`state list`/`state pull`,
+  tagged resources), then prepare a controlled cleanup. Do not loop through recovery attempts while
+  billable resources keep running.
+- After cleanup, audit residuals: state empty (`0` resources), no resources carrying the QA project
+  name, QA buckets/queues/log groups removed or empty, backend lock released.
+- Protected in every QA cycle: the shared backend and lock table, state history of other workspaces,
+  production stacks, and foreign installations. QA cleanup never deletes shared backend objects,
+  historical runs or foreign resources.
+
+**Not covered (deliberately):** automatic deletion routines, scheduled stack expiry, approval
+bypass, and `-destroy`/`-target` shortcuts. Deploy and destroy keep separate explicit human
+approvals; the Policy Gate and the manifest/boundary gates stay in force.
+
+**Reference application:** MO-AWS-STANDARD-LIFECYCLE-QA-03A (S0–S2) and the RC4-style lifecycle
+(`docs/INSTALLER-LIFECYCLE.md`), current cycle contract `docs/reports/MO-INSTALLER-FINAL-ACCEPTANCE-03.md`.

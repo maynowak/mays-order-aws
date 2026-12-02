@@ -2132,6 +2132,14 @@ Report prepared for commit and push.
 - **Observation (no mutation):** a manual `terraform state list` without `AWS_PROFILE` hit foreign account `992382612204` and failed on DynamoDB lock (`AccessDenied`); repeated with `mayaws` → 0 resources. No state/resource change.
 - **Not done:** no apply, no destroy, no retry, no installer code change, no main merge, no tag/release change. `--accept-upgrade-review` is not required for the deploy step (compatibility status n/a).
 
+## 2026-12-02 — MAYS-AWS-QA-COST-AND-LIFECYCLE-POLICY-01 (Orders anchor)
+
+- **Status:** `COMPLETE` — docs-only policy anchor. Branch `feature/mo-qa-ephemeral-lifecycle-policy-01` from accepted `ae3037b` (PR #22). No installer code change.
+- **Change:** `docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md` §14 *Ephemeral QA infrastructure policy* (contiguous QA window, isolation per cycle, immediate destroy-plan preparation after QA, failure → actual resource/state status + controlled cleanup, no recovery loops on billable resources, residual audit, protected shared backend/production/foreign stacks); `AGENTS.md` hard rule with §14 pointer; `docs/INSTALLER-LIFECYCLE.md` short pointer (no duplication); new docs guard `installer/tests/test_qa_policy_docs.py` (3 tests).
+- **Tests:** new 3 tests PASS; full installer suite **778 OK, 2 skipped**; `compileall` PASS; `terraform fmt -check -recursive` PASS; `git diff --check` PASS.
+- **No automation added:** no deletion routine, no stack expiry, no approval bypass, no retention change.
+- **Not done:** no AWS call, no installer code change, no main merge, no tag/release change. RIS reference pin updated in `Mays-Recruiting-Intelligence-System` (separate branch/commit).
+
 ## 2026-12-02 — MO-AWS-STANDARD-LIFECYCLE-QA-03B (S3 deploy + S5 verification)
 
 - **Status:** `S3 DEPLOY COMPLETED (once, exit 0)` · `S5 POST-DEPLOY VERIFICATION PASS` · `STOP — S6 E2E APPROVAL REQUIRED`. Report: `docs/reports/MO-AWS-STANDARD-LIFECYCLE-QA-03B-EXECUTION.md`. Branch `test/mo-aws-standard-lifecycle-qa-03b` (base `61f2dfc`).
