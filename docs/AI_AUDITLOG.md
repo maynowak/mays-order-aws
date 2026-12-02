@@ -2235,3 +2235,11 @@ Report prepared for commit and push.
 - **B — Dossier/PDF:** cover badge RC4 – Security Patch with correction revision and proposed tag; correction banner; QA-03 section; PDF rebuilt (17 pages A4, SHA-256 `be1cb714d5ad7a585ea920db1ce471da9078a3ec1e9d406e69c0e91fdf732d3f`).
 - **C — Publication preparation:** `CORRECTED-PRERELEASE-NOTICE.md` with `RELEASE_TITLE=RC4 – Security Patch`, `PROPOSED_TAG=rc4-security-patch.1`, outdated-documentation warning (E1–E5), owner publication checklist. Existing tag not moved; no publication executed.
 - **D — Acceptance:** relative links 0 broken (one pre-existing dead QA-02 report link corrected), `git diff --check` PASS, no code/installer changes vs main; CI **6/6 success** on `d5a501a` (run `46867339122`). Final docs commit verified on the same check set after push.
+
+## 2026-12-02 — MO-RC4-SECURITY-PATCH-PUBLISH-07 (merge + corrected pre-release publication)
+
+- **Status:** `CORRECTED / MERGED / TAGGED / PUBLISHED` — `PRODUCTION APPROVAL PENDING`. Report: `docs/reports/MO-RC4-SECURITY-PATCH-PUBLISH-07.md`.
+- **A Preflight:** PR #21 head `7ed2eb4` (= expected), main `a377ba6` (= expected), `MERGEABLE`, CI 6/6 on exact head, PDF SHA-256 `be1cb714…32d3f` in tree and blob; no release/tag/workflow_run triggers.
+- **B Merge:** merge commit `c70b90cec7f2e95b3c250629fc354743b128ac9e` (2 parents), `mergedAt=2026-12-02T11:16:39Z`; main CI run `46869602769` success; deployment artefacts unchanged vs `a377ba6` (no code paths; zips and provider lock hashes identical).
+- **C Publication:** annotated tag `rc4-security-patch.1` (object `c41c7ef…`) → `c70b90c`, pushed; GitHub pre-release https://github.com/maynowak/mays-order-aws/releases/tag/rc4-security-patch.1 titled **RC4 – Security Patch**, asset `RC4-SECURITY-PATCH-DOSSIER.pdf` (3 958 978 B, SHA-256 `be1cb714…32d3f`, download verified); 7 tag-based doc links + release page HTTP 200; previous pre-release `rc4-security-patch` got a correction notice with successor link, tag (`8d2aeba`) and asset unchanged.
+- **Not done:** no installer change, no AWS operation, no lifecycle re-run, no production approval, no existing tag overwritten.
