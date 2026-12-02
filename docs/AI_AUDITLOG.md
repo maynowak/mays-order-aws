@@ -1263,3 +1263,23 @@ Rein registrativ (Dateiname → Pfad); inhaltliche Quelle bleibt die jeweilige D
   SHA: **1 passed**.
 - Updated PROJECT_STATUS and user-facing privacy/wiki source indexes. No AWS,
   Terraform, deployment, live invoke, Main merge, RIS pin, or legal approval.
+
+## 2026-12-02 — MO-DSGVO-PROVIDER-CANDIDATE-REGISTRATION-01
+
+**Status:** Candidate manifest registered and pushed; provider verification PASS;
+RIS candidate module generation BLOCKED by existing ledger-contract validation.
+
+- Candidate: `mo-privacy-consumer-scope-fix-01` / `0.1.0-alpha.1`;
+  manifest `provider-candidate.json`, SHA-256
+  `6a9c7a577298e64feef87d9f6982fdfc836a936de2c395adac45c3b7630172c3`.
+- Code source is the already verified `18364b9405cb630bbff94c392437a972fbfeb195`;
+  candidate manifest commit `5ce1f2975c623253c2e8732c5e119c09cca04a22`.
+- Provider Lambda suite: **460 passed**. Two deterministic ZIP builds were
+  byte-identical: 47,839 bytes, SHA-256
+  `bdbc302855656e8f6ad2abc5b960792bb009cf03347616ec0da25a045b7018f4`.
+- RIS builder accepted candidate identity and clean checkout, then failed
+  generated contract validation: missing `erasure_ledger_enabled` and
+  `erasure_ledger_hmac_secret_arn`. No RIS code, provider runtime, or generated
+  module was modified to bypass this check.
+- No AWS/Terraform operation, deployment, activation, tag, or Main merge.
+- Execution evidence: `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-REGISTRATION-01-EXECUTION_LOG.md`.

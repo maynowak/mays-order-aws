@@ -13,7 +13,9 @@
 - **Code provenance:** manifest binds the already verified implementation commit `18364b9405cb630bbff94c392437a972fbfeb195`; the candidate/manifest commit remains a separate Git object, avoiding self-referential commit binding.
 - **Artifact:** reproducible `lambda/dist/lambda.zip`, 47,839 bytes; SHA-256 `bdbc302855656e8f6ad2abc5b960792bb009cf03347616ec0da25a045b7018f4`. Two consecutive builds produced the same digest.
 - **Manifest SHA-256:** `6a9c7a577298e64feef87d9f6982fdfc836a936de2c395adac45c3b7630172c3`.
-- Candidate is local verification input only. It does not change the RIS active pin and does not authorize deployment, AWS mutation, or privacy activation.
+- **Candidate manifest commit:** `5ce1f2975c623253c2e8732c5e119c09cca04a22` (candidate snapshot; the manifest binds the earlier code commit, not itself).
+- **RIS candidate builder:** manifest ID/version and exact clean checkout were accepted; module build then **BLOCKED** because the existing RIS builder treats every candidate manifest as the separately versioned erasure-ledger candidate and requires `erasure_ledger_enabled` and `erasure_ledger_hmac_secret_arn`, absent from this provider source. No builder or generated-module patch was made.
+- Candidate is registered as local verification input only. **RIS adoption readiness remains BLOCKED** pending resolution under the existing builder contract. It does not change the RIS active pin and does not authorize deployment, AWS mutation, or privacy activation.
 
 ## Change
 

@@ -14,8 +14,9 @@ Provider candidate registration: `mo-privacy-consumer-scope-fix-01` /
 `0.1.0-alpha.1`, manifest `provider-candidate.json`; it binds code commit
 `18364b9405cb630bbff94c392437a972fbfeb195` and reproducible Lambda artifact
 SHA-256 `bdbc302855656e8f6ad2abc5b960792bb009cf03347616ec0da25a045b7018f4`.
-Candidate remains isolated and not deployment-authorized; see the report and
-audit log for registration evidence.
+Provider tests and deterministic builds pass, but RIS candidate module generation
+is BLOCKED by the existing builder's erasure-ledger input requirement; see the
+report and execution log. Candidate remains isolated and not deployment-authorized.
 
 > **Single Source of Truth für den Entwicklungsstand.**
 > Nach jedem Checkpoint aktualisieren. Fachliche Entscheidungen liegen in den
