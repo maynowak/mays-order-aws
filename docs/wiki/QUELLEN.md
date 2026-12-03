@@ -5,7 +5,7 @@
 - Repository: `maynowak/mays-order-aws`
 - Dokumentationsbasis vor diesem Wiki-Commit: `main` `543ef7501d9f41f254871f21657fda3f7350b043` (24.11.2026)
 - Erstellung/Überarbeitung dieser Wiki-Fassung: 25.11.2026
-- DSGVO-Kandidaten-Checkpoint: Cognito backup ZIP uses host-independent stored entries; Module Builder 99/99 and Lambda 593/593 local PASS; exact-HEAD RIS gate pending (2026-12-03)
+- DSGVO-Kandidaten-Checkpoint: Cognito backup ZIP pins line endings, compression, and creator metadata; Module Builder 99/99, Lambda 593/593 local PASS; exact-HEAD RIS gate pending (2026-12-03)
 - GitHub-Pre-Release: [`v0.6.0-rc.1`](https://github.com/maynowak/mays-order-aws/releases/tag/v0.6.0-rc.1)
 - Wiki-Ort: `docs/wiki/` (Teil des Repositorys, nicht ein separates Wiki-Repo)
 

@@ -1,5 +1,14 @@
 ## 2026-12-03 — MO-CANDIDATE-CI-COGNITO-ARTIFACT-PORTABILITY-01
 
+After hosted run `47078520646` identified ZIP creator metadata as the final
+cross-platform difference, pinned `ZipInfo.create_system=0`. On clean pushed
+Orders source `0b33c4a`, Module Builder **99/99 PASS**, Lambda **593/593 PASS**,
+focused ZIP tests **7/7 PASS**, artifact-integrity **9/9 PASS**, and compileall
+PASS. Cognito archive remains 12,855 bytes / SHA-256
+`785d4bdff914e551620c7b5de95077cfe80e5c3be853fe8fb5897968796f6a83`. Hosted
+Ubuntu candidate gate remains pending on the final evidence commit; no acceptance
+claim.
+
 Follow-up after hosted run `47076436562`: CRLF normalization alone did not
 resolve the byte-hash mismatch. Ubuntu Python 3.14 rebuilt the target ZIP to
 SHA-256 `8312d9993485c4736dbb0a3267ea325e2eda6a6cced3ab92cf583aa24766d8fa`,
