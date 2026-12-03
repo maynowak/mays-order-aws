@@ -33,6 +33,7 @@ data "aws_iam_policy_document" "handler" {
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem",
       "dynamodb:Query",
+      "dynamodb:TransactWriteItems",
     ]
     resources = [
       var.dynamodb_table_arn,

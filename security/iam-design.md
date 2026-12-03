@@ -33,6 +33,7 @@ sondern über Cognito (siehe `authentication-decision.md`).
         "dynamodb:PutItem",
         "dynamodb:GetItem",
         "dynamodb:UpdateItem",
+        "dynamodb:TransactWriteItems",
         "dynamodb:Query"
       ],
       "Resource": [
@@ -61,6 +62,7 @@ sondern über Cognito (siehe `authentication-decision.md`).
 | `dynamodb:PutItem` | AP1 Create |
 | `dynamodb:GetItem` | AP2 Get by ID |
 | `dynamodb:UpdateItem` | AP4 Status-Update (Conditional) |
+| `dynamodb:TransactWriteItems` | Atomare Order- und Idempotenzbindung bei RIS-delegierter Erstellung |
 | `dynamodb:DeleteItem` | Erasure-Funktion (seit MAYS-ORDERS-DSGVO-PRIVACY-ERASURE-01; Ausführungspflicht der Lösch-Verträge) |
 | `dynamodb:Query` | AP3 Listing (GSI1) + Privacy-Abfragen (GSI2, seit MAYS-ORDERS-DSGVO-PRIVACY-CORE-01) |
 | `sqs:SendMessage` | **OPTIONAL** (MAYS-ORDERS-MODULARIZATION-01-PHASE2): nur mit angebundener Queue, eigene count-gated Inline-Policy; ohne Queue-ARN KEINE sqs-Berechtigung |

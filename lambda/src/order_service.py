@@ -1,20 +1,23 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import secrets
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import Any, Dict, Optional
 
-from errors import conflicted_update, invalid_transition, json_default, order_not_found, service_unavailable, validation_error
+from errors import OrderError, conflicted_update, invalid_transition, json_default, order_not_found, service_unavailable, validation_error
 from state_machine import can_transition
 from order_types import GSI1_PK, GSI2_NAME, GSI2_PK_PREFIX, ORDER_ID_PREFIX, ORDER_SK, TABLE_INDEX_NAME
-from validation import validate_create_order
+from validation import validate_create_order, validate_order_id
 from agent_order import ORDER_TYPE_AGENT, fingerprint as agent_order_fingerprint
 from identity import OwnerIdentity
 from result_envelope import ORDER_RESULT, ResultRejected
+from owner_assertion import canonical_request_digest
 from dispatch import (
     DispatchRejected,
     build_dispatch_envelope,
@@ -36,6 +39,8 @@ INTERNAL_FIELDS = {"pk", "sk", "gsi1pk", "gsi1sk", "gsi2pk", "gsi2sk", "version"
                    # Ownership internals (MO-AGENT-ORDER-OWNERSHIP-02): identity
                    # bindings and index keys must never reach a client.
                    "ownerIssuer", "ownerSubject", "ownerKey", "ownerClientId",
+                   "ownerId", "consumerId", "tenantId", "ownerOperation",
+                   "ownerRequestDigest", "ownerIdempotencyHash",
                    "actorType", "actorId", "gsi3pk", "gsi3sk",
                    # Dispatch internals (A05): work binding and send state are
                    # correlation data, never part of a client response.
@@ -67,6 +72,28 @@ def generate_order_id() -> str:
 def now_iso() -> str:
     now = datetime.now(timezone.utc)
     return f"{now:%Y-%m-%dT%H:%M:%S}.{now.microsecond // 1000:03d}Z"
+
+
+def _serialize_attribute(value: Any) -> Dict[str, Any]:
+    """Small boto3-compatible AttributeValue encoder for transaction writes."""
+    if value is None:
+        return {"NULL": True}
+    if isinstance(value, bool):
+        return {"BOOL": value}
+    if isinstance(value, str):
+        return {"S": value}
+    if isinstance(value, (int, float, Decimal)):
+        return {"N": str(value)}
+    if isinstance(value, dict):
+        return {"M": {key: _serialize_attribute(item)
+                       for key, item in value.items()}}
+    if isinstance(value, (list, tuple)):
+        return {"L": [_serialize_attribute(item) for item in value]}
+    raise TypeError(f"Unsupported DynamoDB transaction value: {type(value).__name__}")
+
+
+def _serialize_item(item: Dict[str, Any]) -> Dict[str, Any]:
+    return {key: _serialize_attribute(value) for key, value in item.items()}
 
 
 def to_public_order(item: Dict[str, Any]) -> Dict[str, Any]:
@@ -284,6 +311,112 @@ class OrderService:
         self._table.put_item(Item=item)
 
         return to_public_order(item)
+
+    def create_delegated_order(self, raw_body: Any, identity: OwnerIdentity,
+                               claims: Dict[str, Any]) -> Dict[str, Any]:
+        """Atomically create a RIS delegated order and its idempotency binding."""
+        if not isinstance(identity, OwnerIdentity):
+            raise validation_error("Verified identity is required")
+        if not isinstance(claims, dict):
+            raise validation_error("Verified owner assertion is required")
+        input_data = validate_create_order(raw_body)
+        if "agentOrder" in input_data:
+            raise validation_error("Delegated agent-order payload is not supported")
+
+        order_id = validate_order_id(claims["orderId"])
+        idempotency_key = claims["idempotencyKey"]
+        owner_id = claims["ownerId"]
+        consumer_id = claims["consumerId"]
+        tenant_id = claims["tenantId"]
+        operation = claims["operation"]
+        request_digest = claims["requestDigest"]
+        if not all(isinstance(value, str) and value for value in
+                   (order_id, idempotency_key, owner_id, consumer_id, tenant_id,
+                    operation, request_digest)):
+            raise validation_error("Verified owner assertion is incomplete")
+        if operation != "POST /delegated/orders" or request_digest != \
+                canonical_request_digest(operation, raw_body):
+            raise validation_error("Owner assertion does not match delegated request")
+        if consumer_id != identity.consumer_id:
+            raise validation_error("Owner assertion consumer does not match identity")
+
+        idem_hash = hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()
+        now = now_iso()
+        items = [{**entry, "lineTotal": entry["quantity"] * entry["unitPrice"]}
+                 for entry in input_data["items"]]
+        total_amount = sum(entry["lineTotal"] for entry in items)
+        order: Dict[str, Any] = {
+            "pk": f"{ORDER_ID_PREFIX}{order_id}", "sk": ORDER_SK,
+            "orderId": order_id, "status": "PENDING",
+            "customer": input_data["customer"], "items": items,
+            "currency": input_data["currency"], "totalAmount": total_amount,
+            "createdAt": now, "updatedAt": now, "version": 1,
+            "gsi1pk": GSI1_PK, "gsi1sk": now,
+            **identity.item_fields(),
+            "gsi3pk": identity.owner_key, "gsi3sk": f"{now}#{order_id}",
+            "ownerId": owner_id, "consumerId": consumer_id,
+            "tenantId": tenant_id,
+            "ownerOperation": operation,
+            "ownerRequestDigest": request_digest,
+            "ownerIdempotencyHash": idem_hash,
+        }
+        if "orderType" in input_data:
+            order["orderType"] = input_data["orderType"]
+        if "orderDescription" in input_data:
+            order["orderDescription"] = input_data["orderDescription"]
+
+        binding_key = {"pk": f"IDEMPOTENCY#{idem_hash}",
+                       "sk": "#OWNER_ASSERTION"}
+        binding = {
+            **binding_key, "orderId": order_id,
+            "idempotencyHash": idem_hash,
+            "ownerId": owner_id, "consumerId": consumer_id,
+            "tenantId": tenant_id, "operation": operation,
+            "requestDigest": request_digest,
+        }
+        client = getattr(getattr(self._table, "meta", None), "client", None)
+        if client is None or not hasattr(client, "transact_write_items"):
+            raise service_unavailable("Atomic delegated-order persistence is unavailable")
+
+        try:
+            client.transact_write_items(TransactItems=[
+                {"Put": {"TableName": self._table_name,
+                         "Item": _serialize_item(order),
+                         "ConditionExpression": "attribute_not_exists(pk)"}},
+                {"Put": {"TableName": self._table_name,
+                         "Item": _serialize_item(binding),
+                         "ConditionExpression": "attribute_not_exists(pk)"}},
+            ])
+            return to_public_order(order)
+        except Exception:
+            # A transaction may have committed even if the caller observed a
+            # transport failure. A strongly consistent read resolves that case;
+            # the binding and order are committed together or neither exists.
+            existing_binding = self._table.get_item(
+                Key=binding_key, ConsistentRead=True).get("Item")
+            if existing_binding is None:
+                raise
+            expected = (order_id, idem_hash, owner_id, consumer_id,
+                        tenant_id, operation, request_digest)
+            actual = tuple(existing_binding.get(field) for field in
+                           ("orderId", "idempotencyHash", "ownerId", "consumerId",
+                            "tenantId", "operation", "requestDigest"))
+            if actual != expected:
+                raise OrderError("IDEMPOTENCY_CONFLICT",
+                                 "Idempotency key is already bound to another request",
+                                 409)
+            existing_order = self._get_raw_item(order_id)
+            if (existing_order is None
+                    or existing_order.get("ownerId") != owner_id
+                    or existing_order.get("consumerId") != consumer_id
+                    or existing_order.get("tenantId") != tenant_id
+                    or existing_order.get("ownerOperation") != operation
+                    or existing_order.get("ownerRequestDigest") != request_digest
+                    or existing_order.get("ownerIdempotencyHash") != idem_hash):
+                raise OrderError("IDEMPOTENCY_CONFLICT",
+                                 "Idempotency binding does not match stored order",
+                                 409)
+            return to_public_order(existing_order)
 
     def _create_agent_order(self, input_data: Dict[str, Any], order_id: str,
                             now: str, identity: OwnerIdentity) -> Dict[str, Any]:

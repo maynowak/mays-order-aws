@@ -8,16 +8,37 @@
 | GET | `/orders/{orderId}` | Bestellung abrufen |
 | GET | `/orders` | Bestellungen listen (paginiert) |
 | PATCH | `/orders/{orderId}/status` | Status einer Bestellung ändern |
+| POST | `/delegated/orders` | RIS-interne, assertionsgebundene Order-Erstellung |
 
 ## 2. Endpoint-Spezifikation
 
-> **Eigentümerbindung (MO-AGENT-ORDER-OWNERSHIP-02):** Jede Route liest `iss` und
+### 2.0 `POST /delegated/orders` (RIS-intern)
+
+**Auth:** erforderlicher Cognito JWT des konfigurierten RIS-Service-Clients und
+`X-RIS-Owner-Assertion` (`RIS-MO-OWNER/1`). Der Handler prüft die konfigurierte
+RS256-Vertrauensschlüsselmenge, Issuer, Audience, Pflicht-Claims, Ablauf,
+Consumer-Bindung sowie Methode, Pfad und Request-Body-Digest. Der signierte
+`ownerId` wird nie aus dem Request-Body übernommen. Fehlende/ungültige Assertions
+werden abgelehnt. Die Lambda-Konfiguration benötigt `RIS_OWNER_PUBLIC_JWKS`,
+`RIS_OWNER_ISSUER` und `RIS_OWNER_AUDIENCE`; fehlende Werte sperren die Route.
+
+**Idempotenz:** Assertion-Idempotency-Key ist in der bestehenden Orders-Tabelle
+durabel gebunden an Consumer, Owner, Tenant, Operation und Request-Digest. Order
+und Bindung werden in einer DynamoDB-Transaktion geschrieben. Identische
+Wiederholungen innerhalb der Assertion-Gültigkeit liefern die ursprüngliche
+Order; abweichende Wiederholungen werden mit `409 IDEMPOTENCY_CONFLICT`
+abgelehnt. Kein separater Store.
+
+> **Eigentümerbindung (MO-AGENT-ORDER-OWNERSHIP-02):** Benutzer-Routen lesen `iss` und
 > `sub` aus den vom Gateway verifizierten JWT-Claims. Der Eigentümer wird beim
 > Anlegen serverseitig gespeichert. `GET`, `PATCH` und `GET` (Liste) sind auf den
 > Eigentümer begrenzt; fremde und nicht zuordenbare Orders liefern `404`
 > `ORDER_NOT_FOUND` (keine Unterscheidung zu „existiert nicht").
 > Orders ohne Eigentümerbindung (Bestand) bleiben für normale Aufrufer gesperrt.
 > Es gibt keinen `staff`/`admin`-Pauschalzugriff.
+> Die RIS-interne Delegated-Route verwendet stattdessen den verifizierten
+> Service-Client als Consumer und ausschließlich den signierten `ownerId` als
+> fachliche Owner-Bindung.
 
 ### 2.1 `POST /orders`
 

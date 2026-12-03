@@ -1,13 +1,13 @@
 # T011-06 — API Gateway HTTP API + Routen + JWT Authorizer
 # Fachquelle: ADR-004 (HTTP API V2), api/endpoints.md, api/api-documentation.md,
 # security/authentication-decision.md (JWT-Flow §3), security/iam-design.md §3.
-# Scope: HTTP API + Stage, Lambda-Integration (Payload v2), vier dokumentierte
+# Scope: HTTP API + Stage, Lambda-Integration (Payload v2), dokumentierte
 # Routen, JWT-Authorizer (Cognito), Lambda-Invoke-Permission.
 
 resource "aws_apigatewayv2_api" "orders" {
   name          = "${var.project_name}-api"
   protocol_type = "HTTP"
-  description   = "May's Orders HTTP API (API Gateway V2) — vier Order-Routen"
+  description   = "May's Orders HTTP API (API Gateway V2) — JWT-protected order routes"
 
   tags = merge({ "Project" = var.project_name }, var.tags)
 }
@@ -46,7 +46,7 @@ resource "aws_apigatewayv2_integration" "lambda" {
   payload_format_version = "2.0"
 }
 
-# Vier dokumentierte Routen (api/endpoints.md, api/api-documentation.md) — alle Auth:
+# Dokumentierte Routen (api/endpoints.md, api/api-documentation.md) — alle Auth:
 # erforderlich (Cognito JWT). Keine zusätzlichen/öffentlichen Routen.
 resource "aws_apigatewayv2_route" "create_order" {
   api_id             = aws_apigatewayv2_api.orders.id
@@ -89,4 +89,15 @@ resource "aws_lambda_permission" "api_gateway" {
   function_name = var.lambda_function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.orders.execution_arn}/*/*"
+}
+
+# Internal RIS-to-Mays delegated submission. It remains protected by the same
+# Cognito JWT authorizer; the handler additionally requires the signed owner
+# assertion and the configured RIS service client identity.
+resource "aws_apigatewayv2_route" "delegated_order" {
+  api_id             = aws_apigatewayv2_api.orders.id
+  route_key          = "POST /delegated/orders"
+  target             = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.jwt.id
 }

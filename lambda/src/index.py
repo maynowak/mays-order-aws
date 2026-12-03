@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional
 from errors import OrderError, error_body, internal_error, json_default, service_unavailable, unauthorized, validation_error
 from identity import IdentityError, extract_identity
 from order_service import create_order_service
+from owner_assertion import AssertionError, verify_assertion
 from validation import validate_list_params, validate_order_id, validate_status_update_body
 
 JSON_HEADERS = {"Content-Type": "application/json"}
@@ -167,6 +168,31 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             if (order_id and SQS_QUEUE_URL
                     and order.get("orderType") != "agent.execution"):
                 _send_to_sqs(order_id)
+            return ok(201, order)
+
+        if route == "POST /delegated/orders":
+            headers = event.get("headers") or {}
+            if not isinstance(headers, dict):
+                headers = {}
+            assertion = next((value for key, value in headers.items()
+                              if str(key).lower() == "x-ris-owner-assertion"), None)
+            body = parse_body(event)
+            http_context = (event.get("requestContext") or {}).get("http") or {}
+            method = http_context.get("method") or event.get("httpMethod")
+            path = http_context.get("path") or event.get("rawPath")
+            try:
+                claims = verify_assertion(
+                    assertion, operation="POST /delegated/orders", body=body,
+                    method=method, path=path, require_actual_request=True,
+                )
+            except AssertionError as exc:
+                print(f"Owner assertion rejected: {exc}")
+                return fail(unauthorized())
+            if claims["consumerId"] != identity.consumer_id:
+                return fail(unauthorized())
+            order = service.create_delegated_order(
+                body, identity, claims,
+            )
             return ok(201, order)
 
         if route == "GET /orders":

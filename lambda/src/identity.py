@@ -50,6 +50,14 @@ class OwnerIdentity:
         """Stable, index-safe owner identifier (does not expose raw ``sub``)."""
         return owner_key(self.issuer, self.subject)
 
+    @property
+    def consumer_id(self) -> str:
+        """RIS-MO consumer identifier for this verified JWT identity."""
+        issuer = self.issuer.strip().rstrip("/")
+        if "://" in issuer:
+            issuer = issuer.split("://", 1)[1]
+        return f"cognito:{issuer}#{self.client_id}" if self.client_id else ""
+
     def item_fields(self) -> Dict[str, str]:
         """Attributes persisted on the order item."""
         fields = {
