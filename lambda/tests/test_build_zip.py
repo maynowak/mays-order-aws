@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 from pathlib import Path
 
@@ -41,6 +42,20 @@ class TestBuildZip(unittest.TestCase):
             build_zip.build(first)
             build_zip.build(second)
             self.assertEqual(first.read_bytes(), second.read_bytes())
+
+    def test_archive_normalizes_windows_line_endings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "index.py"
+            source.write_bytes(b"first\r\nsecond\r\n")
+            handler = Path(tmp) / "sqs_handler.py"
+            handler.write_bytes(b"def handler(event, context):\n    return None\n")
+            target = Path(tmp) / "lambda.zip"
+            with mock.patch.object(
+                build_zip, "runtime_modules", return_value=[source, handler]
+            ):
+                build_zip.build(target)
+            with zipfile.ZipFile(target) as archive:
+                self.assertEqual(archive.read("index.py"), b"first\nsecond\n")
 
     def test_entries_use_fixed_timestamp(self):
         with tempfile.TemporaryDirectory() as tmp:

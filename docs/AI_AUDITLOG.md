@@ -1,3 +1,25 @@
+## 2026-12-03 — MO-DSGVO-CANDIDATE-CI-ARTIFACT-PORTABILITY-01
+
+Status: IMPLEMENTED / LOCAL TESTED; exact-source Ubuntu UPGRADE_GATE rerun pending.
+- Hosted RIS run 47071575797 fetched Orders commit 5ce3922 correctly but the
+  candidate module builder failed closed: committed lambda.zip carried Windows
+  CRLF source bytes while Ubuntu checkout sources were LF (all 19 modules
+  reported stale). The initial RIS workflow correction removed a redundant ZIP
+  rebuild but exposed this underlying Orders artifact portability defect.
+- Orders-only correction: lambda/build_zip.py normalizes CRLF to LF when writing
+  ZIP entries; installer/core/artifact_integrity.py applies the same
+  normalization when comparing checkout source to the archive. Added focused
+  regression tests for both paths. No runtime logic or Terraform contract changed.
+- New normalized artifact: lambda/dist/lambda.zip, 65,631 bytes,
+  SHA-256 fb531413775a131745aa94aeb4d3029597783b4dfca1fd5880e7dd41057a2da4.
+  Updated provider-candidate.json artifact digest; manifest hash and final Orders
+  commit are pending after test/secret/status checks.
+- Validation: Lambda compileall PASS; Lambda tests **592/592 PASS**;
+  artifact-integrity tests **9/9 PASS**. Module Builder suite is deferred until
+  these source changes are committed because its provenance tests deliberately
+  reject a dirty Orders checkout. No AWS mutation, deployment, erasure
+  activation, or RIS active pin change.
+
 ==================================================
 EXECUTION LOG / CRASH RECOVERY — MANDATORY
 ==================================================

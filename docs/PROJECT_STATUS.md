@@ -13,8 +13,11 @@ Provider Module Builder remediation is TESTED: **99/99** pass. Fixes address
 custom-selection ledger variable mapping, privacy-secret exclusion from the
 reusable Orders-Service contract, deterministic Cognito-backup rebuild, and
 stale exact-count/whitespace-sensitive expectations. Lambda suite: **591/591**.
-Candidate `lambda/dist/lambda.zip` remains 66,089 bytes with SHA-256
-`0e349d281e840f637d60a2fc9361ceb1c1c405a508d4dfae4ce3cccc009c071a`.
+Candidate `lambda/dist/lambda.zip` is now cross-platform LF-normalized: 65,631
+bytes, SHA-256 `fb531413775a131745aa94aeb4d3029597783b4dfca1fd5880e7dd41057a2da4`.
+This fixes the Ubuntu artifact-integrity mismatch found in candidate CI; the new
+artifact and builder/verifier correction are being tested and documented before
+the next pushed candidate checkpoint.
 RIS exact-candidate XRepo Contract/E2E pass, but candidate full `UPGRADE_GATE`
 and supported Ubuntu run remain pending; no acceptance claim. All ledger and
 transport gates remain default-off.

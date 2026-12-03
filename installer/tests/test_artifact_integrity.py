@@ -40,6 +40,17 @@ class TestArtifactIntegrity(unittest.TestCase):
         finally:
             tmp.cleanup()
 
+    def test_crlf_checkout_matches_normalized_artifact(self):
+        tmp, root = _stage()
+        try:
+            for source in (root / "src").glob("*.py"):
+                normalized = source.read_bytes().replace(b"\r\n", b"\n")
+                source.write_bytes(normalized.replace(b"\n", b"\r\n"))
+            ok, msg = verify_lambda_zip(root)
+            self.assertTrue(ok, msg)
+        finally:
+            tmp.cleanup()
+
     def test_modified_source_detected(self):
         tmp, root = _stage({"index.py": "x = 1\n"})
         try:

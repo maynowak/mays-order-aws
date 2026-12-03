@@ -97,3 +97,18 @@ map and candidate gate must now bind the final pushed Orders HEAD. Overall
 candidate acceptance remains BLOCKED until the existing RIS `UPGRADE_GATE` and
 supported Ubuntu CI pass. See
 `MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-ORDERS-EXECUTION_LOG.md`.
+
+### Ubuntu artifact-portability follow-up — 2026-12-03
+
+The first hosted candidate module build found that Windows CRLF checkout bytes
+made the committed Lambda ZIP stale on Ubuntu. `lambda/build_zip.py` now
+normalizes CRLF to LF and `installer/core/artifact_integrity.py` compares using
+the same canonical bytes. Regression tests cover both directions; no handler
+behavior or Terraform contract changed. The refreshed candidate artifact is
+65,631 bytes / SHA-256
+`fb531413775a131745aa94aeb4d3029597783b4dfca1fd5880e7dd41057a2da4`; updated
+candidate manifest SHA-256 is
+`bb05ace9f6a7da870c37c4232961fa1d56f0f096ba438b1ae92b94af680daddf`. Lambda
+suite **592/592 PASS**, artifact-integrity tests **9/9 PASS**. Clean source
+Builder regression and pushed-HEAD Linux candidate `UPGRADE_GATE` rerun remain
+pending; candidate acceptance stays BLOCKED.

@@ -57,7 +57,10 @@ def build(zip_path: pathlib.Path = ZIP_PATH) -> None:
             info = zipfile.ZipInfo(source.name, date_time=ZIP_DATE_TIME)
             info.external_attr = 0o644 << 16
             info.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(info, source.read_bytes())
+            # Git checkouts on Windows may materialize CRLF while Linux uses
+            # LF. Normalize source text so the deployment artifact is portable
+            # and byte-identical across supported build hosts.
+            archive.writestr(info, source.read_bytes().replace(b"\r\n", b"\n"))
 
     digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
     print(f"Built {zip_path} ({zip_path.stat().st_size} bytes, sha256 {digest})")

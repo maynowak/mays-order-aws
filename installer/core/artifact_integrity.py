@@ -40,7 +40,9 @@ def verify_lambda_zip(lambda_dir: str | Path) -> Tuple[bool, str]:
         )
 
     expected = {
-        p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+        # Match build_zip.py: checkouts may materialize CRLF on Windows even
+        # though the committed source and Linux builds use LF.
+        p.name: hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         for p in sorted(src_dir.glob("*.py"))
     }
     if not expected:
