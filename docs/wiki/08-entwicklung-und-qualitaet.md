@@ -83,8 +83,8 @@ terraform validate
 
 Lambda-ZIP-Builds normalisieren Windows-CRLF auf LF; die Prüfung des
 Orders-Lambda-Artefakts nutzt dieselbe Normalisierung. Das Cognito-Backup-ZIP
-verwendet unkomprimierte ZIP-Einträge, damit die Bytes nicht von der
-hostabhängigen zlib-Version abhängen. Stale Orders-Artefakte bleiben
+verwendet unkomprimierte Einträge und fixiert das ZIP-Plattformkennzeichen,
+damit die Bytes nicht von Host-Metadaten oder zlib abhängen. Stale Orders-Artefakte bleiben
 fail-closed abgelehnt.
 
 > **Für Einsteiger:** Die Zahlen sind keine Note, sondern eine Landkarte:

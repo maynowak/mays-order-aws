@@ -18,9 +18,9 @@ bytes, SHA-256 `fb531413775a131745aa94aeb4d3029597783b4dfca1fd5880e7dd41057a2da4
 Hosted Ubuntu run `47074575579` verified candidate provenance, generated-module
 build/validation, and 19-module artifact, but found two Module Builder failures:
 the Cognito-backup ZIP rebuild did not normalize Windows CRLF. The builder fix
-line-ending regression alone was insufficient: Ubuntu produced a different
-DEFLATE stream under its Python/zlib than Windows. Cognito backup ZIP now uses
-stored entries and LF normalization; artifact is 12,855 bytes, SHA-256
+line-ending regression alone was insufficient: Windows and Ubuntu set
+different ZIP creator-platform metadata. Cognito backup ZIP now pins creator
+metadata, uses stored entries, and normalizes line endings; artifact is 12,855 bytes, SHA-256
 `785d4bdff914e551620c7b5de95077cfe80e5c3be853fe8fb5897968796f6a83`. On the
 clean Orders source, Module Builder **99/99 PASS**, Lambda **593/593 PASS**,
 artifact-integrity **9/9 PASS**. Exact-HEAD Ubuntu candidate gate remains

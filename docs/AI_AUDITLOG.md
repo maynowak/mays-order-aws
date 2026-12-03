@@ -3,7 +3,7 @@
 Follow-up after hosted run `47076436562`: CRLF normalization alone did not
 resolve the byte-hash mismatch. Ubuntu Python 3.14 rebuilt the target ZIP to
 SHA-256 `8312d9993485c4736dbb0a3267ea325e2eda6a6cced3ab92cf583aa24766d8fa`,
-while the checked-in normalized artifact was `fc0d87d2f250f2366a94485b5049ecc2542472ae848832e264f4868058992e8a`. Since the same normalized source is involved, host zlib/DEFLATE output is not a portable byte identity. Switched Cognito backup ZIP entries to `ZIP_STORED` plus LF normalization. Refreshed artifact: 12,855 bytes, SHA-256 `785d4bdff914e551620c7b5de95077cfe80e5c3be853fe8fb5897968796f6a83`. Focused ZIP tests **7/7 PASS**, artifact-integrity **9/9 PASS**; on the clean Orders commit, Module Builder **99/99 PASS** and Lambda **593/593 PASS**. Exact-source CI rerun pending. No equality assertion is relaxed.
+while the checked-in normalized artifact was `fc0d87d2f250f2366a94485b5049ecc2542472ae848832e264f4868058992e8a`. The next CI run after stored entries still differed (`97b479b8…` vs `785d4bd…`); inspection localized the remaining bytes to ZIP creator-platform metadata (`create_system` defaults to Unix on Linux and DOS on Windows). The builder now pins `create_system=0`, stored entries, and LF normalization. Refreshed artifact remains 12,855 bytes, SHA-256 `785d4bdff914e551620c7b5de95077cfe80e5c3be853fe8fb5897968796f6a83`; tests assert the canonical metadata and compression. Focused ZIP tests **7/7 PASS**, artifact-integrity **9/9 PASS**. Clean-source Builder and hosted CI rerun pending. No equality assertion is relaxed.
 
 Status: IMPLEMENTED / LOCAL TESTED; clean-source Module Builder and hosted
 Ubuntu candidate rerun pending.
