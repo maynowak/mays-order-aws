@@ -480,7 +480,8 @@ class TestModuleSelectionB1(unittest.TestCase):
                 (target / "terraform" / "variables.tf").read_text(), re.M))
             self.assertEqual(vars_kept, {"project_name", "aws_region", "tags",
                                          "deployment_version",
-                                         "seed_example_data", "seed_file_path"})
+                                          "seed_example_data", "seed_file_path",
+                                          "erasure_ledger_enabled"})
             outs = set(re.findall(r'^output\s+"([a-z_]+)"',
                 (target / "terraform" / "outputs.tf").read_text(), re.M))
             self.assertEqual(outs, {"dynamodb_table_name", "dynamodb_table_arn",
@@ -924,7 +925,6 @@ class TestOrdersServiceModule(unittest.TestCase):
             "modules/dynamodb/main.tf", "modules/sqs/main.tf", "modules/iam/main.tf",
             "modules/lambda/main.tf", "modules/cognito/main.tf", "modules/api/main.tf",
             "modules/sqs-worker/main.tf",
-            "modules/privacy_secret/main.tf",
             "lambda/dist/lambda.zip", "lambda/build_zip.py", "lambda/src/index.py",
             "module-builder.manifest.json",
         ]:
@@ -942,10 +942,10 @@ class TestOrdersServiceModule(unittest.TestCase):
 
     def test_main_composition(self):
         main_tf = (self.target / "main.tf").read_text()
-        # Transport- und Datenschutzmodule bleiben Teil des festen Vertrags.
+        # Transport remains in the contract; privacy_secret is out of scope.
         modules = set(re.findall(r'^module\s+"([a-z_]+)"', main_tf, re.M))
         self.assertEqual(modules, {"agent_transport", "api", "cognito", "dynamodb", "iam",
-                                  "lambda", "privacy_secret", "sqs", "sqs_worker"})
+                                  "lambda", "sqs", "sqs_worker"})
         # Kindmodul-Vertrag: kein Provider-/terraform-Block im Modul-main
         self.assertNotRegex(main_tf, r'^provider\s', "Provider-Block im Modul verboten")
         self.assertNotRegex(main_tf, r'^terraform\s', "terraform-Block gehört in versions.tf")
@@ -1000,7 +1000,7 @@ class TestOrdersServiceModule(unittest.TestCase):
             "cognito_user_pool_group_name", "mo_version",
         ]:
             self.assertIn(required, outputs, f"Output fehlt: {required}")
-        self.assertEqual(len(outputs), 27)
+        self.assertEqual(len(outputs), 26)
         # GAP-02: der Queue-Name stammt aus dem vorhandenen sqs-Modul-Output
         # (keine zweite Namenskonstruktion, kein hartcodierter Projektname).
         block = re.search(
@@ -1083,7 +1083,7 @@ class TestOrdersServiceModule(unittest.TestCase):
         self.assertEqual(manifest["preset"], "orders-service")
         self.assertEqual(manifest["modules"],
                          ["agent_transport", "api", "cognito", "dynamodb", "iam", "lambda",
-                          "privacy_secret", "sqs", "sqs_worker"])
+                          "sqs", "sqs_worker"])
         self.assertEqual(manifest["project_name"], "contract-orders")
         self.assertIn("lambda/dist/lambda.zip", manifest["artifacts_sha256"])
 
@@ -1359,13 +1359,13 @@ class TestExternalCognitoIntegration(unittest.TestCase):
 
     def test_tags_preserved(self):
         """11) Bestehende Tags bleiben erhalten (local.default_tags)."""
-        self.assertEqual(len(re.findall(r"tags\s*=\s*local\.default_tags", self._main())), 9)
+        self.assertEqual(len(re.findall(r"tags\s*=\s*local\.default_tags", self._main())), 8)
 
     def test_output_names_and_external_safe_values(self):
         """Output-Namen plus EXTERNAL-sichere Werte, including ledger outputs."""
         outputs = self._outputs()
         names = set(re.findall(r'^output\s+"([a-z_]+)"', outputs, re.M))
-        self.assertEqual(len(names), 27)
+        self.assertEqual(len(names), 26)
         self.assertIn("sqs_queue_name", names)
         self.assertIn("mo_version", names)
         # Modus-sichere Wertformen:
