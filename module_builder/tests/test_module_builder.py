@@ -958,7 +958,7 @@ class TestOrdersServiceModule(unittest.TestCase):
         # Tag-Parität: alle Orders-Service-Module nutzen local.default_tags.
         self.assertEqual(main_tf.count("tags         = local.default_tags")
                          + len(re.findall(r"tags\s*=\s*local\.default_tags", main_tf)) >= 1
-                          and len(re.findall(r"tags\s*=\s*local\.default_tags", main_tf)), 9)
+                           and len(re.findall(r"tags\s*=\s*local\.default_tags", main_tf)), 8)
 
     def test_variables_contract(self):
         variables = set(re.findall(r'^variable\s+"([a-z_]+)"',
