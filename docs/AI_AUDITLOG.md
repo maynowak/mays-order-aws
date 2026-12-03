@@ -1,3 +1,12 @@
+## 2026-12-03 — MO-CANDIDATE-CI-COGNITO-ARTIFACT-PORTABILITY-01
+
+Status: IMPLEMENTED / LOCAL TESTED; clean-source Module Builder and hosted
+Ubuntu candidate rerun pending.
+- Hosted RIS run `47074575579` checked exact Orders HEAD `7bf0ad29142b4d6768e232df4aac26b4e17e74bd`: provenance VERIFIED; generated candidate module build/validation and artifact integrity VERIFIED; Lambda **592/592 PASS**; XRepo Contract **135 + 4 subtests PASS**; XRepo E2E **39 PASS**. Module Builder was **132 PASS / 2 FAIL**.
+- Both failures were caused by `lambda/build_cognito_backup_zip.py` embedding Windows CRLF bytes: its target rebuild hash differed from the checked-in archive, and the same modified ZIP caused the generated-tree determinism assertion to fail. No assertions were changed or relaxed.
+- Orders-only fix normalizes CRLF to LF in Cognito-backup ZIP entries and adds a focused regression. This mirrors the already verified normalization for the primary Lambda ZIP; no runtime behavior or AWS/Terraform contract changes.
+- Local Lambda suite after the regression: **593/593 PASS**; focused ZIP tests **7/7 PASS**; compileall PASS. The clean-source Module Builder suite and hosted gate are not yet verified. Overall acceptance stays BLOCKED; active RIS pin and AWS state unchanged.
+
 ## 2026-12-03 — MO-DSGVO-CANDIDATE-CI-ARTIFACT-PORTABILITY-01
 
 Status: IMPLEMENTED / LOCAL TESTED; exact-source Ubuntu UPGRADE_GATE rerun pending.

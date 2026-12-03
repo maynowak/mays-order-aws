@@ -81,9 +81,10 @@ terraform init -backend=false
 terraform validate
 ```
 
-Der ZIP-Build normalisiert Windows-CRLF auf LF; die Integritätsprüfung nutzt
-dieselbe Normalisierung. So bleibt das Artefakt auf Windows- und Ubuntu-Runnern
-konsistent, während stale Artefakte weiterhin fail-closed abgelehnt werden.
+Beide Lambda-ZIP-Builder normalisieren Windows-CRLF auf LF; die Prüfung des
+Orders-Lambda-Artefakts nutzt dieselbe Normalisierung. So bleiben ZIP-Inhalte
+und Rebuilds auf Windows- und Ubuntu-Runnern konsistent, während stale
+Orders-Artefakte weiterhin fail-closed abgelehnt werden.
 
 > **Für Einsteiger:** Die Zahlen sind keine Note, sondern eine Landkarte:
 > 674 Installer-Tests bedeuten „viele Schutzfälle geprüft“, 81 fokussierte Tests

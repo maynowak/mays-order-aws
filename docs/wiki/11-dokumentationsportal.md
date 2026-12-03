@@ -64,6 +64,7 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 |---|---|---|
 | Module Builder Foundation | Presets, Generator, Grenzen | [`MAYS-ORDERS-MODULE-BUILDER-FOUNDATION-01.md`](../reports/MAYS-ORDERS-MODULE-BUILDER-FOUNDATION-01.md) |
 | Module Builder Hardening | deterministische Artefakte, Policy Gate | [`MAYS-ORDERS-MODULE-BUILDER-HARDENING-01.md`](../reports/MAYS-ORDERS-MODULE-BUILDER-HARDENING-01.md) |
+| DSGVO-Kandidat: CI-Artefakt-Portabilität | Windows-/Ubuntu-Reproduzierbarkeit der Lambda-ZIPs und offener RIS-Gate-Status | [`MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-ORDERS-EXECUTION_LOG.md`](../reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-ORDERS-EXECUTION_LOG.md) |
 | Module Builder Options | Modulauswahl, Bewertungen, Optionen | [`MAYS-ORDERS-MODULE-BUILDER-OPTIONS-01.md`](../reports/MAYS-ORDERS-MODULE-BUILDER-OPTIONS-01.md) |
 | Orders-Service Module Contract | feste Orders-Service-Komposition inkl. optionalem Result-Transport | [`MAYS-ORDERS-MODULE-CONTRACT-01.md`](../reports/MAYS-ORDERS-MODULE-CONTRACT-01.md) |
 | Module Integration & Test Guide | Test-/Integrationsleitfaden für Modulnutzer | [`MAYS_ORDERS_TERRAFORM_MODUL_INTEGRATION_TEST_GUIDE_2026-10-19.md`](../MAYS_ORDERS_TERRAFORM_MODUL_INTEGRATION_TEST_GUIDE_2026-10-19.md) |

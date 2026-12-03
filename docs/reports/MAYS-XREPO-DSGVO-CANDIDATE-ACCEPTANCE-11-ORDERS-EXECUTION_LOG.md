@@ -19,6 +19,11 @@
 
 ## Orders artifact portability follow-up (2026-12-03)
 
+- Hosted RIS run `47074575579` checked exact Orders HEAD `7bf0ad29142b4d6768e232df4aac26b4e17e74bd`. Candidate source provenance, generated module build and Terraform validation, artifact integrity, Lambda **592/592**, XRepo Contract **135 + 4 subtests**, and XRepo E2E **39** passed. Module Builder had **132 passed / 2 failed**.
+- Both Builder failures were one root cause: `lambda/build_cognito_backup_zip.py` archived Windows CRLF bytes. The target rebuild then differed from the source ZIP, and its changed file also triggered the full generated-tree deterministic comparison. No gate/assertion was bypassed.
+- Added LF normalization and a focused regression test to the Cognito backup ZIP builder. The separate Lambda suite now passes **593/593** and focused ZIP tests **7/7**. Clean-source Builder tests and the next Ubuntu gate remain pending; candidate acceptance stays BLOCKED.
+- Cognito backup artifact regenerated at **4,868 bytes**, SHA-256 `fc0d87d2f250f2366a94485b5049ecc2542472ae848832e264f4868058992e8a`; artifact-integrity suite **9/9 PASS**, primary 19-module artifact remains current. Changes remain Orders-only and no AWS action occurred.
+
 - RIS Ubuntu run `47071575797` proved the exact candidate ZIP was stale on Linux: all 19 embedded modules had Windows CRLF bytes while the clean Ubuntu source checkout used LF. The RIS builder correctly failed closed.
 - Orders-owned fix: `lambda/build_zip.py` now normalizes CRLF to LF before archiving; `installer/core/artifact_integrity.py` applies the matching normalization before comparison. Added regression tests for mixed Windows line endings in both paths; no runtime behavior or Terraform contract changed.
 - Normalized artifact: `lambda/dist/lambda.zip`, **65,631 bytes**, SHA-256 `fb531413775a131745aa94aeb4d3029597783b4dfca1fd5880e7dd41057a2da4`; `provider-candidate.json` artifact digest updated. Manifest SHA-256 `bb05ace9f6a7da870c37c4232961fa1d56f0f096ba438b1ae92b94af680daddf`.

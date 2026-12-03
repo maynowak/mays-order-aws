@@ -44,7 +44,7 @@ zusammenspielen und wo der belegte Entwicklungsstand endet.
 | Installation oder Rückbau kontrolliert ausführen willst | [Installer-Handbuch](05-installer.md) |
 | Security, Datenschutz und Freigaben einordnen willst | [Sicherheit und Datenschutz](06-sicherheit-und-datenschutz.md) |
 | Releases, Tests oder Betrieb nachschlagen willst | [Betrieb und Release-Stand](07-betrieb-und-release.md) |
-| Code beitragen oder Tests nachvollziehen willst | [Entwicklung und Qualität](08-entwicklung-und-qualitaet.md) — Build-/Testablauf und plattformübergreifende Lambda-Artefaktprüfung |
+| Code beitragen oder Tests nachvollziehen willst | [Entwicklung und Qualität](08-entwicklung-und-qualitaet.md) — Build-/Testablauf und plattformübergreifende Lambda-ZIP-Builds |
 | wissen willst, wie das Projekt gewachsen ist | [Entwicklungschronik](09-entwicklungschronik.md) |
 | Abkürzungen oder Begriffe suchst | [Glossar](10-glossar.md) |
 | die kanonischen Detaildokumente suchst | [Dokumentationsportal](11-dokumentationsportal.md) |

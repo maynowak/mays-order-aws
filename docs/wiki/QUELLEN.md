@@ -5,7 +5,7 @@
 - Repository: `maynowak/mays-order-aws`
 - Dokumentationsbasis vor diesem Wiki-Commit: `main` `543ef7501d9f41f254871f21657fda3f7350b043` (24.11.2026)
 - Erstellung/Überarbeitung dieser Wiki-Fassung: 25.11.2026
-- DSGVO-Kandidaten-Checkpoint: Orders `d97f985`; Builder 99/99 und Lambda 591/591; Lambda-ZIP plattformübergreifend normalisiert; RIS-Abnahme offen (2026-12-03)
+- DSGVO-Kandidaten-Checkpoint: Orders `7bf0ad2`; Lambda ZIP portability fixes under test; hosted RIS candidate gate blocked by Cognito-backup ZIP line endings (2026-12-03)
 - GitHub-Pre-Release: [`v0.6.0-rc.1`](https://github.com/maynowak/mays-order-aws/releases/tag/v0.6.0-rc.1)
 - Wiki-Ort: `docs/wiki/` (Teil des Repositorys, nicht ein separates Wiki-Repo)
 

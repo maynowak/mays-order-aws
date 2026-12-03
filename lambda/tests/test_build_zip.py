@@ -15,11 +15,36 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import build_zip  # noqa: E402  (path bootstrap must precede the import)
+import build_cognito_backup_zip  # noqa: E402
 
 SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 
 
 class TestBuildZip(unittest.TestCase):
+    def test_cognito_backup_archive_normalizes_windows_line_endings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = root / "cognito_backup"
+            package.mkdir()
+            (package / "__init__.py").write_bytes(b"first\r\nsecond\r\n")
+            handler = root / "cognito_backup_handler.py"
+            handler.write_bytes(b"def handler(event, context):\n    return None\n")
+            output = root / "dist" / "cognito_backup.zip"
+            with mock.patch.multiple(
+                build_cognito_backup_zip,
+                PACKAGE_DIR=package,
+                PACKAGE_ROOT=package,
+                HANDLER=handler,
+                DIST_DIR=output.parent,
+                ZIP_PATH=output,
+            ):
+                build_cognito_backup_zip.build()
+            with zipfile.ZipFile(output) as archive:
+                self.assertEqual(
+                    archive.read("cognito_backup/__init__.py"),
+                    b"first\nsecond\n",
+                )
+
     def test_archive_contains_every_runtime_module(self):
         expected = sorted(path.name for path in SRC_DIR.glob("*.py"))
         with tempfile.TemporaryDirectory() as tmp:
