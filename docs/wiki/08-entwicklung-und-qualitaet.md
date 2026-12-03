@@ -81,10 +81,11 @@ terraform init -backend=false
 terraform validate
 ```
 
-Beide Lambda-ZIP-Builder normalisieren Windows-CRLF auf LF; die Prüfung des
-Orders-Lambda-Artefakts nutzt dieselbe Normalisierung. So bleiben ZIP-Inhalte
-und Rebuilds auf Windows- und Ubuntu-Runnern konsistent, während stale
-Orders-Artefakte weiterhin fail-closed abgelehnt werden.
+Lambda-ZIP-Builds normalisieren Windows-CRLF auf LF; die Prüfung des
+Orders-Lambda-Artefakts nutzt dieselbe Normalisierung. Das Cognito-Backup-ZIP
+verwendet unkomprimierte ZIP-Einträge, damit die Bytes nicht von der
+hostabhängigen zlib-Version abhängen. Stale Orders-Artefakte bleiben
+fail-closed abgelehnt.
 
 > **Für Einsteiger:** Die Zahlen sind keine Note, sondern eine Landkarte:
 > 674 Installer-Tests bedeuten „viele Schutzfälle geprüft“, 81 fokussierte Tests

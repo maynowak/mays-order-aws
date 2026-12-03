@@ -1,5 +1,10 @@
 ## 2026-12-03 — MO-CANDIDATE-CI-COGNITO-ARTIFACT-PORTABILITY-01
 
+Follow-up after hosted run `47076436562`: CRLF normalization alone did not
+resolve the byte-hash mismatch. Ubuntu Python 3.14 rebuilt the target ZIP to
+SHA-256 `8312d9993485c4736dbb0a3267ea325e2eda6a6cced3ab92cf583aa24766d8fa`,
+while the checked-in normalized artifact was `fc0d87d2f250f2366a94485b5049ecc2542472ae848832e264f4868058992e8a`. Since the same normalized source is involved, host zlib/DEFLATE output is not a portable byte identity. Switched Cognito backup ZIP entries to `ZIP_STORED` plus LF normalization. Refreshed artifact: 12,855 bytes, SHA-256 `785d4bdff914e551620c7b5de95077cfe80e5c3be853fe8fb5897968796f6a83`. Focused ZIP tests **7/7 PASS**, artifact-integrity tests **9/9 PASS**; clean-source Builder suite and exact-source CI rerun pending. No equality assertion is relaxed.
+
 Status: IMPLEMENTED / LOCAL TESTED; clean-source Module Builder and hosted
 Ubuntu candidate rerun pending.
 - Hosted RIS run `47074575579` checked exact Orders HEAD `7bf0ad29142b4d6768e232df4aac26b4e17e74bd`: provenance VERIFIED; generated candidate module build/validation and artifact integrity VERIFIED; Lambda **592/592 PASS**; XRepo Contract **135 + 4 subtests PASS**; XRepo E2E **39 PASS**. Module Builder was **132 PASS / 2 FAIL**.

@@ -44,6 +44,10 @@ class TestBuildZip(unittest.TestCase):
                     archive.read("cognito_backup/__init__.py"),
                     b"first\nsecond\n",
                 )
+                self.assertTrue(
+                    all(info.compress_type == zipfile.ZIP_STORED
+                        for info in archive.infolist())
+                )
 
     def test_archive_contains_every_runtime_module(self):
         expected = sorted(path.name for path in SRC_DIR.glob("*.py"))

@@ -59,9 +59,9 @@ def build() -> None:
         for source, arcname in entries:
             info = zipfile.ZipInfo(arcname, date_time=ZIP_DATE_TIME)
             info.external_attr = 0o644 << 16
-            info.compress_type = zipfile.ZIP_DEFLATED
-            # Keep archive contents identical across Windows CRLF checkouts
-            # and Linux LF checkouts, as for the primary Lambda bundle.
+            # Use stored entries so ZIP bytes do not depend on the zlib version
+            # bundled with the host Python. Canonicalize checkout newlines too.
+            info.compress_type = zipfile.ZIP_STORED
             archive.writestr(info, source.read_bytes().replace(b"\r\n", b"\n"))
 
     digest = hashlib.sha256(ZIP_PATH.read_bytes()).hexdigest()
