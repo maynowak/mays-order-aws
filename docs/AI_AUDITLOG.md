@@ -2253,3 +2253,13 @@ Report prepared for commit and push.
 - **F1 (documented, non-blocking):** audit runs after the module-directory copy (builder.py:978 vs :1087), so an aborted build leaves `modules/` but no root `.tf`; message "nichts wurde geschrieben" is imprecise and a retry needs `--force`. No invalid contract emitted; no change to the verified patch per scope.
 - **BLOCKED:** RIS-wrapper end-to-end build against the unpublished candidate (wrapper clones remote and checks out the pin; no `--source`; pin upgrade forbidden).
 - **Not done:** no main merge, no direct main push, no RIS pin upgrade, no version/release change, no AWS/Terraform mutation.
+
+## 2026-12-03 — MO-RIS-XREPO-BUILDER-CONSOLIDATION-03 (final merge + handover)
+
+- **Status:** `ORDERS MODULE BUILDER — CONSOLIDATED — MAIN VERIFIED — READY FOR RIS TEAM HANDOVER`. Report: `docs/reports/MO-RIS-XREPO-BUILDER-CONSOLIDATION-03.md`.
+- **Preflight:** PR #25 head `cebee81…` (full SHA verified), main `a12ab75` (no drift), CI 6/6, `MERGEABLE`/`CLEAN`, 0 required reviews, scope exactly B5 (`2d76f84`) + B4 (`eabd940`) + evidence (`cebee81`).
+- **Owner approval:** explicit merge approval for the exact head; F1 accepted as non-blocking technical debt → ticket `MO-BUILDER-ATOMIC-OUTPUT-01` (PLANNED, not implemented).
+- **Merge:** merge commit `94b2b39284ee5c80c6d4678b62fc26104e957947` (2 parents), `mergedAt=2026-12-03T10:50:52Z`; no squash/rebase/force-push.
+- **Main CI:** run `47090122463` success (CodeQL Analysis/python, Dependency Change Detection, Installer Unit Tests, Security Gate).
+- **Handover to RIS:** final Orders main `94b2b39…`; B5+B4 integrated; evidence: 136 builder tests, both presets validate, installer 780 OK/2 skipped, lambda 456 OK, fail-closed audit verified, RIS branch-07d contract tests 24 PASS; F1 ticket; RIS wrapper end-to-end remains open (RIS-owned, pin upgrade forbidden here).
+- **Not done:** no RIS source change, no RIS pin upgrade, no RIS merge, no further builder changes, no version/tag/release change, no AWS/Terraform/deployment.
