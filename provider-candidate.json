@@ -9,6 +9,7 @@
     "erasure_ledger_implementation_commit": "0cedc208cf8ae52fca8ffb09ca82e56064c25765",
     "retention_policy_commit": "a0ea4ad8075bef7bebb4491753757c3393239cdd",
     "consumer_scope_fix_commit": "18364b9405cb630bbff94c392437a972fbfeb195",
+    "module_builder_contract_fixes_commit": "f5ab155a2f0b5e82c1608de96fd07e6bd0a9b640",
     "ledger_transport_integration_commit": "99cd8e0ea4bb9d6912a0f4d253f7cf9c0afc88b6",
     "builder_ledger_contract_commit": "fe6d7a7e5b681981365e1197b429e800cf773732",
     "ledger_contract_test_commit": "3b0bdbcc9db9dc3db5f215ee4112d0dcaa08b6ef"

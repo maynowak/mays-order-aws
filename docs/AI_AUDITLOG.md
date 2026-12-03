@@ -1314,3 +1314,25 @@ consumer scope; provider tests PASS; candidate/RIS verification pending.
   `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02-EXECUTION_LOG.md`.
 - No AWS/Terraform backend action, deployment, erasure activation, tag, or Main
   merge. Execution report: `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02-EXECUTION_LOG.md`.
+
+### Candidate Acceptance 11 continuation — Orders Module Builder (2026-12-03)
+
+- Provider-owned Builder failures are corrected at `f5ab155` with test-only
+  expectation alignment at `0ceaeb6` and `d97f985`. The exact historical
+  `MAYS-ORDERS-MODULE-CONTRACT-01` fixed composition was rechecked: the
+  `orders-service` preset excludes `privacy_secret`; `complete` retains it.
+- Existing explicit ledger variables now map to selected custom modules.
+  Exact Builder suite: **99/99 PASS**. Lambda `compileall` and **591/591** pass.
+- Existing fixed-timestamp Cognito-backup builder regenerated its tracked
+  archive. Candidate Lambda archive remains 66,089 bytes / SHA-256
+  `0e349d281e840f637d60a2fc9361ceb1c1c405a508d4dfae4ce3cccc009c071a`.
+- Candidate manifest source provenance adds `module_builder_contract_fixes_commit`
+  (`f5ab155a2f0b5e82c1608de96fd07e6bd0a9b640`); manifest SHA-256 is
+  `f25eed52c64ca6d7b642ec7e78dba978c141bfda475e5ce9b14c467a2581996d`.
+  The RIS active pin remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`.
+- The three code commits are retained on the requested feature branch; the two
+  foreign Terraform lockfile modifications remain unstaged. Full exact-source
+  RIS `UPGRADE_GATE` and supported Ubuntu CI are still pending; acceptance is
+  not claimed. No AWS/Terraform backend mutation, activation, deployment, or
+  Main merge.
+- Execution report: `docs/reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-ORDERS-EXECUTION_LOG.md`.

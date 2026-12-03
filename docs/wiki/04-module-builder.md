@@ -26,7 +26,9 @@ maßgeblich. Verwende vor einem Build `python3 -m module_builder --help` sowie
 `python3 -m module_builder presets`.
 
 Der Preset `orders-service` umfasst `api`, `cognito`, `dynamodb`, `iam`,
-`lambda`, `sqs`, `sqs_worker` und `agent_transport`. Der Result-Transport ist
+`lambda`, `sqs`, `sqs_worker` und `agent_transport`. `privacy_secret` gehört
+nicht zu diesem festen Servicevertrag; es bleibt eine separat opt-in Ergänzung
+des `complete`-Presets. Der Result-Transport ist
 standardmäßig deaktiviert (`enable_agent_transport = false`) und wird erst nach
 bewusster Konfiguration bereitgestellt. Das Preset ist als lokales Terraform-
 Modul gedacht; die Composition ist fest, keine freie Auswahl. Zusätzliche

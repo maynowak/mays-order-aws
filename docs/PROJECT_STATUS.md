@@ -3,17 +3,21 @@
 ## Current checkpoint (2026-12-03)
 
 `MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02` is IN PROGRESS on
-`feature/mo-privacy-provider-contract-01`. The existing `ae24b696` implementation
+`feature/mo-privacy-provider-contract-01` at provider checkpoint `d97f985`. The existing `ae24b696` implementation
 (persistent restore-safe ledger, opt-in Terraform/IAM wiring, complete
 anonymization, retention calculator and Orders-Service builder contract) is
 being consolidated with consumer-scope fix `18364b9`. Provider Lambda suite:
 **591 passed**. Deterministic artifact: 66,089 bytes, SHA-256
 `0e349d281e840f637d60a2fc9361ceb1c1c405a508d4dfae4ce3cccc009c071a`.
-RIS candidate module generation passes, but adoption acceptance is BLOCKED:
-the provider Module Builder suite has 11 failures, XRepo Contract has 4 failures,
-XRepo E2E has 15 failures, and RIS's immutable UPGRADE_GATE provenance still
-expects the historical `ae24b696` / `alpha.1` candidate. Installer suite: 81
-passed. All ledger/transport gates remain default-off.
+Provider Module Builder remediation is TESTED: **99/99** pass. Fixes address
+custom-selection ledger variable mapping, privacy-secret exclusion from the
+reusable Orders-Service contract, deterministic Cognito-backup rebuild, and
+stale exact-count/whitespace-sensitive expectations. Lambda suite: **591/591**.
+Candidate `lambda/dist/lambda.zip` remains 66,089 bytes with SHA-256
+`0e349d281e840f637d60a2fc9361ceb1c1c405a508d4dfae4ce3cccc009c071a`.
+RIS exact-candidate XRepo Contract/E2E pass, but candidate full `UPGRADE_GATE`
+and supported Ubuntu run remain pending; no acceptance claim. All ledger and
+transport gates remain default-off.
 No AWS/Terraform mutation, deployment, erasure activation, tag, or Main merge.
 See `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02.md`.
 

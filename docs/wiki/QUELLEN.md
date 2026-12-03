@@ -5,6 +5,7 @@
 - Repository: `maynowak/mays-order-aws`
 - Dokumentationsbasis vor diesem Wiki-Commit: `main` `543ef7501d9f41f254871f21657fda3f7350b043` (24.11.2026)
 - Erstellung/Überarbeitung dieser Wiki-Fassung: 25.11.2026
+- DSGVO-Kandidaten-Checkpoint: Orders `d97f985`; Builder 99/99 und Lambda 591/591; RIS-Abnahme offen (2026-12-03)
 - GitHub-Pre-Release: [`v0.6.0-rc.1`](https://github.com/maynowak/mays-order-aws/releases/tag/v0.6.0-rc.1)
 - Wiki-Ort: `docs/wiki/` (Teil des Repositorys, nicht ein separates Wiki-Repo)
 
@@ -30,6 +31,7 @@ Wiki-Nachweise.
 | Was ist Datenschutz-/Security-Status? | `docs/security/`, `docs/reports/MAYS-ORDERS-DSGVO-*`, `docs/reports/MO-RC4-P00-*`, `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02.md`, `provider-candidate.json` |
 | Was wurde wann geprüft? | `docs/AI_AUDITLOG.md` |
 | Was belegt die RIS-Orders-Integration? | [`docs/reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md`](../reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md); zentraler RIS-Nachweis und Status sind dort verlinkt |
+| Was wurde für Candidate Acceptance 11 geprüft? | [`MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-ORDERS-EXECUTION_LOG.md`](../reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-ORDERS-EXECUTION_LOG.md); Orders-Pass belegt noch keine RIS-Abnahme |
 
 ## Leseregeln
 

@@ -3,7 +3,7 @@
 ![Mays-Orders-AWS RC4](../assets/mays-orders-aws-rc4-hero.png)
 
 > **Eine verständliche Karte durch Produkt, Bedienung und Technik.**
-> Stand: 25. November 2026 · dokumentierte Basis: `main` `543ef75` · Wiki ist
+> Stand: 3. Dezember 2026 · DSGVO-Kandidat: Orders `d97f985` · Wiki ist
 > Teil des Repositorys und wird mit dem Dokumentations-Checkpoint gepflegt.
 
 Mays-Orders-AWS ist ein modulares AWS-Projekt: Es enthält einen Order-Service,
@@ -17,7 +17,7 @@ zusammenspielen und wo der belegte Entwicklungsstand endet.
 |---|---|---|
 | Order-Service | API, Statusmaschine, Persistenz, SQS/Worker | lokal und im isolierten AWS-Development-Zyklus verifiziert |
 | Terraform | 7 Child-Module + Root + Policy Gate | `validate`/Plan-Nachweise; Produktion nicht freigegeben |
-| Module Builder | erzeugt eigenständige Terraform-Projekte | 129/129 Tests; Presets `complete` und `orders-service` |
+| Module Builder | erzeugt eigenständige Terraform-Projekte | DSGVO-Kandidat: Builder 99/99; Presets `complete` und `orders-service` |
 | Installer | Kontext-/Plan-/State-/Artefakt-Schutz um Terraform | 674 release-weite Tests, 81 fokussiert; Mutationen nur mit Freigabe |
 | Privacy | Inspect/Export/Erase/Anonymize, persistenter Ledger (default-off) | Consumer-Scope für alle drei Operationen; vollständiger Provider-Kandidat in Prüfung, keine Aktivierung; Details im Konsolidierungsbericht |
 

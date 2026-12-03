@@ -80,6 +80,7 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 | Consumer-Isolation für Inspect/Export/Erase | Pflicht-Scope und lokale Cross-Consumer-Regression | [`MO-PRIVACY-CONSUMER-SCOPE-FIX-01.md`](../reports/MO-PRIVACY-CONSUMER-SCOPE-FIX-01.md) |
 | Provider Candidate für RIS-Adoption | Versioniertes Kandidatenmanifest, Code-Provenienz und ZIP-Hash | [`provider-candidate.json`](../../provider-candidate.json) |
 | Konsolidierter DSGVO-Provider-Kandidat | Ledger, vollständige Anonymisierung, Consumer-Scope, Builder-/Installer-/XRepo-Prüfungen | [`MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02.md`](../reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02.md) |
+| Candidate Acceptance 11 — Orders execution log | Provider-seitige Builder-Korrekturen und Testergebnisse; RIS-Gesamtgate bleibt separat | [`MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-ORDERS-EXECUTION_LOG.md`](../reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-ORDERS-EXECUTION_LOG.md) |
 | Datenschutz-Entscheidungen | Erasure/Retention/Backup-Gates | [`ORDER-ERASURE-RETENTION-DECISIONS.md`](../security/ORDER-ERASURE-RETENTION-DECISIONS.md) |
 | Persistent Erasure Ledger | lokaler Transaktionsvertrag, Pseudonymisierung und Aktivierungsgrenzen | [`ORDER-ERASURE-LEDGER-PERSISTENCE.md`](../security/ORDER-ERASURE-LEDGER-PERSISTENCE.md) |
 | Implementation 03 Package B | Implementierung/Testnachweis; Aktivierung und Restore weiter blockiert | [`MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md`](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md) |

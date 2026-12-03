@@ -1,7 +1,7 @@
 # MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02
 
-**Status:** BLOCKED — provider implementation consolidated; RIS candidate module
-generation passes, but full builder/XRepo/upgrade gates do not.
+**Status:** IN PROGRESS — provider Module Builder remediation passes; RIS
+candidate `UPGRADE_GATE` and supported Ubuntu acceptance remain pending.
 **Branch:** `feature/mo-privacy-provider-contract-01`
 **Reference candidate:** `ae24b696da17cff0d0896577c9f1857853bcec8b`
 **Consumer-scope fix:** `18364b9405cb630bbff94c392437a972fbfeb195`
@@ -69,3 +69,31 @@ contracts.
 The older candidate commit and branch are unchanged. No AWS/Terraform apply,
 deployment, privacy/erasure activation, tag, RIS pin update, or Main merge was
 performed. This report does not imply legal or live-data acceptance.
+
+## Provider Module Builder remediation — 2026-12-03
+
+The 11 reproduced Builder failures were corrected in Orders only:
+
+- `module_builder/catalog.py` maps `erasure_ledger_enabled` to selected DynamoDB,
+  IAM and Lambda modules, and `erasure_ledger_hmac_secret_arn` to IAM and Lambda.
+- `module_builder/spec.py` excludes `privacy_secret` and its privacy-only inputs
+  from the reusable `orders-service` module. This follows the binding
+  `MAYS-ORDERS-MODULE-CONTRACT-01` boundary: the fixed Orders-Service module
+  contains the Orders API/handler, worker, SQS, DynamoDB, IAM and Cognito; the
+  complete-stack preset continues to include the separately opt-in secret module.
+- The tracked Cognito-backup archive was regenerated with its existing fixed-
+  timestamp builder. A generated-project rebuild now matches the source archive.
+- Tests were corrected to assert exact current output/module/variable membership
+  and counts, while Terraform assignment matching no longer depends on padding.
+  No assertions were deleted, skipped, or relaxed.
+
+Verified at the clean candidate descendant: Module Builder **99/99 PASS**;
+Lambda compileall PASS; Lambda suite **591/591 PASS**. Updated candidate manifest
+SHA-256 `f25eed52c64ca6d7b642ec7e78dba978c141bfda475e5ce9b14c467a2581996d`; candidate
+Lambda ZIP remains 66,089 bytes, SHA-256
+`0e349d281e840f637d60a2fc9361ceb1c1c405a508d4dfae4ce3cccc009c071a`.
+Provider code commits: `f5ab155`, `0ceaeb6`, `d97f985`. The RIS QA-only source
+map and candidate gate must now bind the final pushed Orders HEAD. Overall
+candidate acceptance remains BLOCKED until the existing RIS `UPGRADE_GATE` and
+supported Ubuntu CI pass. See
+`MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-ORDERS-EXECUTION_LOG.md`.
