@@ -48,6 +48,8 @@ class TestBuildZip(unittest.TestCase):
                     all(info.compress_type == zipfile.ZIP_STORED
                         for info in archive.infolist())
                 )
+                self.assertTrue(all(info.create_system == 0
+                                    for info in archive.infolist()))
 
     def test_archive_contains_every_runtime_module(self):
         expected = sorted(path.name for path in SRC_DIR.glob("*.py"))

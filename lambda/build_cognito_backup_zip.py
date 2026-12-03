@@ -59,6 +59,9 @@ def build() -> None:
         for source, arcname in entries:
             info = zipfile.ZipInfo(arcname, date_time=ZIP_DATE_TIME)
             info.external_attr = 0o644 << 16
+            # zipfile defaults this platform marker to Unix on Linux and DOS
+            # on Windows; pin it so central-directory bytes are reproducible.
+            info.create_system = 0
             # Use stored entries so ZIP bytes do not depend on the zlib version
             # bundled with the host Python. Canonicalize checkout newlines too.
             info.compress_type = zipfile.ZIP_STORED
