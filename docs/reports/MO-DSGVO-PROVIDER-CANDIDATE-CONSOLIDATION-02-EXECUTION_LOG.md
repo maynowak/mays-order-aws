@@ -1,6 +1,6 @@
 # MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02 — execution log
 
-**Status:** IN PROGRESS — provider suite PASS; candidate/RIS acceptance pending.
+**Status:** BLOCKED — provider suite PASS; RIS builder generation PASS; builder/XRepo acceptance FAIL/BLOCKED.
 **Date:** 2026-12-03
 **Branch at start:** `feature/mo-privacy-provider-contract-01`
 **Start HEAD:** `539934ef4b0c613603039394730c98410775b690`
@@ -26,21 +26,36 @@
   SHA-256 `0e349d281e840f637d60a2fc9361ceb1c1c405a508d4dfae4ce3cccc009c071a`.
 - Retention calculator suite: **8 passed**. `terraform fmt -check -recursive`:
   PASS (format-only, no backend/AWS access).
-- Initial `module_builder.tests.test_module_builder` attempt did not complete
-  successfully because its provenance guard correctly rejected the dirty merge
-  checkout. It must be rerun on the committed clean candidate source.
-- Installer regression suite attempt exceeded the 120-second command timeout;
-  result is **NOT VERIFIED** and must be rerun with a longer timeout.
-- The RIS builder's full module generation and XRepo compatibility have not yet
-  been run for this revision.
+- On an isolated exact commit worktree, `python -m unittest
+  module_builder.tests.test_module_builder -v`: **99 tests, 11 failures**.
+  Captured failure classes: ledger output/input expectations, privacy-secret
+  out-of-contract wiring retained in generated module, output/tag count
+  assertions, backup archive reproducibility, and a provenance check observing
+  lockfile writes from Terraform validation. No tests were removed or skipped.
+- Installer regression suite, run separately: **81 passed** in 146.939s.
+- RIS builder candidate-generation command, targeting a temp module and using
+  the installed Terraform executable explicitly: PASS. Exact candidate
+  verified; 18 inputs/27 outputs satisfied RIS builder contract; Terraform
+  format, backend-disabled init, and validate all passed. Generated artifact
+  remains under the session temp folder, not installed into RIS.
+- Official RIS `UPGRADE_GATE --mays-version upgrade_candidate` with the exact
+  candidate commit: BLOCKED before test execution because RIS version map still
+  pins `ae24b696da17cff0d0896577c9f1857853bcec8b` / alpha.1.
+- Isolated RIS XRepo Contract against exact candidate: **131 passed, 4 failed,
+  4 subtests passed**. Includes three AgentBody/transport behavior failures and
+  a hard-coded alpha.1 manifest-version assertion.
+- Isolated RIS XRepo E2E against exact candidate: **24 passed, 15 failed**;
+  addition-agent eligibility failures block existing result handoff flows.
+- No RIS pin/test edits were made. Full candidate readiness is BLOCKED pending
+  provider builder fixes and RIS contract/transport owner reconciliation.
 
 ## Classification / controls
 
 - GREEN: provider runtime regression suite, syntax check, retention unit suite,
-  Terraform formatting, deterministic artifact build.
-- YELLOW: installer suite pending rerun after clean commit; module builder test
-  likewise pending clean-source rerun.
-- GRAY/BLOCKED: RIS candidate module generation and XRepo acceptance pending.
+  Terraform formatting, deterministic artifact build, RIS candidate module
+  generation, installer suite.
+- RED/BLOCKED: provider Module Builder 11 failures; RIS XRepo Contract 4
+  failures; RIS XRepo E2E 15 failures; official UPGRADE_GATE provenance.
 - No AWS operation, Terraform init/plan/apply, deployment, erasure activation,
   tag, or Main merge has been performed.
 - **Resume point:** resolve all merge conflicts, commit/push the consolidated

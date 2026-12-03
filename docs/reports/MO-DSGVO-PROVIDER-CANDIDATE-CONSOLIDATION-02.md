@@ -1,7 +1,7 @@
 # MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02
 
-**Status:** IN PROGRESS — provider functionality consolidated and locally tested;
-RIS full candidate generation and cross-repository acceptance still pending.
+**Status:** BLOCKED — provider implementation consolidated; RIS candidate module
+generation passes, but full builder/XRepo/upgrade gates do not.
 **Branch:** `feature/mo-privacy-provider-contract-01`
 **Reference candidate:** `ae24b696da17cff0d0896577c9f1857853bcec8b`
 **Consumer-scope fix:** `18364b9405cb630bbff94c392437a972fbfeb195`
@@ -43,9 +43,26 @@ contracts.
   `0e349d281e840f637d60a2fc9361ceb1c1c405a508d4dfae4ce3cccc009c071a`.
 - Provider Lambda suite: **591 passed**. `compileall` passed. Terraform
   `fmt -check -recursive` passed. Retention calculator: **8 passed**.
-- The complete candidate generation through the RIS builder, installer tests,
-  and Cross-Repository compatibility checks remain pending and are required
-  before this report can change to READY.
+- RIS candidate module generation using the existing builder: PASS. The exact
+  candidate checkout was verified; all ledger inputs and output contracts
+  validated; `terraform fmt`, `init -backend=false`, and `validate` passed.
+- Installer regression suite: **81 passed**.
+- Provider `module_builder.tests.test_module_builder`: **99 tests, 11 failed**.
+  Failures include stale output/input expectations for ledger additions,
+  unfiltered `privacy_secret` wiring in the generated `orders-service` module,
+  and other deterministic-artifact/count/format expectations. No test was
+  deselected or weakened.
+- RIS XRepo Contract: **131 passed, 4 failed, 4 subtests passed**. Failures
+  include three AgentBody/dispatch expectation failures and a version assertion
+  still hard-coded to candidate `0.1.0-alpha.1`.
+- RIS XRepo E2E: **24 passed, 15 failed**; addition-agent eligibility failures
+  prevent the existing partner/bridge flows from producing results.
+- Official RIS `UPGRADE_GATE` invocation is BLOCKED at provenance before test
+  execution: `installer/mays-orders-test-versions.json` still requires
+  `ae24b696…` / `0.1.0-alpha.1`, not this new candidate commit. The RIS pin and
+  its contracts were not modified to manufacture a pass.
+- Accordingly this revision is **not READY for RIS adoption**. The builder
+  generation pass proves only artifact/module validity, not XRepo acceptance.
 
 ## Boundaries
 

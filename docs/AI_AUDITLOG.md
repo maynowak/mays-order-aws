@@ -1301,8 +1301,16 @@ consumer scope; provider tests PASS; candidate/RIS verification pending.
 - Provider Lambda suite **591 passed**; compileall PASS; retention calculator
   **8 passed**; Terraform `fmt -check -recursive` PASS. ZIP 66,089 bytes,
   SHA-256 `0e349d281e840f637d60a2fc9361ceb1c1c405a508d4dfae4ce3cccc009c071a`.
-- Installer suite exceeded the initial 120-second timeout; module-builder tests
-  require a committed clean source and are pending rerun. RIS full candidate
-  module generation and XRepo compatibility remain pending.
+- On a separate exact-commit worktree the provider Module Builder suite ran 99
+  tests with 11 failures; no assertions were weakened. Installer suite passed
+  81/81 when run separately.
+- RIS builder generated the candidate `orders-service` module in session temp;
+  ledger inputs/outputs and Terraform fmt/init(-backend=false)/validate passed.
+- Exact-candidate XRepo Contract: 131 passed / 4 failed / 4 subtests passed;
+  XRepo E2E: 24 passed / 15 failed. Official RIS UPGRADE_GATE is blocked before
+  tests because its version map still requires historical commit `ae24b696…`
+  / alpha.1. RIS pins/tests were not edited.
+- Candidate is NOT READY for RIS adoption. Full evidence and blockers:
+  `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02-EXECUTION_LOG.md`.
 - No AWS/Terraform backend action, deployment, erasure activation, tag, or Main
   merge. Execution report: `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02-EXECUTION_LOG.md`.

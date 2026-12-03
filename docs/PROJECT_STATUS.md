@@ -9,8 +9,11 @@ anonymization, retention calculator and Orders-Service builder contract) is
 being consolidated with consumer-scope fix `18364b9`. Provider Lambda suite:
 **591 passed**. Deterministic artifact: 66,089 bytes, SHA-256
 `0e349d281e840f637d60a2fc9361ceb1c1c405a508d4dfae4ce3cccc009c071a`.
-Candidate module generation and installer/cross-repository verification are
-pending; no adoption acceptance yet. All ledger/transport gates remain default-off.
+RIS candidate module generation passes, but adoption acceptance is BLOCKED:
+the provider Module Builder suite has 11 failures, XRepo Contract has 4 failures,
+XRepo E2E has 15 failures, and RIS's immutable UPGRADE_GATE provenance still
+expects the historical `ae24b696` / `alpha.1` candidate. Installer suite: 81
+passed. All ledger/transport gates remain default-off.
 No AWS/Terraform mutation, deployment, erasure activation, tag, or Main merge.
 See `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02.md`.
 
