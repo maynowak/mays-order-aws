@@ -11,6 +11,16 @@ output "dynamodb_table_arn" {
   value       = module.dynamodb.table_arn
 }
 
+output "erasure_ledger_table_name" {
+  description = "Independent erasure ledger table name; empty while disabled."
+  value       = module.dynamodb.erasure_ledger_table_name
+}
+
+output "erasure_ledger_table_arn" {
+  description = "Independent erasure ledger table ARN; empty while disabled."
+  value       = module.dynamodb.erasure_ledger_table_arn
+}
+
 # ============================================================
 # IAM Outputs
 # ============================================================
@@ -119,6 +129,19 @@ output "sqs_queue_name" {
 output "sqs_worker_lambda_arn" {
   description = "ARN der Orders-Worker-Lambda (SQS-Consumer)."
   value       = module.sqs_worker.function_arn
+}
+
+# Read-only references; result transport resources remain opt-in and Mays-owned.
+output "results_queue_url" {
+  value = try(module.agent_transport[0].results_queue_url, "")
+}
+
+output "results_queue_arn" {
+  value = try(module.agent_transport[0].results_queue_arn, "")
+}
+
+output "result_hmac_secret_arn" {
+  value = try(module.agent_transport[0].result_hmac_secret_arn, "")
 }
 
 # MO-P0B: Versionskennung im State (nur fuer neue Apply-Laeufe; bestehende

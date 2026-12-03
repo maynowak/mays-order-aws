@@ -1,22 +1,18 @@
 # Project Status — May's Orders
 
-## Current checkpoint (2026-12-02)
+## Current checkpoint (2026-12-03)
 
-`MO-PRIVACY-CONSUMER-SCOPE-FIX-01` is implemented on
-`feature/mo-privacy-provider-contract-01`: privacy inspect, export and erase
-require a consumer scope and isolate same-subject rows by exact `consumerId`.
-Provider Lambda suite: 460 passed; RIS's focused owner-contract test passed
-against the provider candidate source. No deployment, AWS/Terraform action, RIS
-pin update, Main merge, or legal approval. See
-`docs/reports/MO-PRIVACY-CONSUMER-SCOPE-FIX-01.md`.
-
-Provider candidate registration: `mo-privacy-consumer-scope-fix-01` /
-`0.1.0-alpha.1`, manifest `provider-candidate.json`; it binds code commit
-`18364b9405cb630bbff94c392437a972fbfeb195` and reproducible Lambda artifact
-SHA-256 `bdbc302855656e8f6ad2abc5b960792bb009cf03347616ec0da25a045b7018f4`.
-Provider tests and deterministic builds pass, but RIS candidate module generation
-is BLOCKED by the existing builder's erasure-ledger input requirement; see the
-report and execution log. Candidate remains isolated and not deployment-authorized.
+`MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02` is IN PROGRESS on
+`feature/mo-privacy-provider-contract-01`. The existing `ae24b696` implementation
+(persistent restore-safe ledger, opt-in Terraform/IAM wiring, complete
+anonymization, retention calculator and Orders-Service builder contract) is
+being consolidated with consumer-scope fix `18364b9`. Provider Lambda suite:
+**591 passed**. Deterministic artifact: 66,089 bytes, SHA-256
+`0e349d281e840f637d60a2fc9361ceb1c1c405a508d4dfae4ce3cccc009c071a`.
+Candidate module generation and installer/cross-repository verification are
+pending; no adoption acceptance yet. All ledger/transport gates remain default-off.
+No AWS/Terraform mutation, deployment, erasure activation, tag, or Main merge.
+See `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02.md`.
 
 > **Single Source of Truth für den Entwicklungsstand.**
 > Nach jedem Checkpoint aktualisieren. Fachliche Entscheidungen liegen in den

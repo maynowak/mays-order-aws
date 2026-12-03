@@ -27,7 +27,7 @@ Wiki-Nachweise.
 | Wie ist die Infrastruktur entworfen? | `architecture/`, `terraform/`, `docs/architecture/` |
 | Wie wird gebaut/installiert? | `docs/INSTALLER_GUIDE.md`, `docs/INSTALLER-LIFECYCLE.md`, `module_builder/`, `installer/` |
 | Welche Tests/Evidence existieren? | `docs/reports/`, `tests/`, `docs/release/` |
-| Was ist Datenschutz-/Security-Status? | `docs/security/`, `docs/reports/MAYS-ORDERS-DSGVO-*`, `docs/reports/MO-RC4-P00-*`, `docs/reports/MO-PRIVACY-CONSUMER-SCOPE-FIX-01.md`, `provider-candidate.json` |
+| Was ist Datenschutz-/Security-Status? | `docs/security/`, `docs/reports/MAYS-ORDERS-DSGVO-*`, `docs/reports/MO-RC4-P00-*`, `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02.md`, `provider-candidate.json` |
 | Was wurde wann geprüft? | `docs/AI_AUDITLOG.md` |
 | Was belegt die RIS-Orders-Integration? | [`docs/reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md`](../reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md); zentraler RIS-Nachweis und Status sind dort verlinkt |
 

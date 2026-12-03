@@ -15,6 +15,10 @@
   und Consumer-Kontext wird geprüft.
 - IAM folgt dem Least-Privilege-Prinzip und verwendet enge Ressourcen-ARNs.
 - Installer prüft Kontext, Plan, State, Terraform-Policy und Artefaktintegrität.
+- Die CI orchestriert CodeQL und den Dependency-Scan über `security.yml`;
+  der aktuelle `Security Gate (orchestration only)` prüft nur die Ausführung,
+  **nicht** die Findings. Die vollständige Findings-Auswertung ist
+  MO-GH-SEC-03 und noch nicht implementiert.
 - Es werden keine Zugangsdaten oder Secret-Werte in Git eingecheckt.
 - Ein Release/Modul-Tag aktualisiert kein unabhängiges Consumer-Projekt
   automatisch.
@@ -63,9 +67,12 @@ Wichtige Grenzen:
   404. `ownerId`/`actorId`/`consumerId` können jedoch eine vorbestehende
   Rest-Verknüpfung zum Benutzer ermöglichen — kein vollständiger
   Re-Identifikationsschutz.
-- Ein Erasure-Ledger ist nicht implementiert; Backups/PITR können gelöschte oder
-  anonymisierte Daten wiederbringen. Vor Restore/Cutover sind Löschungen erneut
-  anzuwenden.
+- Ein unabhängiger, transaktionaler Erasure-Ledger ist auf dem DSGVO-Feature-
+  Branch lokal implementiert und gezielt getestet. Das Terraform-Gate bleibt
+  `false`; keine Ressource oder Aktivierung wurde ausgerollt. Backups/PITR
+  können gelöschte oder anonymisierte Daten wiederbringen. Restore-Reconciliation
+  bleibt vorgeschrieben und Cutover gesperrt, bis eine freigegebene Ausführung
+  samt Evidence vorliegt.
 - `orderDescription` und freie `sku`-Konventionen sind keine Einladung, unnötige
   personenbezogene oder sensible Daten zu speichern. Siehe
   `api/endpoints.md` §2.1.1 und [Orders und API](03-orders-und-api.md).
@@ -83,6 +90,24 @@ Keinen Secret-Wert zu Testzwecken in Doku, Chat, Logs oder CLI-History
 einfügen.
 
 ## Datenminimierung in der API
+
+### Aktueller technischer Prüfstand (2026-11-30)
+
+Die lokale Privacy-Regression auf Mays-Orders `main` `e9e2926` besteht mit
+460 Lambda-Tests und 16 Harness-Tests. Der aktuelle Live-E2E wurde wegen
+fehlender expliziter Freigaben/Ressourcenbindung nicht ausgeführt. Der historische
+B2-Live-Bericht auf `7b6c3afe` ist kein Nachweis für den aktuellen Quellstand
+oder den RIS-Pin. Restore-feste Löschung bleibt wegen fehlender persistenter
+Erasure-Ledger-/Reconciliation-Verifikation gesperrt. RIS-Direktschreibungen ohne
+MO-`subjectId`/`consumerId` sind für MO-Privacy-Funktionen nicht auffindbar.
+Details und die vollständige Nachweismatrix: [MO-DSGVO-FINAL-VERIFICATION-01](../reports/MO-DSGVO-FINAL-VERIFICATION-01.md).
+Der Restore-Planer weist Quell-/Restore-Trennung und App-/Worker-Detachment jetzt
+fail-closed aus; die Atteste werden nicht live verifiziert. Persistenter Ledger,
+Restore-Ausführung und Cutover bleiben gesperrt. Siehe [Blocker Closure 02](../reports/MO-DSGVO-FINAL-VERIFICATION-02.md).
+Package B ergänzt jetzt atomare Order-/Ledger-Writes und eine pseudonyme
+Event-Referenz; 8 Ledger-, 75 OrderService- und 1 Restore-Vertragstest bestehen.
+Das ersetzt weder Retention-/Schlüsselentscheidungen noch AWS-/Restore-Evidence:
+[Package-B-Bericht](../reports/MO-RIS-DSGVO-IMPLEMENTATION-03-PACKAGE-B.md).
 
 `customer.name`, `customer.email` und `orderDescription` können personenbezogen
 sein. Freitext nur mit erforderlichen Informationen füllen. Tokens, interne
@@ -105,6 +130,25 @@ F012 in der Zielumgebung tatsächlich deployed wurde.
 6. Menschliche Freigabe für jeden Apply, Destroy oder Produktionsbetrieb
    einholen.
 7. Evidence versioniert sichern und offene Punkte sichtbar lassen.
+
+### Security Gate (MO-GH-SEC-03)
+
+Das Security Gate (Orchestrierungs‑Gate, kein Security‑Approved‑Gate) wertet
+bei erfolgreichem Scan‑Completion die Ergebnisse nach der Policy von
+MO‑GH‑SEC‑03 aus:
+
+- **HIGH / CRITICAL** → Gate schlägt fehl (`FAIL`), Ergebnisse werden im
+  Job‑Summary geführt.
+- **MEDIUM / LOW** → Gate besteht (`PASS`), Ergebnisse werden als Report
+  ausgegeben.
+- **Scanner‑ oder Upload‑Fehler** → Gate schlägt fehl (`FAIL`).
+- **Fehlende / veraltete Ergebnisse** → Gate blockiert (`BLOCKED`).
+- **Bewusst nicht ausgewählte Scans** → Gate besteht, es wird
+  `NOT EVALUATED` vermerkt.
+- **Keine Security‑Freigabe**: Das Gate gibt ausdrücklich aus, dass es sich
+  nicht um eine Security‑Freigabe handelt (siehe MO‑GH‑SEC‑03).
+
+Weitere Details finden sich in `docs/reports/MO‑GH‑SEC‑03‑SECURITY‑FINDINGS‑GATE.md`.
 
 ### Quellen
 

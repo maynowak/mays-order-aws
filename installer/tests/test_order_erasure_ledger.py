@@ -36,7 +36,6 @@ from installer.core.order_erasure_ledger import (
     RestoreContext,
     RestoredOrder,
     ErasureEvent,
-    ErasureLedger,
     approve_cutover,
     build_privacy_readiness,
     load_ledger,
@@ -118,6 +117,8 @@ def make_restore(**overrides):
         restore_at=RESTORE_AT,
         backup_created_at=BACKUP_AT,
         source_table_name="mays-orders",
+        application_detached=True,
+        workers_detached=True,
     )
     values.update(overrides)
     return RestoreContext.create(**values)
@@ -382,6 +383,25 @@ class TestReconciliationNegative(unittest.TestCase):
     def test_restore_identity_mismatch_is_rejected(self) -> None:
         with self.assertRaises(Exception):
             make_restore(restore_table_arn="arn:aws:dynamodb:eu-central-1:999999999999:table/mays-orders-restore-20261103")
+
+    def test_restore_equal_to_serving_table_is_rejected(self) -> None:
+        with self.assertRaises(Exception):
+            make_restore(
+                restore_table_name="mays-orders",
+                restore_table_arn="arn:aws:dynamodb:eu-central-1:123456789012:table/mays-orders",
+            )
+
+    def test_restore_requires_explicit_application_and_worker_detachment(self) -> None:
+        for overrides in (
+            {"application_detached": False},
+            {"workers_detached": False},
+            {"application_detached": False, "workers_detached": False},
+        ):
+            with self.subTest(overrides=overrides):
+                restore = dataclasses.replace(make_restore(), **overrides)
+                result = plan(restore=restore)
+                self.assertEqual(result.plan_status, PLAN_BLOCKED)
+                self.assertTrue(any("getrennt" in blocker for blocker in result.blockers))
 
     def test_consumer_mismatch_blocks(self) -> None:
         result = plan(orders=[restored(consumer_id=OTHER_CONSUMER)])

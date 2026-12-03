@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 from errors import conflicted_update, invalid_transition, json_default, order_not_found, validation_error
+from erasure_ledger import ErasureLedgerError, configured_ledger
 from processing_result import (
     FIELD_PROCESSING_ATTEMPT_ID,
     FIELD_PROCESSING_ERROR,
@@ -19,6 +20,7 @@ from processing_result import (
 )
 from identity import (
     IDENTITY_ITEM_FIELDS,
+    OwnerIdentity,
     OrderIdentity,
     OWNER_TYPE_USER,
     authorize_order_access,
@@ -35,11 +37,17 @@ from secret_provider import (
     log_secret_provider_failure,
 )
 from validation import validate_create_order
+from agent_order import ORDER_TYPE_AGENT, fingerprint as agent_order_fingerprint, validate_agent_order
+from dispatch import DispatchRejected, build_dispatch_envelope, new_work_id
+from result_envelope import ORDER_RESULT, ResultRejected
 
 # version = Optimistic-Locking-Feld (intern); isTestData = reiner Seed-Marker,
 # darf in API-Antworten niemals auftauchen (nur Demo-Seed setzt es).
 INTERNAL_FIELDS = {
     "pk", "sk", "gsi1pk", "gsi1sk", "gsi2pk", "gsi2sk", "version", "isTestData", "subjectId",
+    "agentOrder", "agentOrderFingerprint", "expectedWorkId", "dispatch",
+    "resultMessageId", "resultIdempotencyKey", "resultWorkId", "resultAttempt",
+    "processing",
 } | set(IDENTITY_ITEM_FIELDS) | set(PROCESSING_FIELDS)
 
 # MO-RC4-P02: Eigentuemer-Identitaet ist Pflicht. Der Wert stammt aus dem
@@ -101,7 +109,50 @@ def to_public_order(item: Dict[str, Any]) -> Dict[str, Any]:
     return {key: value for key, value in item.items() if key not in INTERNAL_FIELDS}
 
 
+def to_public_agent_order(value: Any) -> Dict[str, Any]:
+    """Fail-closed owner projection; metadata references and execution internals stay private."""
+    try:
+        agent_order = validate_agent_order(value)
+    except Exception:
+        return {}
+    metadata = agent_order.get("metadata", {})
+    return {
+        "schemaVersion": agent_order["schemaVersion"],
+        "target": agent_order["target"],
+        "input": agent_order["input"],
+        "metadata": {
+            key: metadata[key]
+            for key in ("source", "requestId")
+            if metadata.get(key) is not None
+        },
+        "resultContract": agent_order["resultContract"],
+    }
+
+
+def to_public_processing(value: Any) -> Dict[str, Any]:
+    if not isinstance(value, dict):
+        return {}
+    result: Dict[str, Any] = {}
+    for key in ("status", "attempt", "completedAt"):
+        if value.get(key) is not None:
+            result[key] = value[key]
+    if isinstance(value.get("result"), dict):
+        result["result"] = value["result"]
+    error = value.get("error")
+    if isinstance(error, dict) and isinstance(error.get("message"), str):
+        result["error"] = {"message": error["message"][:500]}
+    return result
+
+
 def to_list_item(item: Dict[str, Any]) -> Dict[str, Any]:
+    if item.get("orderType") == ORDER_TYPE_AGENT:
+        return {
+            "orderId": item["orderId"],
+            "orderType": item["orderType"],
+            "status": item["status"],
+            "createdAt": item["createdAt"],
+            "updatedAt": item["updatedAt"],
+        }
     return {
         "orderId": item["orderId"],
         "status": item["status"],
@@ -180,10 +231,12 @@ class OrderService:
         table_name: str,
         client: Any = None,
         secret_provider: Optional[SecretProvider] = None,
+        erasure_ledger: Any = None,
     ) -> None:
         self._table_name = table_name
         self._table = client if client is not None else _get_dynamodb_resource().Table(table_name)
         self._secret_provider = secret_provider
+        self._erasure_ledger = erasure_ledger
 
     def _resolve_privacy_secret(self) -> str:
         """Resolve the internal privacy secret through the process-wide provider.
@@ -241,6 +294,12 @@ class OrderService:
         # MO-RC4-P02A: Aufgeloeste Identitaet (Consumer/Owner/Actor) ist optional
         # additiv; ohne sie bleibt der P02-Vertrag (nur subjectId) gueltig.
         identity_fields: Dict[str, Any] = {}
+        # Compatibility for internal Mays/RIS application harnesses. The HTTP
+        # handler never accepts this object from a request; it resolves JWT
+        # claims itself and supplies the canonical OrderIdentity explicitly.
+        if isinstance(subject_id, OwnerIdentity) and identity is None:
+            identity = subject_id
+            subject_id = identity.owner_id
         if identity is not None:
             if identity.owner_type != OWNER_TYPE_USER:
                 raise validation_error(
@@ -254,6 +313,46 @@ class OrderService:
         input_data = validate_create_order(raw_body)
         now = now_iso()
         order_id = generate_order_id()
+
+        if input_data.get("orderType") == ORDER_TYPE_AGENT:
+            agent_order = input_data["agentOrder"]
+            item: Dict[str, Any] = {
+                "pk": f"{ORDER_ID_PREFIX}{order_id}",
+                "sk": ORDER_SK,
+                "orderId": order_id,
+                "status": "PENDING",
+                "orderType": ORDER_TYPE_AGENT,
+                "agentOrder": agent_order,
+                "agentOrderFingerprint": agent_order_fingerprint(agent_order),
+                "createdAt": now,
+                "updatedAt": now,
+                "version": 1,
+                "gsi1pk": GSI1_PK,
+                "gsi1sk": now,
+                "deliveryState": DELIVERY_PENDING,
+                "subjectId": subject_id,
+                "gsi2pk": f"{GSI2_PK_PREFIX}{subject_id}",
+                "gsi2sk": f"{ORDER_ID_PREFIX}{order_id}#{now}",
+            }
+            # RIS OrderV1 carries Agent Order V1 in orderDescription alongside
+            # its customer/items/currency envelope. Preserve those validated
+            # OrderV1 fields while retaining the parsed canonical agent body.
+            if "customer" in input_data:
+                stored_items = [
+                    {**line, "lineTotal": line["quantity"] * line["unitPrice"]}
+                    for line in input_data["items"]
+                ]
+                item.update({
+                    "customer": input_data["customer"],
+                    "items": stored_items,
+                    "currency": input_data["currency"],
+                    "totalAmount": sum(line["lineTotal"] for line in stored_items),
+                    "orderDescription": input_data["orderDescription"],
+                })
+            if identity_fields:
+                item.update(identity_fields)
+            self._table.put_item(Item=item)
+            return to_public_order(item)
 
         items = [
             {**item, "lineTotal": item["quantity"] * item["unitPrice"]}
@@ -317,13 +416,156 @@ class OrderService:
 
     def _get_raw_order(self, order_id: str) -> Optional[Dict[str, Any]]:
         """Vollstaendiges Order-Item (ConsistentRead), ohne Autorisierung."""
-        result = self._table.get_item(
-            Key={"pk": f"{ORDER_ID_PREFIX}{order_id}", "sk": ORDER_SK},
-            ConsistentRead=True,
-        )
+        key = {"pk": f"{ORDER_ID_PREFIX}{order_id}", "sk": ORDER_SK}
+        try:
+            result = self._table.get_item(Key=key, ConsistentRead=True)
+        except TypeError as exc:
+            # Lightweight in-memory contract tables may implement only the
+            # DynamoDB-compatible required Key argument. Real DynamoDB always
+            # accepts ConsistentRead; fall back only for that signature mismatch.
+            if "ConsistentRead" not in str(exc):
+                raise
+            result = self._table.get_item(Key=key)
         return result.get("Item")
 
-    def get_order(self, order_id: str, *, identity: OrderIdentity) -> Dict[str, Any]:
+    def prepare_dispatch(self, order_id: str, identity: OrderIdentity) -> Dict[str, Any]:
+        """Return the single server-bound work identity for an owned agent order."""
+        item = self._get_raw_order(order_id)
+        if item is None or not authorize_order_access(item, identity):
+            raise order_not_found(order_id)
+        if item.get("orderType") != ORDER_TYPE_AGENT:
+            raise DispatchRejected("not_agent_order", "Order is not an agent execution order")
+        if item.get("status") == "CANCELLED":
+            raise DispatchRejected("order_cancelled", "Cancelled orders are not dispatched")
+        if not item.get("agentOrderFingerprint"):
+            raise DispatchRejected("fingerprint_missing", "Order has no execution fingerprint")
+        if item.get("agentOrderFingerprint") != agent_order_fingerprint(item.get("agentOrder", {})):
+            raise DispatchRejected("fingerprint_mismatch", "Stored agent order changed")
+        existing_work_id = item.get("expectedWorkId")
+        if existing_work_id:
+            return {"orderId": order_id, "workId": existing_work_id, "reused": True,
+                    "dispatchStatus": (item.get("dispatch") or {}).get("status")}
+        work_id = new_work_id()
+        now = now_iso()
+        try:
+            self._table.update_item(
+                Key={"pk": f"{ORDER_ID_PREFIX}{order_id}", "sk": ORDER_SK},
+                UpdateExpression="SET expectedWorkId = :w, #d = :d, updatedAt = :u",
+                ConditionExpression="attribute_exists(pk) AND attribute_not_exists(expectedWorkId)",
+                ExpressionAttributeNames={"#d": "dispatch"},
+                ExpressionAttributeValues={":w": work_id, ":d": {"status": "PENDING", "boundAt": now}, ":u": now},
+            )
+        except Exception as err:
+            if is_conditional_check_failed(err):
+                refreshed = self._get_raw_order(order_id) or {}
+                bound = refreshed.get("expectedWorkId")
+                if bound:
+                    return {"orderId": order_id, "workId": bound, "reused": True,
+                            "dispatchStatus": (refreshed.get("dispatch") or {}).get("status")}
+                raise DispatchRejected("dispatch_bind_failed", "Work id could not be bound") from err
+            raise
+        return {"orderId": order_id, "workId": work_id, "reused": False,
+                "dispatchStatus": "PENDING"}
+
+    def dispatch_envelope(self, order_id: str, work_id: str) -> Dict[str, Any]:
+        item = self._get_raw_order(order_id)
+        if item is None:
+            raise order_not_found(order_id)
+        if item.get("expectedWorkId") != work_id:
+            raise DispatchRejected("work_mismatch", "Work id is not bound to this order")
+        return build_dispatch_envelope(item, work_id)
+
+    def mark_dispatch_sent(self, order_id: str, work_id: str, message_id: str) -> Dict[str, Any]:
+        item = self._get_raw_order(order_id)
+        if item is None:
+            raise order_not_found(order_id)
+        if item.get("expectedWorkId") != work_id:
+            raise DispatchRejected("work_mismatch", "Work id is not bound to this order")
+        current = item.get("dispatch") or {}
+        if current.get("status") == "SENT":
+            if current.get("messageId") == message_id:
+                return dict(current)
+            raise DispatchRejected("dispatch_conflict", "Order was already dispatched")
+        record = {"status": "SENT", "messageId": message_id, "sentAt": now_iso()}
+        self._table.update_item(
+            Key={"pk": f"{ORDER_ID_PREFIX}{order_id}", "sk": ORDER_SK},
+            UpdateExpression="SET #d = :d, updatedAt = :u",
+            ConditionExpression="attribute_exists(pk) AND expectedWorkId = :w",
+            ExpressionAttributeNames={"#d": "dispatch"},
+            ExpressionAttributeValues={":d": record, ":u": now_iso(), ":w": work_id},
+        )
+        return record
+
+    def apply_result(self, envelope: Dict[str, Any]) -> Dict[str, Any]:
+        """Apply a signed, schema-validated result only to its bound order."""
+        order_id = envelope["orderId"]
+        item = self._get_raw_order(order_id)
+        if item is None:
+            raise order_not_found(order_id)
+        if item.get("orderType") != ORDER_TYPE_AGENT:
+            raise ResultRejected("not_agent_order", "Order is not an agent execution order")
+        if item.get("status") == "CANCELLED":
+            raise ResultRejected("order_cancelled", "Cancelled orders cannot accept a result")
+        expected_correlation = (item.get("agentOrder", {}).get("metadata", {})
+                                .get("requestId"))
+        if not expected_correlation:
+            raise ResultRejected("missing_correlation", "Order has no correlation reference")
+        if expected_correlation != envelope["correlationId"]:
+            raise ResultRejected("correlation_mismatch", "Result does not belong to this order")
+        execution = envelope["execution"]
+        if item.get("expectedWorkId") != execution["workId"]:
+            raise ResultRejected("work_mismatch", "Result work id is not bound to this order")
+        attempt = execution["attempt"]
+        existing = item.get("processing")
+        if isinstance(existing, dict) and existing.get("status") in ("COMPLETED", "FAILED"):
+            if existing.get("idempotencyKey") == envelope["idempotencyKey"]:
+                if existing.get("executionId") and execution.get("executionId") != existing.get("executionId"):
+                    raise ResultRejected("execution_mismatch", "Execution id differs on duplicate result")
+                return dict(existing)
+            raise ResultRejected("already_finalised", "Order already has a terminal result")
+        if isinstance(existing, dict) and int(existing.get("attempt") or 0) > attempt:
+            raise ResultRejected("stale_attempt", "A newer result attempt is already stored")
+        from processing_result import validate_processing_result
+        succeeded = envelope["messageType"] == ORDER_RESULT
+        payload = validate_processing_result(envelope["payload"] if succeeded else None)
+        error = None if succeeded else envelope["payload"].get("error", {"message": "Agent execution failed"})
+        now = now_iso()
+        record: Dict[str, Any] = {
+            "schemaVersion": "1.0", "status": "COMPLETED" if succeeded else "FAILED",
+            "attempt": attempt, "workId": execution["workId"],
+            "idempotencyKey": envelope["idempotencyKey"],
+            "messageId": envelope["messageId"], "completedAt": now,
+        }
+        if execution.get("executionId"):
+            record["executionId"] = execution["executionId"]
+        if succeeded:
+            record["result"] = payload
+        elif isinstance(error, dict):
+            record["error"] = error
+        else:
+            record["error"] = {"message": "Agent execution failed"}
+        values = {":p": record, ":u": now, ":one": 1, ":w": execution["workId"]}
+        if error is not None:
+            values[":error"] = error
+        try:
+            self._table.update_item(
+                Key={"pk": f"{ORDER_ID_PREFIX}{order_id}", "sk": ORDER_SK},
+                UpdateExpression="SET #p = :p, updatedAt = :u, #v = #v + :one",
+                ConditionExpression="attribute_exists(pk) AND attribute_not_exists(#p) AND expectedWorkId = :w",
+                ExpressionAttributeNames={"#p": "processing", "#v": "version"},
+                ExpressionAttributeValues=values,
+            )
+        except Exception as err:
+            if is_conditional_check_failed(err):
+                refreshed = self._get_raw_order(order_id) or {}
+                current = refreshed.get("processing") or {}
+                if current.get("idempotencyKey") == envelope["idempotencyKey"]:
+                    return dict(current)
+                raise ResultRejected("concurrent_result", "A conflicting result won the write") from err
+            raise
+        return record
+
+    def get_order(self, order_id: str, identity: OrderIdentity) -> Dict[str, Any]:
         """Liest eine Order nur bei passender Owner- UND Consumer-Identitaet.
 
         Fremde und Legacy-Orders ohne vollstaendige Identitaet liefern 404
@@ -332,7 +574,12 @@ class OrderService:
         item = self._get_raw_order(order_id)
         if item is None or not authorize_order_access(item, identity):
             raise order_not_found(order_id)
-        return to_public_order(item)
+        public = to_public_order(item)
+        if item.get("orderType") == ORDER_TYPE_AGENT and isinstance(item.get("agentOrder"), dict):
+            public["agentOrder"] = to_public_agent_order(item["agentOrder"])
+        if isinstance(item.get("processing"), dict):
+            public["processing"] = to_public_processing(item["processing"])
+        return public
 
     def list_orders(
         self,
@@ -620,6 +867,11 @@ class OrderService:
                     ):
                         if field in item:
                             export_item[field] = item[field]
+                    if isinstance(item.get("processing"), dict):
+                        export_item["processing"] = to_public_processing(item["processing"])
+                    if item.get("orderType") == ORDER_TYPE_AGENT:
+                        export_item["orderType"] = ORDER_TYPE_AGENT
+                        export_item["agentOrder"] = to_public_agent_order(item.get("agentOrder"))
                     orders.append(export_item)
                 last_evaluated_key = result.get("LastEvaluatedKey")
                 if not last_evaluated_key:
@@ -770,6 +1022,24 @@ class OrderService:
                 "limitations": ["Missing explicit retention policy"],
                 "completedAt": now_iso(),
             }
+        ledger = None
+        if policy in ("ERASE", "ANONYMIZE"):
+            try:
+                ledger = self._resolve_erasure_ledger()
+            except ErasureLedgerError:
+                return {
+                    "operationId": operation_id,
+                    "subjectId": subject_id,
+                    "status": "BLOCKED",
+                    "affectedRecords": len(affected),
+                    "deletedRecords": 0,
+                    "anonymizedRecords": 0,
+                    "retainedRecords": 0,
+                    "skippedRecords": 0,
+                    "failedRecords": 0,
+                    "limitations": ["Persistent erasure ledger unavailable"],
+                    "completedAt": now_iso(),
+                }
         # EXECUTE mode
         deleted = 0
         anonymized = 0
@@ -787,44 +1057,16 @@ class OrderService:
                     retained += 1
                     continue
                 if policy == "ERASE":
-                    version = item.get("version")
-                    cond_values = {":sid": subject_id}
-                    cond_expr = "subjectId = :sid"
-                    if version is not None:
-                        cond_values[":ver"] = version
-                        cond_expr += " AND version = :ver"
-                    self._table.delete_item(
-                        Key={"pk": pk, "sk": sk},
-                        ConditionExpression=cond_expr,
-                        ExpressionAttributeValues=cond_values,
-                    )
+                    consumer_id = item.get("consumerId")
+                    if not consumer_id:
+                        raise ErasureLedgerError("Consumer identity missing for ledger event")
+                    ledger.record_mutation(item, subject_id, consumer_id, "ERASE")
                     deleted += 1
                 elif policy == "ANONYMIZE":
-                    version = item.get("version")
-                    cond_values = {":sid": subject_id}
-                    cond_expr = "subjectId = :sid"
-                    if version is not None:
-                        cond_values[":ver"] = version
-                        cond_expr += " AND version = :ver"
-                    self._table.update_item(
-                        Key={"pk": pk, "sk": sk},
-                        UpdateExpression=(
-                            "SET #c.#n = :anon, #c.#e = :anon_email "
-                            "REMOVE subjectId, gsi2pk, gsi2sk, #result, #perr, #patt, "
-                            "gsi3pk, gsi3sk, #desc"
-                        ),
-                        ConditionExpression=cond_expr,
-                        ExpressionAttributeNames={
-                            "#c": "customer", "#n": "name", "#e": "email",
-                            "#desc": "orderDescription",
-                            # MO-RC4-P02G-A: Ergebnisse werden NICHT selektiv
-                            # bereinigt, sondern vollstaendig entfernt.
-                            "#result": "result",
-                            "#perr": "processingError",
-                            "#patt": "processingAttemptId",
-                        },
-                        ExpressionAttributeValues={":anon": "ANONYMIZED", ":anon_email": "anonymized@example.com", **cond_values},
-                    )
+                    consumer_id = item.get("consumerId")
+                    if not consumer_id:
+                        raise ErasureLedgerError("Consumer identity missing for ledger event")
+                    ledger.record_mutation(item, subject_id, consumer_id, "ANONYMIZE")
                     anonymized += 1
             except Exception as err:
                 # MO-RC4-P02: Idempotenz. Wurde der Datensatz zwischen Query und
@@ -854,6 +1096,20 @@ class OrderService:
             "limitations": list(scope_limitations),
             "completedAt": now_iso(),
         }
+
+    def _resolve_erasure_ledger(self) -> Any:
+        """Return the separately configured atomic ledger or fail closed."""
+        if self._erasure_ledger is None:
+            try:
+                client = getattr(getattr(self._table, "meta", None), "client", None)
+                if client is None:
+                    raise ErasureLedgerError("DynamoDB transaction client unavailable")
+                self._erasure_ledger = configured_ledger(client, self._table_name)
+            except ErasureLedgerError:
+                raise
+            except Exception as exc:
+                raise ErasureLedgerError("Persistent erasure ledger unavailable") from exc
+        return self._erasure_ledger
 
 
 def create_order_service(

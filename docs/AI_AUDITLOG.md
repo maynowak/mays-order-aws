@@ -1283,3 +1283,26 @@ RIS candidate module generation BLOCKED by existing ledger-contract validation.
   module was modified to bypass this check.
 - No AWS/Terraform operation, deployment, activation, tag, or Main merge.
 - Execution evidence: `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-REGISTRATION-01-EXECUTION_LOG.md`.
+
+## 2026-12-03 — MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02
+
+**Status:** IN PROGRESS — existing full DSGVO implementation consolidated with
+consumer scope; provider tests PASS; candidate/RIS verification pending.
+
+- Reference: previous candidate `ae24b696da17cff0d0896577c9f1857853bcec8b`;
+  current source also retains consumer-scope commit
+  `18364b9405cb630bbff94c392437a972fbfeb195`. Historical candidate branch was
+  not modified.
+- Consolidated the existing atomic HMAC erasure ledger and restore verifier,
+  default-off Terraform/IAM/table wiring, full anonymization, local retention
+  calculator, transport, and `orders-service` Builder inputs/outputs/tests.
+- Updated only two legacy synthetic erase fixtures to supply the required
+  matching consumer scope; no assertions or contracts were weakened.
+- Provider Lambda suite **591 passed**; compileall PASS; retention calculator
+  **8 passed**; Terraform `fmt -check -recursive` PASS. ZIP 66,089 bytes,
+  SHA-256 `0e349d281e840f637d60a2fc9361ceb1c1c405a508d4dfae4ce3cccc009c071a`.
+- Installer suite exceeded the initial 120-second timeout; module-builder tests
+  require a committed clean source and are pending rerun. RIS full candidate
+  module generation and XRepo compatibility remain pending.
+- No AWS/Terraform backend action, deployment, erasure activation, tag, or Main
+  merge. Execution report: `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02-EXECUTION_LOG.md`.

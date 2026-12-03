@@ -77,6 +77,57 @@ resource "aws_iam_role_policy" "handler" {
   policy = data.aws_iam_policy_document.handler.json
 }
 
+# Atomic subject erasure writes are opt-in and limited to the Orders table,
+# independent ledger table, and one exact secret ARN. No Scan or wildcard.
+data "aws_iam_policy_document" "erasure_ledger" {
+  count = var.erasure_ledger_enabled ? 1 : 0
+
+  statement {
+    sid       = "AtomicOrderAndLedgerTransaction"
+    effect    = "Allow"
+    actions   = ["dynamodb:TransactWriteItems"]
+    resources = [var.dynamodb_table_arn, var.erasure_ledger_table_arn]
+  }
+
+  statement {
+    sid       = "EraseOrAnonymizeOrder"
+    effect    = "Allow"
+    actions   = ["dynamodb:DeleteItem", "dynamodb:UpdateItem"]
+    resources = [var.dynamodb_table_arn]
+  }
+
+  statement {
+    sid       = "AppendLedgerEvent"
+    effect    = "Allow"
+    actions   = ["dynamodb:PutItem"]
+    resources = [var.erasure_ledger_table_arn]
+  }
+
+  statement {
+    sid       = "ResolveLedgerHmacKey"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [var.erasure_ledger_hmac_secret_arn]
+  }
+
+  lifecycle {
+    precondition {
+      condition = (
+        trimspace(var.erasure_ledger_table_arn) != "" &&
+        trimspace(var.erasure_ledger_hmac_secret_arn) != ""
+      )
+      error_message = "Ledger activation requires an exact ledger table ARN and HMAC secret ARN."
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "erasure_ledger" {
+  count  = var.erasure_ledger_enabled ? 1 : 0
+  name   = "${var.project_name}-erasure-ledger-policy"
+  role   = aws_iam_role.handler.name
+  policy = data.aws_iam_policy_document.erasure_ledger[0].json
+}
+
 # Optionale SQS-Berechtigung (MAYS-ORDERS-MODULARIZATION-01-PHASE2,
 # GAP-06-FIX): Das Gate ist der plan-bekannte boolesche Vertrag
 # var.sqs_enabled. Die Ressourcenanzahl hängt AUSSCHLIESSLICH davon ab —

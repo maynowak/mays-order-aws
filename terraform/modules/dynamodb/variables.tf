@@ -8,3 +8,9 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "erasure_ledger_enabled" {
+  description = "Creates the independent erasure ledger only after policy approval."
+  type        = bool
+  default     = false
+}
