@@ -18,7 +18,9 @@ bytes, SHA-256 `fb531413775a131745aa94aeb4d3029597783b4dfca1fd5880e7dd41057a2da4
 Hosted Ubuntu run `47074575579` verified candidate provenance, generated-module
 build/validation, and 19-module artifact, but found two Module Builder failures:
 the Cognito-backup ZIP rebuild did not normalize Windows CRLF. The builder fix
-and regression are in progress; overall candidate gate remains BLOCKED.
+and regression are pushed at `900c3de`; local Module Builder **99/99 PASS**,
+Lambda **593/593 PASS**, artifact-integrity **9/9 PASS**. A new exact-HEAD Ubuntu
+candidate gate is pending; overall candidate acceptance remains BLOCKED.
 RIS exact-candidate XRepo Contract/E2E pass, but candidate full `UPGRADE_GATE`
 and supported Ubuntu run remain pending; no acceptance claim. All ledger and
 transport gates remain default-off.
