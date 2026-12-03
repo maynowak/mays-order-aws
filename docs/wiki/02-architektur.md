@@ -21,7 +21,8 @@ die Tabellen und Mermaid-Diagramme dieser Seite sowie `architecture/` und
 ```mermaid
 flowchart TD
   User["Client"] --> Login["Amazon Cognito: Anmeldung und JWT"]
-  Login --> Api["API Gateway HTTP API v2: JWT prüfen"]
+  Login --> Api["API Gateway HTTP API v2: JWT / SigV4 je Route"]
+  RIS["RIS-Service"] -- "SigV4 + RIS-MO-OWNER/1" --> Api
   Api --> Fn["AWS Lambda: Python 3.14"]
   Fn --> Db["DynamoDB: Orders und Indizes"]
   Fn --> Queue["SQS: optionale asynchrone Arbeit"]
@@ -43,7 +44,7 @@ Modul ist nicht automatisch bei jeder Installation eingeschaltet.
 | Komponente | Verantwortung |
 |---|---|
 | Cognito User Pool | Anmeldung und Ausgabe von Benutzer-JWTs |
-| API Gateway HTTP API | Exponiert Routen; prüft JWT-Signatur und Claims vor dem Handler |
+| API Gateway HTTP API | Exponiert Routen; prüft Cognito-JWT für Benutzer und AWS_IAM/SigV4 für die additive RIS-Delegationsroute |
 | Order-Lambda | Validierung, Objektzugriff, Domainregeln und Datenoperationen |
 | DynamoDB | Order-Datensätze und indizierte Zugriffsmuster; kein Full-Table-Scan als reguläres Listing |
 | SQS / Worker | Entkoppelte Verarbeitung mit kontrollierten Wiederholungs- und Fehlerpfaden |
@@ -60,6 +61,12 @@ die für Objekt- und Consumer-Prüfungen verwendet wird. IAM beantwortet:
 **Welche AWS-Aktion darf ein Dienst ausführen?** Zum Beispiel erhält eine
 Lambda-Rolle nur die DynamoDB- oder SQS-Aktionen, die sie für ihren Zweck
 benötigt. IAM-Access-Keys sind kein Benutzer-Login.
+
+Die normale `POST /orders`-Route bleibt Cognito-JWT-geschützt. RIS nutzt
+separat `POST /delegated/orders`: API Gateway prüft SigV4; der Handler bindet
+den verifizierten IAM-Principal an einen konfigurierten Consumer und prüft die
+RS256-Owner-Assertion für Owner, Methode, Pfad und Body. Ein Benutzer-JWT wird
+nicht weitergereicht. Details stehen im API-Vertrag.
 
 Die Order-Daten trennen Aufrufer-/Eigentümerkontext und fachlichen Order-Typ.
 `orderType` routet Verarbeitung; es ersetzt keine Autorisierung.

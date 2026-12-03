@@ -62,7 +62,7 @@ IDENTITY_ITEM_FIELDS = (
 VERIFICATION_JWT = "verified_jwt"                 # API Gateway JWT (implementiert)
 VERIFICATION_INTERNAL = "verified_internal_signed"  # interner Vertrag (NICHT implementiert)
 VERIFICATION_NONE = "none"                        # unverifiziert (keine Bindung)
-VERIFIED_CONTEXTS = (VERIFICATION_JWT,)
+VERIFIED_CONTEXTS = (VERIFICATION_JWT, VERIFICATION_INTERNAL)
 
 # Herkunft der Eigentuemerzuordnung (nur Klassifikation, keine Mutation).
 SOURCE_API_V1 = "api_v1"

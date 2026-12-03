@@ -46,8 +46,9 @@ resource "aws_apigatewayv2_integration" "lambda" {
   payload_format_version = "2.0"
 }
 
-# Vier dokumentierte Routen (api/endpoints.md, api/api-documentation.md) — alle Auth:
-# erforderlich (Cognito JWT). Keine zusätzlichen/öffentlichen Routen.
+# Existing user routes remain Cognito-JWT protected. The additive RIS delegated
+# route requires SigV4/IAM and is separately bound to a configured service
+# principal in the handler; it is not an unauthenticated/public route.
 resource "aws_apigatewayv2_route" "create_order" {
   api_id             = aws_apigatewayv2_api.orders.id
   route_key          = "POST /orders"
@@ -79,6 +80,14 @@ resource "aws_apigatewayv2_route" "update_order_status" {
   authorization_type = "JWT"
   authorizer_id      = aws_apigatewayv2_authorizer.jwt.id
 }
+
+resource "aws_apigatewayv2_route" "create_delegated_order" {
+  api_id             = aws_apigatewayv2_api.orders.id
+  route_key          = "POST /delegated/orders"
+  target             = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+  authorization_type = "AWS_IAM"
+}
+
 
 # Lambda Invoke-Permission (security/iam-design.md §3): NUR API Gateway als Principal,
 # Resource-Scope eng auf diese HTTP API (source_arn = execution_arn + "/*/*").

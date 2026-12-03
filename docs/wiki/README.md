@@ -20,6 +20,7 @@ zusammenspielen und wo der belegte Entwicklungsstand endet.
 | Module Builder | erzeugt eigenständige Terraform-Projekte | DSGVO-Kandidat: Builder 99/99; Presets `complete` und `orders-service` |
 | Installer | Kontext-/Plan-/State-/Artefakt-Schutz um Terraform | 674 release-weite Tests, 81 fokussiert; Mutationen nur mit Freigabe |
 | Privacy | Inspect/Export/Erase/Anonymize, persistenter Ledger (default-off) | Consumer-Scope für alle drei Operationen; vollständiger Provider-Kandidat in Prüfung, keine Aktivierung; Details im Konsolidierungsbericht |
+| RIS delegated orders | separate SigV4 route + RS256 owner assertion on local candidate `0709a7e` | 600 Lambda tests pass; exact XRepo candidate run BLOCKED by dirty-checkout provenance; not pinned or activated |
 
 ## Neu seit dem RC4-Tag
 
@@ -33,6 +34,12 @@ zusammenspielen und wo der belegte Entwicklungsstand endet.
 - **RIS-Integrationsreferenz:** Die separate synthetische RIS-Abnahme ist in
   einem kurzen Bericht verlinkt; sie ist weder Mays-Orders-Release noch Privacy-
   Freigabe für echte personenbezogene Daten ([Referenz](../reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md)).
+- **Delegated-owner candidate follow-up:** the local DSGVO candidate adds
+  `POST /delegated/orders` without changing Cognito-JWT protection on ordinary
+  `/orders`. Unit/build evidence is recorded in the existing
+  [consolidation report](../reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02.md);
+  exact-candidate XRepo provenance is still blocked, and no pin or deployment
+  is authorized.
 
 ## Schnell zum passenden Einstieg
 

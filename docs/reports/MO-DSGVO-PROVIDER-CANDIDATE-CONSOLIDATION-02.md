@@ -1,5 +1,40 @@
 # MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02
 
+## RIS delegated-owner local follow-up — 2026-12-03
+
+- On the full DSGVO candidate checkout based at `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`,
+  implemented an additive `POST /delegated/orders` API Gateway `AWS_IAM` route;
+  existing `POST /orders` remains JWT-authenticated. Handler verifies the
+  RS256 assertion against configured public keys/issuer/audience and binds it to
+  exact method, path, body digest, expiry and claims. It maps the verified
+  gateway IAM principal exactly to a consumer and requires assertion consumer
+  equality; owner/actor are taken only from verified claims.
+- Order and idempotency binding are conditional puts in one transaction on the
+  existing Orders table. Same binding retries resolve the existing order;
+  conflicts reject. Erasure/anonymization atomically replaces the active
+  binding with a hash-only tombstone (still pseudonymous; no owner, consumer, or
+  order fields), blocking replay after order removal.
+- Validation: Lambda `unittest discover` **600 passed**, `compileall` passed,
+  deterministic archive **70,770 bytes**, SHA-256
+  `26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d`.
+  The official exact-candidate unified-runner invocation was **BLOCKED at
+  provenance** because the source checkout is modified; it requires a clean
+  checkout at exact SHA `0709a7e`. Separately, the runner's same child-process
+  isolation/support wrapper executed the allowlisted `XREPO_CONTRACT_16` nodes
+  against the modified source worktree: **16 passed, 0 failed, 0 skipped**,
+  including the RIS assertion-verifier/request-binding node. This is local
+  test evidence, not official provenance acceptance. The unfiltered
+  `XREPO_CONTRACT` profile was also run in isolation: **137 passed / 3 failed**;
+  the three failures are two addition-agent return-shape expectations and one
+  corresponding end-to-end expectation, outside the 16-node allowlist. They
+  remain visible and are not represented as a pass.
+- Local branch only; no provider pin update/activation, deployment, AWS
+  mutation, erasure activation, or Main merge. The registered candidate
+  baseline and active RIS pin remain unchanged. The superseded historical
+  report `MO-RIS-MO-OWNER-IMPLEMENTATION-01.md` remains a record of the earlier
+  withdrawn attempt; the current local task status is separately documented
+  there.
+
 **Status:** IN PROGRESS — provider Module Builder remediation passes; RIS
 candidate `UPGRADE_GATE` and supported Ubuntu acceptance remain pending.
 **Branch:** `feature/mo-privacy-provider-contract-01`

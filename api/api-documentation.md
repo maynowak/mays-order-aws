@@ -14,6 +14,7 @@
 | Methode | Pfad | Auth | Erfolg | Fehler |
 |---------|------|------|--------|--------|
 | POST | `/orders` | ✅ | 201 | 400, 401, 500 |
+| POST | `/delegated/orders` | AWS_IAM SigV4 + RIS-MO-OWNER/1 | 201 | 400, 401, 409, 500 |
 | GET | `/orders/{orderId}` | ✅ | 200 | 400, 401, 404, 500 |
 | GET | `/orders?limit=&nextToken=` | ✅ | 200 | 400, 401, 500 |
 | PATCH | `/orders/{orderId}/status` | ✅ | 200 | 400, 401, 404, 409, 500 |
@@ -42,6 +43,16 @@
 `PENDING`, `CONFIRMED`, `PROCESSING`, `SHIPPED`, `DELIVERED`, `CANCELLED`
 
 ## 5. Konsistenz-Regeln
+
+- `POST /orders` bleibt Cognito-JWT-authentifiziert. Die additive RIS-Route
+  `/delegated/orders` verlangt SigV4 und die signierte Assertion im Header
+  `X-RIS-Owner-Assertion`; sie leitet kein Benutzer-JWT weiter. Der verifizierte
+  IAM-Principal ist exakt auf einen Consumer konfiguriert und muss mit der
+  signierten Assertion übereinstimmen.
+- Delegierte Wiederholungen mit identischer Owner-/Consumer-/Operation-/Body-
+  Bindung sind atomar idempotent. ERASE/ANONYMIZE ersetzen eine aktive Bindung
+  atomar durch einen hash-only Tombstone; dieser behält einen pseudonymen
+  Idempotency-Key-Hash, aber keine Owner-, Consumer- oder Order-Felder.
 
 - Server berechnet `totalAmount` (nie der Client).
 - `orderDescription` ist optional (max. 1.024 Zeichen nach Trimmen); fehlt das Feld im

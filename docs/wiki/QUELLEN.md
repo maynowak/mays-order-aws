@@ -6,6 +6,7 @@
 - Dokumentationsbasis vor diesem Wiki-Commit: `main` `543ef7501d9f41f254871f21657fda3f7350b043` (24.11.2026)
 - Erstellung/Überarbeitung dieser Wiki-Fassung: 25.11.2026
 - DSGVO-Kandidaten-Checkpoint: Cognito backup ZIP pins line endings, compression, and creator metadata; Module Builder 99/99, Lambda 593/593 local PASS; exact-HEAD RIS gate pending (2026-12-03)
+- Local RIS delegated-owner follow-up: source based on exact candidate `0709a7e`; Lambda suite 600 PASS and deterministic ZIP built; XRepo exact provenance BLOCKED because checkout is dirty (2026-12-03). See the current consolidation report; no pin activation.
 - GitHub-Pre-Release: [`v0.6.0-rc.1`](https://github.com/maynowak/mays-order-aws/releases/tag/v0.6.0-rc.1)
 - Wiki-Ort: `docs/wiki/` (Teil des Repositorys, nicht ein separates Wiki-Repo)
 
@@ -31,6 +32,7 @@ Wiki-Nachweise.
 | Was ist Datenschutz-/Security-Status? | `docs/security/`, `docs/reports/MAYS-ORDERS-DSGVO-*`, `docs/reports/MO-RC4-P00-*`, `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02.md`, `provider-candidate.json` |
 | Was wurde wann geprüft? | `docs/AI_AUDITLOG.md` |
 | Was belegt die RIS-Orders-Integration? | [`docs/reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md`](../reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md); zentraler RIS-Nachweis und Status sind dort verlinkt |
+| Was belegt die aktuelle lokale Delegated-Orders-Arbeit? | [`MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02.md`](../reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02.md); lokale Tests/Build, aber kein XRepo-PASS für den veränderten Checkout |
 | Was wurde für Candidate Acceptance 11 geprüft? | [`MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-ORDERS-EXECUTION_LOG.md`](../reports/MAYS-XREPO-DSGVO-CANDIDATE-ACCEPTANCE-11-ORDERS-EXECUTION_LOG.md); Orders-Pass belegt noch keine RIS-Abnahme |
 
 ## Leseregeln

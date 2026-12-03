@@ -15,8 +15,14 @@ from errors import (
     unauthorized_error,
     validation_error,
 )
-from identity import extract_verified_subject, resolve_order_identity_from_event
+from identity import (
+    VERIFICATION_INTERNAL,
+    OrderIdentity,
+    extract_verified_subject,
+    resolve_order_identity_from_event,
+)
 from order_service import DELIVERY_FAILED, DELIVERY_SENT, create_order_service
+from owner_assertion import AssertionError as OwnerAssertionError, verify_assertion
 from validation import validate_list_params, validate_order_id, validate_status_update_body
 
 JSON_HEADERS = {"Content-Type": "application/json"}
@@ -138,6 +144,50 @@ def route_key(event: Dict[str, Any]) -> str:
     method = event.get("httpMethod", "GET")
     path = event.get("rawPath", "/")
     return f"{method} {path}"
+
+
+def _delegated_identity_and_claims(event: Dict[str, Any], body: Any):
+    """Verify the SigV4 principal binding and signed RIS owner assertion."""
+    request_context = event.get("requestContext") or {}
+    authorizer = request_context.get("authorizer") or {}
+    iam = authorizer.get("iam") if isinstance(authorizer, dict) else None
+    principal = iam.get("userArn") if isinstance(iam, dict) else None
+    if not isinstance(principal, str) or not principal:
+        raise unauthorized_error("Verified service principal is required")
+    try:
+        principal_map = json.loads(os.environ.get("RIS_IAM_CONSUMER_MAP", "{}"))
+    except (TypeError, ValueError) as exc:
+        raise internal_error("Delegated service-principal mapping is invalid") from exc
+    if not isinstance(principal_map, dict):
+        raise internal_error("Delegated service-principal mapping is invalid")
+    consumer_id = principal_map.get(principal)
+    if not isinstance(consumer_id, str) or not consumer_id:
+        raise unauthorized_error("Service principal is not configured")
+
+    headers = event.get("headers") or {}
+    assertion = next((value for key, value in headers.items()
+                      if isinstance(key, str)
+                      and key.lower() == "x-ris-owner-assertion"), None)
+    http = request_context.get("http") or {}
+    method = http.get("method")
+    path = event.get("rawPath")
+    try:
+        claims = verify_assertion(
+            assertion, operation="POST /delegated/orders", body=body,
+            method=method, path=path, require_actual_request=True)
+    except OwnerAssertionError as exc:
+        raise unauthorized_error("Owner assertion is invalid") from exc
+    if claims.get("consumerId") != consumer_id:
+        raise unauthorized_error("Owner assertion consumer does not match service principal")
+    identity = OrderIdentity(
+        consumer_id=consumer_id,
+        owner_type="user",
+        owner_id=claims["ownerId"],
+        actor_type="service",
+        actor_id=claims["actorId"],
+        verification_context=VERIFICATION_INTERNAL,
+    )
+    return identity, claims
 
 
 # Interne Privacy-Aktionen — ausschließlich per direktem Lambda-Invoke
@@ -291,6 +341,18 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                     _mark_delivery(service, order_id, DELIVERY_SENT)
                 else:
                     # Zustellung fehlgeschlagen/unmoeglich: Recovery uebernimmt.
+                    _mark_delivery(service, order_id, DELIVERY_FAILED)
+            return ok(201, order)
+
+        if route == "POST /delegated/orders":
+            body = parse_body(event)
+            identity, claims = _delegated_identity_and_claims(event, body)
+            order, created = service.create_delegated_order(body, identity, claims)
+            if created:
+                order_id = order.get("orderId")
+                if order_id and SQS_QUEUE_URL and _send_to_sqs(order_id):
+                    _mark_delivery(service, order_id, DELIVERY_SENT)
+                elif order_id:
                     _mark_delivery(service, order_id, DELIVERY_FAILED)
             return ok(201, order)
 

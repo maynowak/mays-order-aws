@@ -34,13 +34,17 @@ ist der Code in `order-lifecycle/` sowie die RC4-Statusmaschine maßgeblich.
 | Methode | Pfad | Aufgabe |
 |---|---|---|
 | `POST` | `/orders` | neue Order anlegen |
+| `POST` | `/delegated/orders` | RIS-Service-Order mit signierter Owner-Assertion anlegen |
 | `GET` | `/orders/{orderId}` | eine Order abrufen |
 | `GET` | `/orders` | paginierte Liste lesen |
 | `PATCH` | `/orders/{orderId}/status` | erlaubte Statusänderung anfordern |
 
-Alle beschriebenen API-Routen erfordern ein Cognito-JWT. Der öffentliche
-API-Vertrag steht in [`api/endpoints.md`](../../api/endpoints.md); konkrete
-Fehlercodes, Header und Antwortfelder dort prüfen.
+Die normalen Benutzer-Routen erfordern weiterhin Cognito-JWT. Nur die additive
+RIS-Service-Route `/delegated/orders` verwendet API-Gateway `AWS_IAM`/SigV4 und
+den Header `X-RIS-Owner-Assertion`; sie bindet den verifizierten Service-Principal
+an einen konfigurierten Consumer und leitet kein Benutzer-JWT weiter. Der
+öffentliche API-Vertrag und die vollständige Assertion-/Idempotenzregel stehen
+in [`api/endpoints.md`](../../api/endpoints.md).
 
 ## Eine Order anlegen
 

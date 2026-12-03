@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import secrets
@@ -8,8 +9,10 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
-from errors import conflicted_update, invalid_transition, json_default, order_not_found, validation_error
-from erasure_ledger import ErasureLedgerError, configured_ledger
+from errors import (OrderError, conflicted_update, internal_error,
+                    invalid_transition, json_default, order_not_found,
+                    validation_error)
+from erasure_ledger import ErasureLedgerError, _item_attributes, configured_ledger
 from processing_result import (
     FIELD_PROCESSING_ATTEMPT_ID,
     FIELD_PROCESSING_ERROR,
@@ -36,7 +39,7 @@ from secret_provider import (
     get_default_secret_provider,
     log_secret_provider_failure,
 )
-from validation import validate_create_order
+from validation import validate_create_order, validate_order_id
 from agent_order import ORDER_TYPE_AGENT, fingerprint as agent_order_fingerprint, validate_agent_order
 from dispatch import DispatchRejected, build_dispatch_envelope, new_work_id
 from result_envelope import ORDER_RESULT, ResultRejected
@@ -48,6 +51,8 @@ INTERNAL_FIELDS = {
     "agentOrder", "agentOrderFingerprint", "expectedWorkId", "dispatch",
     "resultMessageId", "resultIdempotencyKey", "resultWorkId", "resultAttempt",
     "processing",
+    "ownerAssertionTenantId", "ownerAssertionOperation",
+    "ownerAssertionRequestDigest", "ownerAssertionIdempotencyHash",
 } | set(IDENTITY_ITEM_FIELDS) | set(PROCESSING_FIELDS)
 
 # MO-RC4-P02: Eigentuemer-Identitaet ist Pflicht. Der Wert stammt aus dem
@@ -395,6 +400,125 @@ class OrderService:
         self._table.put_item(Item=item)
 
         return to_public_order(item)
+
+    def create_delegated_order(
+        self, raw_body: Any, identity: OrderIdentity,
+        claims: Dict[str, Any],
+    ) -> tuple[Dict[str, Any], bool]:
+        """Atomically create an assertion-bound order and replay binding.
+
+        The binding shares the existing Orders table. Erasure turns it into a
+        hash-only tombstone in the same transaction as the privacy ledger
+        mutation, preventing a still-valid assertion from recreating erased data.
+        """
+        if not isinstance(identity, OrderIdentity) or not isinstance(claims, dict):
+            raise validation_error("Verified delegated identity is required")
+        input_data = validate_create_order(raw_body)
+        if input_data.get("orderType") == ORDER_TYPE_AGENT:
+            raise validation_error("Delegated agent-order payload is not supported")
+
+        order_id = validate_order_id(claims.get("orderId"))
+        key = claims.get("idempotencyKey")
+        tenant_id = claims.get("tenantId")
+        operation = claims.get("operation")
+        digest = claims.get("requestDigest")
+        owner_id = identity.owner_id
+        consumer_id = identity.consumer_id
+        if not all(isinstance(value, str) and value for value in
+                   (order_id, key, tenant_id, operation, digest, owner_id, consumer_id)):
+            raise validation_error("Verified delegated assertion is incomplete")
+        if len(key) > 512 or len(tenant_id) > 256:
+            raise validation_error("Verified delegated assertion exceeds limits")
+        from owner_assertion import canonical_request_digest
+        if (operation != "POST /delegated/orders"
+                or digest != canonical_request_digest(operation, raw_body)
+                or claims.get("ownerId") != owner_id
+                or claims.get("consumerId") != consumer_id
+                or claims.get("ownerType") != identity.owner_type
+                or claims.get("actorType") != identity.actor_type
+                or claims.get("actorId") != identity.actor_id):
+            raise OrderError("IDEMPOTENCY_CONFLICT",
+                             "Verified delegated assertion binding mismatch", 409)
+
+        idempotency_hash = hashlib.sha256(key.encode("utf-8")).hexdigest()
+        binding_key = {"pk": f"IDEMPOTENCY#{idempotency_hash}",
+                       "sk": "#OWNER_ASSERTION"}
+        now = now_iso()
+        items = [{**entry, "lineTotal": entry["quantity"] * entry["unitPrice"]}
+                 for entry in input_data["items"]]
+        order: Dict[str, Any] = {
+            "pk": f"{ORDER_ID_PREFIX}{order_id}", "sk": ORDER_SK,
+            "orderId": order_id, "status": "PENDING",
+            "customer": input_data["customer"], "items": items,
+            "currency": input_data["currency"],
+            "totalAmount": sum(entry["lineTotal"] for entry in items),
+            "createdAt": now, "updatedAt": now, "version": 1,
+            "gsi1pk": GSI1_PK, "gsi1sk": now,
+            "deliveryState": DELIVERY_PENDING,
+            "subjectId": owner_id,
+            "gsi2pk": f"{GSI2_PK_PREFIX}{owner_id}",
+            "gsi2sk": f"{ORDER_ID_PREFIX}{order_id}#{now}",
+            **identity.to_item_fields(),
+            "ownerAssertionTenantId": tenant_id,
+            "ownerAssertionOperation": operation,
+            "ownerAssertionRequestDigest": digest,
+            "ownerAssertionIdempotencyHash": idempotency_hash,
+        }
+        if "orderType" in input_data:
+            order["orderType"] = input_data["orderType"]
+        if "orderDescription" in input_data:
+            order["orderDescription"] = input_data["orderDescription"]
+        binding = {
+            **binding_key, "state": "ACTIVE", "orderId": order_id,
+            "idempotencyHash": idempotency_hash,
+            "ownerId": owner_id, "consumerId": consumer_id,
+            "tenantId": tenant_id, "operation": operation,
+            "requestDigest": digest,
+        }
+        ddb_client = getattr(getattr(self._table, "meta", None), "client", None)
+        if ddb_client is None or not hasattr(ddb_client, "transact_write_items"):
+            raise internal_error("Atomic delegated-order persistence is unavailable")
+        try:
+            ddb_client.transact_write_items(TransactItems=[
+                {"Put": {"TableName": self._table_name,
+                         "Item": _item_attributes(order),
+                         "ConditionExpression": "attribute_not_exists(pk)"}},
+                {"Put": {"TableName": self._table_name,
+                         "Item": _item_attributes(binding),
+                         "ConditionExpression": "attribute_not_exists(pk)"}},
+            ])
+            return to_public_order(order), True
+        except Exception as exc:
+            # Resolve races and lost transaction responses with consistent reads.
+            existing = self._table.get_item(Key=binding_key,
+                                            ConsistentRead=True).get("Item")
+            if existing is None:
+                conflicting_order = self._load_order_item(order_id)
+                if conflicting_order is not None:
+                    raise OrderError(
+                        "IDEMPOTENCY_CONFLICT",
+                        "Assertion order ID is already bound to another request", 409
+                    ) from exc
+                raise
+            expected = ("ACTIVE", order_id, idempotency_hash, owner_id,
+                        consumer_id, tenant_id, operation, digest)
+            actual = tuple(existing.get(field) for field in
+                           ("state", "orderId", "idempotencyHash", "ownerId",
+                            "consumerId", "tenantId", "operation", "requestDigest"))
+            if actual != expected:
+                raise OrderError("IDEMPOTENCY_CONFLICT",
+                                 "Idempotency key is already bound to another request", 409) from exc
+            existing_order = self._load_order_item(order_id)
+            order_fields = ("ownerId", "consumerId", "ownerAssertionTenantId",
+                            "ownerAssertionOperation", "ownerAssertionRequestDigest",
+                            "ownerAssertionIdempotencyHash")
+            expected_order = (owner_id, consumer_id, tenant_id, operation,
+                              digest, idempotency_hash)
+            if existing_order is None or tuple(existing_order.get(field)
+                                               for field in order_fields) != expected_order:
+                raise OrderError("IDEMPOTENCY_CONFLICT",
+                                 "Idempotency binding does not match stored order", 409) from exc
+            return to_public_order(existing_order), False
 
     def mark_delivery_state(self, order_id: str, state: str) -> None:
         """Setzt den Zustellzustand nach einem Sendeversuch (MO-RC4-P02F).

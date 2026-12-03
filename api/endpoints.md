@@ -5,6 +5,7 @@
 | Methode | Pfad | Zweck |
 |---------|------|-------|
 | POST | `/orders` | Bestellung anlegen |
+| POST | `/delegated/orders` | RIS-delegierte Bestellung mit signierter Owner-Assertion anlegen |
 | GET | `/orders/{orderId}` | Bestellung abrufen |
 | GET | `/orders` | Bestellungen listen (paginiert) |
 | PATCH | `/orders/{orderId}/status` | Status einer Bestellung ändern |
@@ -183,7 +184,27 @@ Feld und wird mit **400 `VALIDATION_ERROR`** abgelehnt. Fehlt die verifizierte I
 Zusätzlich muss der Consumer aus dem Token ableitbar sein (`iss` + `client_id` bzw. `aud`);
 fehlt er, wird der Aufruf mit 401 abgelehnt (MO-RC4-P02A).
 
-### 2.2 `GET /orders/{orderId}`
+### 2.2 `POST /delegated/orders` (RIS-MO-OWNER/1)
+
+**Auth:** erforderlich (API Gateway `AWS_IAM`, SigV4). Diese additive Service-Route
+ändert `POST /orders` nicht und akzeptiert weder Cognito-User-JWT noch einen
+Client-Body als Identitätsquelle. Der API-Gateway-verifizierte IAM-Principal
+muss exakt auf einen konfigurierten Consumer abgebildet sein. Zusätzlich ist
+`X-RIS-Owner-Assertion` erforderlich; die RS256-Assertion wird gegen die
+konfigurierten öffentlichen RIS-Schlüssel, Issuer und Audience geprüft und an
+HTTP-Methode, exakten Pfad und kanonischen Body-Digest gebunden. Consumer in der
+Assertion muss zum Consumer-Mapping des SigV4-Principals passen; Owner und Actor
+stammen ausschließlich aus der verifizierten Assertion.
+
+Wiederholungen derselben Idempotency-Key/Owner/Consumer/Operation/Body-Bindung
+liefern die bereits gespeicherte Order zurück. Abweichende Bindungen konfligieren;
+Order und Idempotency-Binding werden atomar in derselben bestehenden Tabelle
+geschrieben. ERASE/ANONYMIZE ersetzen eine zugehörige Bindung atomar durch einen
+Tombstone, der nur den Idempotency-Key-Hash und den Erased-Status behält (weiterhin
+pseudonym, keine Owner-/Consumer-/Order-Felder). So stellt eine noch gültige
+Assertion gelöschte Daten nicht wieder her.
+
+### 2.3 `GET /orders/{orderId}`
 
 **Auth:** erforderlich.
 
@@ -200,7 +221,7 @@ fehlt er, wird der Aufruf mit 401 abgelehnt (MO-RC4-P02A).
 **und** `order.consumerId == verifizierter Consumer`. Legacy-Orders ohne vollständige
 Identität liefern 404 (fail-closed, keine Migration).
 
-### 2.3 `GET /orders`
+### 2.4 `GET /orders`
 
 **Auth:** erforderlich.
 
@@ -228,7 +249,7 @@ verifizierten Owners **und** Consumers (GSI2-Partition `SUBJECT#<sub>` plus
 Consumer-Prüfung). Fremde Orders erscheinen nicht. `nextToken` ist ein GSI2-Cursor;
 alte GSI1-Token werden mit **400 `VALIDATION_ERROR`** abgelehnt. Ohne Identität: **401**.
 
-### 2.4 `PATCH /orders/{orderId}/status`
+### 2.5 `PATCH /orders/{orderId}/status`
 
 **Auth:** erforderlich.
 

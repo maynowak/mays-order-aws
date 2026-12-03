@@ -15,7 +15,7 @@
     "ledger_contract_test_commit": "3b0bdbcc9db9dc3db5f215ee4112d0dcaa08b6ef"
   },
   "artifacts_sha256": {
-    "lambda/dist/lambda.zip": "fb531413775a131745aa94aeb4d3029597783b4dfca1fd5880e7dd41057a2da4"
+    "lambda/dist/lambda.zip": "26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d"
   },
   "active_ris_provider_pin": "db4f9e79980443de1cd3d5b688a33c0cf0eb771f",
   "ledger_default_enabled": false,

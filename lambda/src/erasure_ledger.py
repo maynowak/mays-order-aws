@@ -105,7 +105,9 @@ def build_transaction(
                     "REMOVE subjectId, consumerId, ownerType, ownerId, actorType, "
                     "actorId, identityVersion, identityVerification, gsi2pk, gsi2sk, "
                     "#result, #perr, #patt, gsi3pk, gsi3sk, #desc, #processing, "
-                    "#agent, #fingerprint, #work, #dispatch"
+                    "#agent, #fingerprint, #work, #dispatch, "
+                    "ownerAssertionTenantId, ownerAssertionOperation, "
+                    "ownerAssertionRequestDigest, ownerAssertionIdempotencyHash"
                 ),
                 "ConditionExpression": condition,
                 "ExpressionAttributeNames": {
@@ -158,7 +160,29 @@ def build_transaction(
             "ConditionExpression": "attribute_not_exists(pk)",
         }
     }
-    return {"TransactItems": [mutation, ledger_put]}
+    transaction_items = [mutation]
+    idempotency_hash = order.get("ownerAssertionIdempotencyHash")
+    if idempotency_hash is not None:
+        if (not isinstance(idempotency_hash, str)
+                or len(idempotency_hash) != 64
+                or any(char not in "0123456789abcdef" for char in idempotency_hash)):
+            raise ErasureLedgerError("Delegated idempotency reference is invalid")
+        # A hash-only, still-pseudonymous tombstone blocks a still-valid signed
+        # assertion from recreating an erased/anonymized order. It retains only
+        # the one-way idempotency digest in the partition key, never owner/order IDs.
+        transaction_items.append({
+            "Put": {
+                "TableName": order_table,
+                "Item": _item_attributes({
+                    "pk": f"IDEMPOTENCY#{idempotency_hash}",
+                    "sk": "#OWNER_ASSERTION",
+                    "state": "ERASED",
+                }),
+                "ConditionExpression": "attribute_exists(pk)",
+            }
+        })
+    transaction_items.append(ledger_put)
+    return {"TransactItems": transaction_items}
 
 
 class DynamoDBErasureLedger:

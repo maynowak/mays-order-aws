@@ -40,6 +40,18 @@ aufrufende Dienst den Consumer kryptografisch delegiert hat; der interne
 Aufrufer bleibt für die vertrauenswürdige Kontextbildung verantwortlich.
 Details und lokale Tests: [`MO-PRIVACY-CONSUMER-SCOPE-FIX-01`](../reports/MO-PRIVACY-CONSUMER-SCOPE-FIX-01.md).
 
+Für RIS-bestellte Orders ist im lokalen DSGVO-Kandidaten die additive Route
+`POST /delegated/orders` vorgesehen. Sie verlangt API-Gateway `AWS_IAM`/SigV4,
+eine exakte Principal-zu-Consumer-Zuordnung und eine RS256-Assertion, die Owner,
+Actor, Operation, Methode, Pfad und Body bindet. Die bestehende
+`POST /orders`-Route bleibt Cognito-JWT-geschützt. Order und Replay-Bindung
+werden atomar geschrieben; nach Erasure bleibt nur ein Idempotency-Key-Hash-
+Tombstone (pseudonym, keine Owner-/Consumer-/Order-Felder). Die lokale Lambda-
+Suite ist mit 600 Tests grün; der exact-candidate XRepo-Lauf ist wegen der
+absichtlich geänderten Arbeitskopie provenance-blocked. Das ist weder
+Integrationsabnahme noch Deployment-/Aktivierungsfreigabe. Details:
+[`MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02`](../reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02.md).
+
 Technische Funktionen können Betreiberpflichten unterstützen, bestimmen aber
 nicht automatisch:
 

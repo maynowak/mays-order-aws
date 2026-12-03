@@ -1,5 +1,23 @@
 # Project Status — May's Orders
 
+## RIS delegated-owner follow-up (2026-12-03; local, not activated)
+
+On the full DSGVO candidate based at `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`,
+added the separate `POST /delegated/orders` SigV4 route, RS256 owner assertion
+validation, exact IAM-principal-to-consumer binding, atomic order/idempotency
+write, and hash-only erasure tombstone. Ordinary `POST /orders` remains
+Cognito-JWT protected. Lambda regression: **600 passed**; deterministic ZIP
+build passed (70,770 bytes, SHA-256
+`26bef41399a9692433728a343a6005ff1e3d6ba776a7fc57fff39539aebd555d`). The
+official XRepo runner was **BLOCKED** because the candidate checkout has local
+edits and exact provenance requires a clean `0709a7e` checkout. A separate
+process-isolated run of the exact 16-node allowlist against the modified source
+passed **16/16**; this is not official provenance acceptance. The unfiltered
+contract profile had 137 pass / 3 addition-agent return-shape failures outside
+that allowlist. No pin activation, deployment, AWS mutation, or Main merge.
+See the existing `docs/reports/MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02.md`
+and `docs/reports/MO-RIS-MO-OWNER-IMPLEMENTATION-01.md` task follow-up sections.
+
 ## Current checkpoint (2026-12-03)
 
 `MO-DSGVO-PROVIDER-CANDIDATE-CONSOLIDATION-02` is IN PROGRESS on
