@@ -76,6 +76,10 @@ VARIABLE_MODULES: Dict[str, List[str]] = {
     "additional_environment": ["lambda"],
     "enable_agent_transport": ["agent_transport"],
     "ris_result_producer_role_arns": ["agent_transport"],
+    # DSGVO ledger feature is opt-in and its inputs are consumed by the
+    # DynamoDB, IAM and Lambda modules in custom module selections.
+    "erasure_ledger_enabled": ["dynamodb", "iam", "lambda"],
+    "erasure_ledger_hmac_secret_arn": ["iam", "lambda"],
     "dashboard_enabled": ["monitoring"],
     "alarm_period_seconds": ["monitoring"],
     "alarm_evaluation_periods": ["monitoring"],

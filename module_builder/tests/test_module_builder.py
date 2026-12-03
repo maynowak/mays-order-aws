@@ -334,7 +334,7 @@ class TestGeneratedProject(unittest.TestCase):
             self.assertNotIn("mays-order-aws", text, f"Repo-Referenz in {tf_file}")
         # Modul-Quellen bleiben relativ:
         main_tf = (self.target / "terraform" / "main.tf").read_text()
-        self.assertIn('source       = "./modules/dynamodb"', main_tf)
+        self.assertRegex(main_tf, r'source\s*=\s*"\./modules/dynamodb"')
 
     def test_lambda_artifact_hashes_match_source(self):
         import hashlib
@@ -484,6 +484,7 @@ class TestModuleSelectionB1(unittest.TestCase):
             outs = set(re.findall(r'^output\s+"([a-z_]+)"',
                 (target / "terraform" / "outputs.tf").read_text(), re.M))
             self.assertEqual(outs, {"dynamodb_table_name", "dynamodb_table_arn",
+                                    "erasure_ledger_table_name", "erasure_ledger_table_arn",
                                     "mo_version"})
 
     def test_valid_combination_lambda_chain(self):
@@ -508,6 +509,7 @@ class TestModuleSelectionB1(unittest.TestCase):
                 (target / "terraform" / "outputs.tf").read_text(), re.M))
             self.assertEqual(outs, {
                 "dynamodb_table_name", "dynamodb_table_arn",
+                "erasure_ledger_table_name", "erasure_ledger_table_arn",
                 "iam_handler_role_name", "iam_handler_role_arn",
                 "lambda_function_name", "lambda_function_arn", "lambda_invoke_arn",
                 # Neu seit MODULE-CONTRACT-01: Queue-Outputs referenzieren module.sqs
@@ -584,7 +586,7 @@ class TestModuleSelectionB1(unittest.TestCase):
             target = Path(tmp) / "with-sqs"
             self._build(target, ["dynamodb", "sqs", "iam"])
             main_tf = (target / "terraform" / "main.tf").read_text()
-            self.assertIn("sqs_queue_arn      = module.sqs.queue_arn", main_tf)
+            self.assertRegex(main_tf, r"sqs_queue_arn\s*=\s*module\.sqs\.queue_arn")
             self.assertRegex(main_tf, r"sqs_enabled\s*=\s*true")
 
     def test_sqs_outputs_dropped_without_sqs_module(self):
@@ -598,6 +600,7 @@ class TestModuleSelectionB1(unittest.TestCase):
             self.assertNotIn("module.sqs", outputs_text)
             names = set(re.findall(r'^output\s+"([a-z_]+)"', outputs_text, re.M))
             self.assertEqual(names, {"dynamodb_table_name", "dynamodb_table_arn",
+                                     "erasure_ledger_table_name", "erasure_ledger_table_arn",
                                      "iam_handler_role_name", "iam_handler_role_arn",
                                      "mo_version"})
 
@@ -974,7 +977,6 @@ class TestOrdersServiceModule(unittest.TestCase):
             "sqs_max_receive_count",
             "additional_environment", "enable_agent_transport",
             "ris_result_producer_role_arns",
-            "privacy_secret_enabled", "privacy_kms_key_arn",
             "erasure_ledger_enabled", "erasure_ledger_hmac_secret_arn",
         })
         text = (self.target / "variables.tf").read_text()
@@ -1011,7 +1013,7 @@ class TestOrdersServiceModule(unittest.TestCase):
         # Alle Referenzen bleiben im Vertragsbestand
         refs = set(re.findall(r"module\.([a-z_]+)", outputs_text))
         self.assertTrue(refs.issubset({"api", "cognito", "dynamodb", "iam",
-                                       "lambda", "privacy_secret", "sqs", "sqs_worker", "agent_transport"}))
+                                       "lambda", "sqs", "sqs_worker", "agent_transport"}))
 
     def test_iam_sqs_gate_contract(self):
         """GAP-06: beide counts hängen NUR am booleschen Gate; der ARN bleibt
@@ -1064,7 +1066,6 @@ class TestOrdersServiceModule(unittest.TestCase):
             "sqs_max_receive_count",
             "additional_environment", "enable_agent_transport",
             "ris_result_producer_role_arns",
-            "privacy_secret_enabled", "privacy_kms_key_arn",
             "erasure_ledger_enabled", "erasure_ledger_hmac_secret_arn",
         })
 
@@ -1358,13 +1359,13 @@ class TestExternalCognitoIntegration(unittest.TestCase):
 
     def test_tags_preserved(self):
         """11) Bestehende Tags bleiben erhalten (local.default_tags)."""
-        self.assertEqual(len(re.findall(r"tags\s*=\s*local\.default_tags", self._main())), 8)
+        self.assertEqual(len(re.findall(r"tags\s*=\s*local\.default_tags", self._main())), 9)
 
     def test_output_names_and_external_safe_values(self):
-        """12) 20 Output-Namen (19 Bestand + sqs_queue_name/GAP-02) + EXTERNAL-sichere Werte."""
+        """Output-Namen plus EXTERNAL-sichere Werte, including ledger outputs."""
         outputs = self._outputs()
         names = set(re.findall(r'^output\s+"([a-z_]+)"', outputs, re.M))
-        self.assertEqual(len(names), 24)
+        self.assertEqual(len(names), 27)
         self.assertIn("sqs_queue_name", names)
         self.assertIn("mo_version", names)
         # Modus-sichere Wertformen:

@@ -92,12 +92,11 @@ ORDERS_SERVICE_MODULES: List[str] = [
     "dynamodb",
     "iam",
     "lambda",
-    "privacy_secret",
     "sqs",
     "sqs_worker",
 ]
 
-# Modul-Eingaben des Orders-Service-Vertrags (auditiert, WP4): die 7 Module
+# Modul-Eingaben des Orders-Service-Vertrags (auditiert, WP4): die Vertragsmodule
 # verbrauchen genau diese Root-Variablen (aws_region entfällt — Region liefert
 # der Provider des aufrufenden Projekts; Seed-/Backup-/Alarm-Variablen entfallen,
 # da die zugehörigen Bestandteile nicht Vertragsbestandteil sind).
@@ -123,8 +122,6 @@ ORDERS_SERVICE_VARIABLES: List[str] = [
     "additional_environment",
     "enable_agent_transport",
     "ris_result_producer_role_arns",
-    "privacy_secret_enabled",
-    "privacy_kms_key_arn",
     "erasure_ledger_enabled",
     "erasure_ledger_hmac_secret_arn",
 ]
