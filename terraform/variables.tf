@@ -173,7 +173,11 @@ variable "additional_environment" {
       !startswith(upper(key), "PRIVACY_") &&
       !startswith(upper(key), "COGNITO_") &&
       !startswith(upper(key), "ORDER_RESULT_") &&
-      !contains(["SQS_QUEUE_URL", "LAMBDA_TASK_ROOT", "LAMBDA_RUNTIME_DIR", "PATH", "TZ", "LANG", "PYTHONPATH", "PYTHONHOME"], upper(key))
+      !contains([
+        "SQS_QUEUE_URL", "LAMBDA_TASK_ROOT", "LAMBDA_RUNTIME_DIR",
+        "PATH", "TZ", "LANG", "HOME", "LD_LIBRARY_PATH", "NODE_PATH",
+        "PYTHONPATH", "PYTHONHOME", "X_AMZN_TRACE_ID"
+      ], upper(key))
     ])
     error_message = "additional_environment must not override reserved AWS, Orders, Privacy, Cognito, Result, or runtime variables."
   }
