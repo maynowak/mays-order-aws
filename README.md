@@ -102,6 +102,17 @@ python3 -m module_builder upgrade --project ./generated/my-orders --dry-run
 python3 -m module_builder upgrade --project ./generated/my-orders --apply
 ```
 
+The generated `module-builder.manifest.json` records the source commit, per-artifact
+SHA-256 values and written files; repeated builds of the same input are byte-identical.
+
+**Contract rules:** Orders is the authoritative builder source; generated consumer modules
+are regenerable artifacts. Variable-default transforms (project name, IAM boundary) are
+applied block-locally and fail closed on missing/ambiguous/multi-line defaults — neighbouring
+defaults such as the erasure-ledger HMAC stay untouched. Lambda ZIP integrity is a mandatory
+build gate (every `lambda/src/*.py` must be present byte-identically); stale or manipulated
+archives are rejected, and historical artifacts are never retro-fitted with manifests.
+Regenerate in empty staging via the canonical packaging process, then run
+`fmt -check` / `init -backend=false` / `validate`. Consumer pins are managed by the consumer team.
 The generated `module-builder.manifest.json` records file fingerprints and artifact
 hashes. Upgrade classification distinguishes safe updates from user-owned or modified
 files. Existing `*.tfvars`, `.env*` files and user changes are not overwritten.

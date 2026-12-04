@@ -427,6 +427,7 @@ Rein registrativ (Dateiname → Pfad); inhaltliche Quelle bleibt die jeweilige D
 - MO-AWS-STANDARD-LIFECYCLE-QA-03D → docs/reports/MO-AWS-STANDARD-LIFECYCLE-QA-03-FINAL-REPORT.md (S9 destroy 58/58; S11 residual 0; limits)
 - MAYS-AWS-QA-COST-AND-LIFECYCLE-POLICY-01 → docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md §14/§14.1 + AGENTS.md (ephemeral QA policy; ris-dev persistent, ris-dev2 ephemeral)
 - MO-INSTALLER-FINAL-INTEGRATION-04 → docs/reports/MO-INSTALLER-FINAL-INTEGRATION-04.md (QA-03 + policy integrated into PR #22; final gates)
+- MO-RIS-XREPO-BUILDER-CONSOLIDATION-04 → docs/reports/MO-RIS-XREPO-BUILDER-CONSOLIDATION-04.md + docs/handover/RIS-MODULE-BUILDER-INTEGRATION-HANDSON.md (B10 block-local variable defaults, B11 artifact integrity/provenance, docs upgrade, RIS handover)
 - MO-RC4-P00-B → docs/reports/MO-RC4-P00-B-SECRET-PROVIDER-FOUNDATION.md + lambda/src/secret_provider.py + lambda/src/order_service.py + lambda/tests/test_secret_provider.py + lambda/dist/lambda.zip (P00-B SecretProvider Foundation: ENV-Default gekapselt, AWS_MANAGED-/APP_MANAGED-Konfigurationsverträge, Runtime-Fetch-Adapter mit injiziertem Fetcher, Cache, Fail-closed-Fehlerklassen, Redaction, keine Request-Provider-Auswahl; Lambda 379, Installer 669, Builder 128, E2E lokal 32 = 1.208 PASS + 28 Seed; Gate-Commits c2708ba/cb93cc2/c2bdab7/2f405be/c53f7f7; Feature-Branch nicht gemerged; keine AWS-/Terraform-/RIS-Änderung, kein Push/Tag/Deploy)
 
 
@@ -2263,3 +2264,13 @@ Report prepared for commit and push.
 - **Main CI:** run `47090122463` success (CodeQL Analysis/python, Dependency Change Detection, Installer Unit Tests, Security Gate).
 - **Handover to RIS:** final Orders main `94b2b39…`; B5+B4 integrated; evidence: 136 builder tests, both presets validate, installer 780 OK/2 skipped, lambda 456 OK, fail-closed audit verified, RIS branch-07d contract tests 24 PASS; F1 ticket; RIS wrapper end-to-end remains open (RIS-owned, pin upgrade forbidden here).
 - **Not done:** no RIS source change, no RIS pin upgrade, no RIS merge, no further builder changes, no version/tag/release change, no AWS/Terraform/deployment.
+
+## 2026-12-04 — MO-RIS-XREPO-BUILDER-CONSOLIDATION-04 (B10+B11)
+
+- **Status:** `ORDERS MODULE BUILDER — HMAC FIX CONSOLIDATED — ARTIFACT INTEGRITY VERIFIED — DOCUMENTATION UPDATED — READY FOR OWNER REVIEW`. Report: `docs/reports/MO-RIS-XREPO-BUILDER-CONSOLIDATION-04.md`; Hands-on: `docs/handover/RIS-MODULE-BUILDER-INTEGRATION-HANDSON.md` (CANDIDATE — NOT FOR PIN ACTIVATION).
+- **Preflight:** `origin/main` `bfa5a84…` (no drift); B4/B5 present (PR #25/#26); no integration worktree with the HMAC fix found (all clean); no foreign worktree/lockfile adopted.
+- **B10 (`77b2c00`):** reproduced the defect with a synthetic HMAC contract variable (generated HMAC default became `null`); replaced the file-wide boundary regex with `_replace_variable_default` (block-local via `_split_blocks`, literal-only, fail-closed, idempotent); `project_name` uses the same helper. 12 regressions (null/ARN boundary, HMAC `""`, neighbours, order, multiline, idempotency, fail-closed, integration build). Builder suite 148 at this commit.
+- **B11 (`90cb6cb`):** reproduced the candidate failure on `feature/mo-dsgvo-final-verification-01` (tracked ZIP stale vs all 13 sources → fail-closed); main ZIP valid and byte-reproducible (two canonical builds `90eb668d…`); added 3 tests (tampered ZIP fail-closed, manifest hash = file hash, repeated-build provenance). No artifact change needed on main; no gate disabled.
+- **Gates:** builder **151 PASS**; `orders-service`/`complete` `fmt -init/validate` PASS in empty staging; installer **780 OK/2 skipped**; lambda **456 OK**; compileall/fmt PASS; contract invariants (privacy strip, outputs filter, parity, self-contained wiring) green.
+- **Docs (`d3edcbc`, `a51c051`):** wiki/README binding rules (Orders authoritative source, regenerable consumer modules, block-local transforms, untouched defaults, mandatory ZIP gate, no retroactive manifests, empty staging, consumer-owned pins), manifest/provenance, HMAC/boundary; report + RIS hands-on.
+- **G:** Draft PR **#27**; CI **6/6** on `a51c051` (run `47309859120`). No main merge, no RIS change, no pin upgrade, no version/tag/release, no AWS/Terraform apply.

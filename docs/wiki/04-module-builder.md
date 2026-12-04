@@ -102,6 +102,56 @@ Versionsnummer des Builders allein ableiten: Das Repository unterscheidet
 Release-Label, Builder-Version, Installer-Version und Deployment-/Teststack-
 Version.
 
+## Verbindliche Regeln für generierte Module (B5/B10/B11)
+
+1. **Orders ist die verbindliche Builder-Quelle.** Das Source-Repository
+   `maynowak/mays-order-aws` besitzt Katalog, Presets, Vertrag und
+   Artefakt-Gate. Es gibt keine zweite Builder-Definition in Consumer-Repos.
+2. **Generierte Consumer-Module sind regenerierbare Artefakte.** Zielordner
+   werden aus der Quelle neu gebaut; handgeschriebene Änderungen am generierten
+   Modul sind keine Quelle der Wahrheit.
+3. **Variablen-Transformationen erfolgen blocklokal.** Default-Änderungen
+   (Projektname, IAM-Permissions-Boundary) werden ausschließlich im jeweiligen
+   `variable "<name>"`-Block angewendet (HCL-Block-Splitter), nie dateiweit.
+   Fehlende, mehrdeutige oder nicht-literale Defaults brechen fail-closed ab.
+4. **Nicht betroffene Defaults bleiben unverändert.** Insbesondere der
+   Erasure-Ledger-HMAC-Default (`""`) und benachbarte Variablen dürfen durch
+   eine Boundary-Neutralisierung nicht verändert werden. Die Transformation ist
+   idempotent.
+5. **Lambda-ZIP-Integrität ist ein verpflichtendes Build-Gate.** Der Builder
+   akzeptiert nur ZIPs, die jedes `lambda/src/*.py` byte-identisch enthalten
+   (`_verify_lambda_artifact`). Das Gate wird nicht deaktiviert; veraltete oder
+   manipulierte Artefakte brechen fail-closed ab.
+6. **Historische Artefakte werden nicht nachträglich legitimiert.** Es werden
+   keine Manifeste für alte ZIPs „passend" erzeugt. Reproduzierbarkeit wird
+   durch einen kanonischen Rebuild aus der Quelle nachgewiesen.
+7. **Regeneration erfolgt in leerem Staging mit anschließender Validierung.**
+   Frischer Zielordner, kanonischer Packaging-Prozess
+   (`cd lambda && python3 build_zip.py`), danach
+   `terraform fmt -check` / `init -backend=false` / `validate`.
+8. **Consumer-Pins verwaltet das jeweilige Consumer-Team.** Der Builder liefert
+   Commit-Hinweise im Manifest; ein Pin-Upgrade im Consumer-Repo ist dortige
+   Verantwortung und nicht Teil eines Orders-Builds.
+
+## Manifest und Provenance
+
+`module-builder.manifest.json` enthält `source.commit` (Builder-Quellstand),
+`artifacts_sha256` je Artefakt und `files_written`. Das Manifest ist identisch
+über wiederholte Builds (ausgenommen zeitabhängige Felder); ein Artefakt-Hash
+im Manifest muss zur erzeugten Datei passen. Das Manifest ist **kein** Ersatz
+für die ZIP-Integritätsprüfung und darf nicht nachträglich erzeugt werden, um
+ein altes Artefakt zu rechtfertigen.
+
+## HMAC- und IAM-Boundary-Vertrag (generiertes Orders-Service-Modul)
+
+- `lambda_execution_boundary` erhält im generierten Modul `default = null`
+  (keine kontospezifische ARN); Consumer können eine Boundary explizit setzen.
+- Ein Erasure-Ledger-HMAC-Default (`erasure_ledger_hmac_secret_arn = ""`) bleibt
+  unverändert, wenn er im Variablenvertrag des Builds enthalten ist.
+- Beide Regeln werden durch Regressionstests abgesichert (blocklokale
+  Transformation, unveränderte Nachbarvariablen, Reihenfolge, mehrzeilige
+  Blöcke, Idempotenz, fail-closed bei mehrdeutigen Blöcken).
+
 ## Was der Builder nicht macht
 
 - Kein AWS-Deployment, kein `terraform apply`, kein State-Zugriff.
