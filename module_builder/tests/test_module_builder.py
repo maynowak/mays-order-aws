@@ -19,6 +19,7 @@ from module_builder import __version__
 from module_builder.builder import (
     build,
     substitute_project_name,
+    _replace_variable_default,
     validate_project_name,
     _extract_terraform_block,
 )
@@ -139,6 +140,189 @@ class TestArtifactIntegrityGate(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 _verify_lambda_artifact(root)
 
+
+class TestVariableDefaultBlockLocal(unittest.TestCase):
+    """B10: Variablen-Transformationen muessen blocklokal bleiben.
+
+    Regression: der dateiweite Regex zur IAM-Boundary-Neutralisierung lief bei
+    `default = null` ueber das Blockende hinaus und setzte den Default der
+    naechsten Variable (Erasure-Ledger-HMAC `""`) auf `null`.
+    """
+
+    def _source_with_hmac(self, tmp: str) -> Path:
+        src = Path(tmp) / "src"
+        shutil.copytree(
+            REPO_ROOT / "terraform",
+            src / "terraform",
+            ignore=shutil.ignore_patterns(".terraform", "__pycache__"),
+        )
+        shutil.copytree(
+            REPO_ROOT / "lambda",
+            src / "lambda",
+            ignore=shutil.ignore_patterns(".terraform", "__pycache__", "dist"),
+        )
+        (src / "lambda" / "dist").mkdir(parents=True)
+        shutil.copy2(REPO_ROOT / "lambda" / "dist" / "lambda.zip",
+                     src / "lambda" / "dist" / "lambda.zip")
+        variables = src / "terraform" / "variables.tf"
+        variables.write_text(
+            variables.read_text()
+            + '\nvariable "erasure_ledger_hmac_secret_arn" {\n'
+            + '  description = "synthetic HMAC container ARN"\n'
+            + '  type        = string\n'
+            + '  default     = ""\n}\n',
+            encoding="utf-8",
+        )
+        main_tf = src / "terraform" / "main.tf"
+        text = main_tf.read_text()
+        assert 'module "iam" {' in text
+        main_tf.write_text(
+            text.replace(
+                'module "iam" {',
+                'module "iam" {\n  erasure_ledger_hmac_secret_arn = var.erasure_ledger_hmac_secret_arn',
+                1,
+            ),
+            encoding="utf-8",
+        )
+        return src
+
+    @staticmethod
+    def _defaults(module_dir: Path) -> dict:
+        text = (module_dir / "variables.tf").read_text()
+        result = {}
+        for match in re.finditer(r'variable "([a-z0-9_]+)" \{(.*?)\n\}', text, re.S):
+            default = re.search(r'default\s*=\s*(.+)', match.group(2))
+            if default:
+                result[match.group(1)] = default.group(1).strip()
+        return result
+
+    @staticmethod
+    def _build_with_hmac_contract(source: Path, target: Path) -> None:
+        """Baut mit erweitertem Vertrag (simuliert DSGVO-Ledger-Variable)."""
+        from module_builder import spec as spec_module
+        from module_builder.builder import build_module
+
+        original = list(spec_module.ORDERS_SERVICE_VARIABLES)
+        try:
+            spec_module.ORDERS_SERVICE_VARIABLES = original + [
+                "erasure_ledger_hmac_secret_arn"
+            ]
+            build_module(target, "qa-hmac", source_root=source)
+        finally:
+            spec_module.ORDERS_SERVICE_VARIABLES = original
+
+    def test_hmac_default_is_preserved_when_boundary_is_null(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = self._source_with_hmac(tmp)
+            target = Path(tmp) / "out"
+            self._build_with_hmac_contract(source, target)
+            defaults = self._defaults(target)
+            self.assertEqual(defaults["erasure_ledger_hmac_secret_arn"], '""')
+            self.assertEqual(defaults["lambda_execution_boundary"], "null")
+
+    def test_neighbouring_defaults_stay_unchanged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = self._source_with_hmac(tmp)
+            target = Path(tmp) / "out"
+            self._build_with_hmac_contract(source, target)
+            defaults = self._defaults(target)
+            self.assertEqual(defaults["deployment_version"], '"0.1.0"')
+            self.assertEqual(defaults["monitoring_enabled"], "true")
+            self.assertEqual(defaults["log_retention_days"], "7")
+
+class TestReplaceVariableDefaultUnit(unittest.TestCase):
+    """B10: blocklokale Default-Ersetzung, fail-closed und idempotent."""
+
+    @staticmethod
+    def _hcl(defaults: list) -> str:
+        parts = []
+        for name, value in defaults:
+            parts.append(
+                'variable "%s" {\n  description = "x"\n  type = string\n'
+                '  default = %s\n}' % (name, value)
+            )
+        return "\n\n".join(parts) + "\n"
+
+    def test_boundary_already_null_is_unchanged(self):
+        src = self._hcl([("lambda_execution_boundary", "null"),
+                         ("erasure_ledger_hmac_secret_arn", '""')])
+        out = _replace_variable_default(src, "lambda_execution_boundary", "null")
+        self.assertEqual(out, src)
+
+    def test_boundary_arn_default_is_neutralised(self):
+        src = self._hcl([("lambda_execution_boundary",
+                          '"arn:aws:iam::240571105849:policy/boundary"'),
+                         ("erasure_ledger_hmac_secret_arn", '""')])
+        out = _replace_variable_default(src, "lambda_execution_boundary", "null")
+        self.assertIn("default = null", out)
+        self.assertIn('default = ""', out)  # HMAC unverändert
+
+    def test_hmac_default_stays_empty_string(self):
+        src = self._hcl([("lambda_execution_boundary", "null"),
+                         ("erasure_ledger_hmac_secret_arn", '""')])
+        out = _replace_variable_default(src, "lambda_execution_boundary", "null")
+        block = out.split('variable "erasure_ledger_hmac_secret_arn"')[1]
+        self.assertIn('default = ""', block)
+        self.assertNotIn("default = null", block)
+
+    def test_neighbouring_defaults_unchanged(self):
+        src = self._hcl([("deployment_version", '"0.1.0"'),
+                         ("lambda_execution_boundary", "null"),
+                         ("monitoring_enabled", "true"),
+                         ("log_retention_days", "7")])
+        out = _replace_variable_default(src, "lambda_execution_boundary", "null")
+        self.assertEqual(out, src)
+
+    def test_reversed_order_does_not_touch_hmac(self):
+        src = self._hcl([("erasure_ledger_hmac_secret_arn", '""'),
+                         ("lambda_execution_boundary", "null")])
+        out = _replace_variable_default(src, "lambda_execution_boundary", "null")
+        self.assertEqual(out, src)
+        self.assertIn('default = ""', out)
+
+    def test_multiline_variable_definition_is_supported(self):
+        src = (
+            'variable "lambda_execution_boundary" {\n'
+            '  description = "multi\n  line\n  description"\n'
+            '  type        = string\n'
+            '  default     = null\n'
+            '  validation {\n'
+            '    condition     = var.lambda_execution_boundary == null\n'
+            '    error_message = "x"\n'
+            '  }\n'
+            '}\n\n'
+            'variable "erasure_ledger_hmac_secret_arn" {\n'
+            '  default = ""\n}\n'
+        )
+        out = _replace_variable_default(src, "lambda_execution_boundary", "null")
+        self.assertEqual(out, src)
+        self.assertIn("multi\n  line", out)
+
+    def test_transformation_is_idempotent(self):
+        src = self._hcl([("lambda_execution_boundary",
+                          '"arn:aws:iam::240571105849:policy/boundary"')])
+        once = _replace_variable_default(src, "lambda_execution_boundary", "null")
+        twice = _replace_variable_default(once, "lambda_execution_boundary", "null")
+        self.assertEqual(once, twice)
+        self.assertEqual(once.count("default = null"), 1)
+
+    def test_missing_variable_fails_closed_when_required(self):
+        src = self._hcl([("other", '"x"')])
+        with self.assertRaises(SystemExit):
+            _replace_variable_default(src, "lambda_execution_boundary", "null")
+
+    def test_ambiguous_variable_fails_closed(self):
+        src = self._hcl([("lambda_execution_boundary", "null")]) * 2
+        with self.assertRaises(SystemExit):
+            _replace_variable_default(src, "lambda_execution_boundary", "null")
+
+    def test_non_literal_default_fails_closed(self):
+        src = (
+            'variable "lambda_execution_boundary" {\n'
+            '  default = var.something\n}\n'
+        )
+        with self.assertRaises(SystemExit):
+            _replace_variable_default(src, "lambda_execution_boundary", "null")
 
 class TestGeneratedProject(unittest.TestCase):
     """Vollständiger Build gegen das echte Repo-Quellverzeichnis."""

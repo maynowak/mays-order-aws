@@ -320,18 +320,69 @@ def _filter_named_blocks(
     return kept
 
 
-def substitute_project_name(variables_tf_text: str, project_name: str) -> str:
-    """Replace the default value inside variable "project_name"."""
-    pattern = re.compile(
-        r'(variable\s+"project_name"\s*\{[\s\S]*?default\s*=\s+)"mays-orders"'
-    )
-    new_text, count = pattern.subn(rf'\g<1>"{project_name}"', variables_tf_text, count=1)
-    if count != 1:
+def _replace_variable_default(
+    variables_tf_text: str,
+    variable: str,
+    new_default: str,
+    *,
+    required: bool = True,
+) -> str:
+    """Ersetzt den `default`-Wert GENAU EINER Variable — blocklokal.
+
+    B10 (MO-RIS-XREPO-BUILDER-CONSOLIDATION-04): Die frühere, dateiweite
+    Regular Expression lief über Blockgrenzen hinaus, wenn der Zielblock keinen
+    quoted Default besaß (z. B. `lambda_execution_boundary { default = null }`)
+    und traf dann den Default der NÄCHSTEN Variable (Erasure-Ledger-HMAC `""`).
+
+    Regeln:
+    - Es muss genau ein `variable "<name>"`-Block existieren (sonst fail-closed
+      bzw. unverändert bei ``required=False``).
+    - Der Default muss ein einzeiliges Literal sein (`null`, bool, Zahl, String);
+      mehrzeilige/nicht-literale Defaults brechen fail-closed ab.
+    - Die Transformation ist idempotent und ändert nur den Default-Wert des
+      Zielblocks; Kommentare, Beschreibungen, Validierungen und benachbarte
+      Variablen bleiben unverändert.
+    """
+    blocks = _split_blocks(variables_tf_text)
+    matches = [
+        index
+        for index, block in enumerate(blocks)
+        if block.get("kind") == "variable" and block.get("name") == variable
+    ]
+    if len(matches) != 1:
+        if not required:
+            return variables_tf_text
         _fail(
-            "Konnte den default-Wert von variable \"project_name\" in "
-            "variables.tf nicht sicher ersetzen (Muster nicht gefunden)."
+            f"variable \"{variable}\" muss genau einmal vorkommen "
+            f"(gefunden: {len(matches)}) — fail-closed."
         )
-    return new_text
+    index = matches[0]
+    block_text = blocks[index]["text"]
+    default_match = re.search(r"(?m)^(\s*default\s*=\s*)(.+)$", block_text)
+    if default_match is None:
+        _fail(f"variable \"{variable}\" hat keinen default-Wert — fail-closed.")
+    value = default_match.group(2).strip()
+    if re.fullmatch(r'null|true|false|"[^"]*"|-?[0-9]+(?:\.[0-9]+)?', value) is None:
+        _fail(
+            f"variable \"{variable}\": default ist kein einzeiliges Literal "
+            f"({value[:40]!r}) — fail-closed."
+        )
+    if value == new_default:
+        return variables_tf_text
+    updated_text = (
+        block_text[: default_match.start(2)]
+        + new_default
+        + block_text[default_match.end(2):]
+    )
+    blocks[index] = dict(blocks[index], text=updated_text)
+    return _render_blocks(blocks)
+
+
+def substitute_project_name(variables_tf_text: str, project_name: str) -> str:
+    """Replace the default value inside variable "project_name" (blocklokal)."""
+    return _replace_variable_default(
+        variables_tf_text, "project_name", f'"{project_name}"'
+    )
 
 
 def _sha256(path: Path) -> str:
@@ -1124,14 +1175,11 @@ def build_module(
     # IAM Portabilität (MAYS-ORDERS-MODULE-IAM-PORTABILITY-FIX-01):
     # Im generierten Orders-Service-Modul darf keine konto-spezifische
     # Permissions Boundary als Default übernommen werden. Der Default wird
-    # auf null gesetzt; die Root-Installation behält den konto-spezifischen
-    # Default über terraform/variables.tf.
-    import re as _re
-    variables_text = _re.sub(
-        r'(variable "lambda_execution_boundary" \{[\s\S]*?default\s*=\s*)".*?"',
-        r'\1null',
-        variables_text,
-        count=1,
+    # ausschließlich im `lambda_execution_boundary`-Block auf null gesetzt
+    # (B10: blocklokal, keine dateiweite Regex); die Root-Installation behält
+    # den konto-spezifischen Default über terraform/variables.tf.
+    variables_text = _replace_variable_default(
+        variables_text, "lambda_execution_boundary", "null"
     )
     # EXTERNAL-Cognito-Vertragsvariable (generiert, nicht Stamm-Bestand):
     # null = MANAGED (Standard), Objekt = EXTERNAL; fail-closed-Validierung.
