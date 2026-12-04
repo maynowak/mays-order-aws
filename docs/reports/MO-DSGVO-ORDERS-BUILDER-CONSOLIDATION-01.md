@@ -34,7 +34,9 @@ Die Quellvalidierung blockiert reservierte Runtime-Keys, einschließlich
   `terraform init -backend=false` und `terraform validate` PASS.
 - Candidate-Branch gepusht; B10/B11, Test-Fix und Runtime-Key-Schutz sind committed.
 - RIS-Wrapper hat Candidate-ID/sauberen Commit geprüft und das patch-freie
-  Modul installiert; Contract, Outputs, SQS-IAM-Gate, fmt/init/validate PASS.
+  Modul installiert; Contract, 26 Outputs, acht Moduladressen und sämtliche
+  Resource-/Data-Adressen der gewählten Module sind paritätisch, SQS-IAM-Gate,
+  fmt/init/validate PASS.
 - RIS Root Terraform: `fmt -check -recursive`, `init -backend=false` und
   `validate` erfolgreich; Terraform meldet vorhandene Deprecated-Argument-
   Warnungen. RIS Transport-Output-Tests: 18 PASS.
