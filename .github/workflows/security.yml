@@ -261,6 +261,30 @@ jobs:
   # Offline installer regression gate. No AWS credentials, no Terraform apply.
   # Terraform-binary-dependent tests skip themselves when the binary is absent.
   # Evidence: MO-INSTALLER-FINAL-CONSOLIDATION-02 (plan/run/metadata contract).
+  module-builder-tests:
+    name: Module Builder Unit Tests (Linux)
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Rebuild canonical artifacts and run builder regressions
+        run: |
+          set -euo pipefail
+          python3 lambda/build_zip.py
+          python3 lambda/build_cognito_backup_zip.py
+          git diff --exit-code -- lambda/dist/lambda.zip lambda/dist/cognito_backup.zip
+          python3 -m unittest module_builder.tests.test_module_builder -v
+
   installer-tests:
     name: Installer Unit Tests
     if: github.event_name == 'push' || github.event_name == 'pull_request'

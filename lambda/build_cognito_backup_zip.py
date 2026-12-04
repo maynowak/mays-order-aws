@@ -59,8 +59,14 @@ def build() -> None:
         for source, arcname in entries:
             info = zipfile.ZipInfo(arcname, date_time=ZIP_DATE_TIME)
             info.external_attr = 0o644 << 16
-            info.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(info, source.read_bytes())
+            # Normalize Windows CRLF checkouts to canonical LF bytes.
+            # Stored entries avoid zlib-version-dependent DEFLATE streams;
+            # pin the host marker so Linux and Windows emit same ZIP bytes.
+            info.create_system = 0
+            info.compress_type = zipfile.ZIP_STORED
+            archive.writestr(
+                info, source.read_bytes().replace(b"\r\n", b"\n")
+            )
 
     digest = hashlib.sha256(ZIP_PATH.read_bytes()).hexdigest()
     print(f"Built {ZIP_PATH} ({ZIP_PATH.stat().st_size} bytes, sha256 {digest})")

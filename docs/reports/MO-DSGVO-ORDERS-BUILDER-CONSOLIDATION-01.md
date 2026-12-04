@@ -7,8 +7,8 @@
 | A — Inputs/Defaults minimal erweitern | IMPLEMENTED | `module_builder/spec.py`, `module_builder/builder.py` |
 | B — Fail-closed-/Sicherheitsvertrag | TESTED | `module_builder/tests/test_module_builder.py` |
 | C — Candidate-Artefakt und Provenienz | VERIFIED | Candidate-Branch `feature/mo-dsgvo-builder-integration-06` @ `922e7e9`; Manifest-SHA `26bef413…` |
-| D — RIS-Wrapper/XRepo | BLOCKED | RIS-Report `dsgvo-xrepo-candidate-results.json`; exakter QA-SHA weicht ab |
-| E — Abnahme/Rückintegration | BLOCKED | keine Main-Integration, kein Runtime-Pin, keine AWS-Mutation |
+| D — RIS-Wrapper/XRepo | IN PROGRESS | QA-SHA registriert; offizielle XRepo-Läufe stehen aus |
+| E — Abnahme/Rückintegration | BLOCKED | Linux-CI und offizielle XRepo-Läufe noch ausstehend; keine Main-Integration |
 
 ## Ergebnis
 
@@ -24,15 +24,23 @@ Die Quellvalidierung blockiert reservierte Runtime-Keys, einschließlich
 ## Verifikation
 
 - Main-basierte gezielte Builder-/Default-/Contract-Tests: 29 PASS.
-- Vollständige Main-Builder-Suite: 119 Tests, 117 PASS / 2 FAIL auf Windows;
-  beide Fehler betreffen plattformabhängige ZIP-Reproduzierbarkeit/Metadaten.
-  Daher kein Gesamt-PASS.
+- Ursache der zwei Windows-Fehler isoliert: Git-CRLF-Bytes sowie plattform-/zlib-
+  abhängige Metadaten/DEFLATE im Cognito-Backup-ZIP; der erste Test veränderte
+  dadurch das gemeinsame generierte Fixture und ließ den zweiten determinism test
+  ebenfalls scheitern.
+- `build_cognito_backup_zip.py` auf kanonische LF-Nutzdaten, ZIP_STORED und
+  festes DOS-Metadatenfeld ausgerichtet; neue Cross-Platform-Metadatenregression.
+  Cognito-Backup-Artefakt SHA-256 `ddc814d4…`.
+- Vollständige Main-Builder-Suite nach dem Fix unter Windows: 119/119 PASS;
+  Linux-CI-Gegenprüfung ist noch ausstehend.
 - Candidate-Builder-Suite nach Runtime-Key-Schutz: 114 PASS; zwölf fokussierte
   Default-/Block-Transformationstests nach Änderung ebenfalls PASS.
 - Candidate-Lambda-Suite: 600 PASS; Compileall erfolgreich.
 - Candidate regulär durch Builder generiert; `terraform fmt -check`,
   `terraform init -backend=false` und `terraform validate` PASS.
 - Candidate-Branch gepusht; B10/B11, Test-Fix und Runtime-Key-Schutz sind committed.
+- RIS-QA-Registrierung aktualisiert auf vollständigen Candidate-SHA `922e7e9…`;
+  vorheriger Provenienz-Blocker wurde unverändert separat archiviert.
 - RIS-Wrapper hat Candidate-ID/sauberen Commit geprüft und das patch-freie
   Modul installiert; Contract, 26 Outputs, acht Moduladressen und sämtliche
   Resource-/Data-Adressen der gewählten Module sind paritätisch, SQS-IAM-Gate,
@@ -40,15 +48,13 @@ Die Quellvalidierung blockiert reservierte Runtime-Keys, einschließlich
 - RIS Root Terraform: `fmt -check -recursive`, `init -backend=false` und
   `validate` erfolgreich; Terraform meldet vorhandene Deprecated-Argument-
   Warnungen. RIS Transport-Output-Tests: 18 PASS.
-- Die RIS-XRepo-Contract-Ausführung wurde durch die unveränderte
-  QA-Versionsbindung blockiert: erwartet `0709a7e99c07dc3e69f5e1138fb97cfdc4f997b9`,
-  Candidate-HEAD ist `922e7e9873550b4e2a08e847230a57d94c03f4e7`. Die
-  Versionsbindung wurde nicht angepasst oder umgangen.
+- Die vorherige XRepo-Ausführung war wegen der veralteten Registrierung blockiert;
+  nach kontrollierter Registrierung folgen offizielle XREPO_CONTRACT- und
+  XREPO_E2E-Läufe. Der aktive Runtime-Pin bleibt unverändert.
 
 ## Grenzen / nächster Schritt
 
 Keine AWS-Mutation, kein Main-Merge und keine Runtime-Pin-Aktivierung. Vor
-technischer Abnahme müssen Candidate-Version/QA-SHA kontrolliert abgestimmt,
-XRepo-Contract und XRepo-E2E mit gültiger Provenienz erneut bestanden und die
-verbleibenden zwei Windows-Builder-Fehler geklärt werden. Bis dahin lautet der
-Status **BLOCKED — NOT READY FOR DSGVO REINTEGRATION**.
+technischer Abnahme müssen der Linux-CI-Lauf sowie XRepo-Contract und XRepo-E2E
+mit gültiger Provenienz bestanden werden. Bis dahin lautet der Status
+**BLOCKED — NOT READY FOR DSGVO REINTEGRATION**.

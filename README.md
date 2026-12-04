@@ -113,6 +113,9 @@ build gate (every `lambda/src/*.py` must be present byte-identically); stale or 
 archives are rejected, and historical artifacts are never retro-fitted with manifests.
 Regenerate in empty staging via the canonical packaging process, then run
 `fmt -check` / `init -backend=false` / `validate`. Consumer pins are managed by the consumer team.
+The optional Cognito-backup archive is also host-independent: checkout line endings,
+ZIP creator metadata, and zlib version do not alter its canonical bytes; Linux CI runs the
+Module Builder suite and verifies canonical artifact rebuilds.
 
 The fixed `orders-service` inputs remain unchanged for standard builds. Three explicitly
 optional DSGVO inputs (`additional_environment`, `erasure_ledger_enabled`, and

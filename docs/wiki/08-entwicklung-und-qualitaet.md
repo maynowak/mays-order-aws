@@ -69,6 +69,10 @@ python3 -m unittest installer.tests.test_policy_gate
 # E2E-Harness (lokal; 36 Tests, einige Live-Skips)
 python3 -m unittest discover -s tests
 
+# Reproduzierbares optionales Cognito-Backup-ZIP
+python3 lambda/build_cognito_backup_zip.py
+python3 -m unittest lambda.tests.test_build_zip
+
 # Terraform (passendes Modul/Root)
 terraform fmt -check -recursive
 terraform init -backend=false
@@ -83,6 +87,13 @@ terraform validate
 AWS-Live-Tests sind gesondert vorzubereiten und benötigen passende Identität,
 Testdaten, Cleanup-Konzept und Freigabe. `plan` ist kein `apply`, und
 `validate` ist kein Live-E2E.
+
+Das Cognito-Backup-Archiv normalisiert Windows-CRLF auf LF und fixiert
+ZIP-Metadaten sowie unkomprimierte Einträge, damit die Bytes nicht von
+Betriebssystem oder zlib-Version abhängen. Der Module-Builder-Test prüft den
+Rebuild im generierten Projekt; der Linux-Runner führt dieselbe Suite aus.
+Der aktuelle Evidenzstand für die isolierte DSGVO-Integration steht im
+[Consolidation-Bericht](../reports/MO-DSGVO-ORDERS-BUILDER-CONSOLIDATION-01.md).
 
 ## Security-CI-Orchestrierung (Feature-Branch MO-GH-SEC-02)
 
