@@ -83,3 +83,15 @@ Draft-PR **#27** gegen `main`; CI **6/6 success** auf dem PR-HEAD `a51c051` (Run
 - RIS-Wrapper-E2E gegen den Candidate ist nicht ausführbar (Remote-Clone/Pin; RIS-Eigentum).
 - Der DSGVO-Candidate muss sein ZIP über den kanonischen Prozess regenerieren (Consumer-Schritt, im Hands-on dokumentiert).
 - F1 (`MO-BUILDER-ATOMIC-OUTPUT-01`) bleibt bewusst außerhalb dieses Auftrags.
+
+## Closure (MO-RIS-XREPO-BUILDER-CONSOLIDATION-05)
+
+- PR #27 merged into `main` as **`41c3c2b52af8ed760aa103490134fda1e144ca0a`** (2 parents, history preserved);
+  main CI run `47311890608` success. This is the binding **builder code SHA** (B4/B5/B10/B11).
+- Hands-on finalized (`docs/handover/RIS-MODULE-BUILDER-INTEGRATION-HANDSON.md`): CANDIDATE marker removed,
+  builder SHA pinned, B10/B11 evidence and verified calls recorded, RIS pin/E2E explicitly assigned to
+  the RIS team.
+- DSGVO stale-ZIP finding documented separately as `MO-DSGVO-LAMBDA-ARTIFACT-RECONCILIATION-01`
+  (`docs/reports/MO-DSGVO-LAMBDA-ARTIFACT-RECONCILIATION-01.md`); no change to the DSGVO branch.
+- Documentation closure via separate protected docs PR #28; the resulting **documentation main SHA** is
+  recorded in the audit log (not inside this report, to avoid circular SHA references).

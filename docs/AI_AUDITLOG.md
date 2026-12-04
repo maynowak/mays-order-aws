@@ -428,6 +428,7 @@ Rein registrativ (Dateiname → Pfad); inhaltliche Quelle bleibt die jeweilige D
 - MAYS-AWS-QA-COST-AND-LIFECYCLE-POLICY-01 → docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md §14/§14.1 + AGENTS.md (ephemeral QA policy; ris-dev persistent, ris-dev2 ephemeral)
 - MO-INSTALLER-FINAL-INTEGRATION-04 → docs/reports/MO-INSTALLER-FINAL-INTEGRATION-04.md (QA-03 + policy integrated into PR #22; final gates)
 - MO-RIS-XREPO-BUILDER-CONSOLIDATION-04 → docs/reports/MO-RIS-XREPO-BUILDER-CONSOLIDATION-04.md + docs/handover/RIS-MODULE-BUILDER-INTEGRATION-HANDSON.md (B10 block-local variable defaults, B11 artifact integrity/provenance, docs upgrade, RIS handover)
+- MO-DSGVO-LAMBDA-ARTIFACT-RECONCILIATION-01 → docs/reports/MO-DSGVO-LAMBDA-ARTIFACT-RECONCILIATION-01.md (PLANNED handover note: stale tracked lambda.zip on feature/mo-dsgvo-final-verification-01; canonical rebuild task, no branch change)
 - MO-RC4-P00-B → docs/reports/MO-RC4-P00-B-SECRET-PROVIDER-FOUNDATION.md + lambda/src/secret_provider.py + lambda/src/order_service.py + lambda/tests/test_secret_provider.py + lambda/dist/lambda.zip (P00-B SecretProvider Foundation: ENV-Default gekapselt, AWS_MANAGED-/APP_MANAGED-Konfigurationsverträge, Runtime-Fetch-Adapter mit injiziertem Fetcher, Cache, Fail-closed-Fehlerklassen, Redaction, keine Request-Provider-Auswahl; Lambda 379, Installer 669, Builder 128, E2E lokal 32 = 1.208 PASS + 28 Seed; Gate-Commits c2708ba/cb93cc2/c2bdab7/2f405be/c53f7f7; Feature-Branch nicht gemerged; keine AWS-/Terraform-/RIS-Änderung, kein Push/Tag/Deploy)
 
 
@@ -2274,3 +2275,11 @@ Report prepared for commit and push.
 - **Gates:** builder **151 PASS**; `orders-service`/`complete` `fmt -init/validate` PASS in empty staging; installer **780 OK/2 skipped**; lambda **456 OK**; compileall/fmt PASS; contract invariants (privacy strip, outputs filter, parity, self-contained wiring) green.
 - **Docs (`d3edcbc`, `a51c051`):** wiki/README binding rules (Orders authoritative source, regenerable consumer modules, block-local transforms, untouched defaults, mandatory ZIP gate, no retroactive manifests, empty staging, consumer-owned pins), manifest/provenance, HMAC/boundary; report + RIS hands-on.
 - **G:** Draft PR **#27**; CI **6/6** on `a51c051` (run `47309859120`). No main merge, no RIS change, no pin upgrade, no version/tag/release, no AWS/Terraform apply.
+
+## 2026-12-04 — MO-RIS-XREPO-BUILDER-CONSOLIDATION-05 (final acceptance, merge, docs closure)
+
+- **Status:** `ORDERS MODULE BUILDER — B4/B5/B10/B11 CONSOLIDATED — MAIN VERIFIED — RIS HANDSON FINALIZED — READY FOR RIS TEAM HANDOVER`.
+- **Preflight:** PR #27 head `e04f957…` (= expected), base `bfa5a84…` (= expected), CI 6/6, `MERGEABLE`/`CLEAN`, 0 required reviews, scope exactly B10 (`77b2c00`) + B11 (`90cb6cb`) + docs; builder suite 151 PASS, 19 named B4/B5/B10 invariants, both presets validate PASS; `lambda/` unchanged on main.
+- **Merge:** merge commit **`41c3c2b52af8ed760aa103490134fda1e144ca0a`** (2 parents), `mergedAt=2026-12-04T10:00:52Z`; main CI run `47311890608` success. No squash/rebase/force-push. **Builder code SHA = `41c3c2b…`.**
+- **Docs closure (PR #28):** hands-on finalized (`FINAL — VERIFIED ON MAIN`, builder SHA pinned, B10/B11 evidence, verified calls/requirements, empty staging, manifest/contract/artifact checks, RIS pin/E2E explicitly RIS-owned); new ticket `MO-DSGVO-LAMBDA-ARTIFACT-RECONCILIATION-01` (PLANNED, no DSGVO branch change); report 04 closure section. Documentation main SHA = merge of PR #28 (recorded after CI; intentionally not self-referenced).
+- **Not done:** no RIS source change, no RIS pin upgrade, no RIS merge, no DSGVO-branch change, no further maintenance tickets, no version/tag/release, no AWS/Terraform/deployment.
