@@ -210,7 +210,14 @@ class TestVariableDefaultBlockLocal(unittest.TestCase):
             spec_module.ORDERS_SERVICE_VARIABLES = original + [
                 "erasure_ledger_hmac_secret_arn"
             ]
-            build_module(target, "qa-hmac", source_root=source)
+            # The synthetic checkout is intentionally modified and therefore
+            # cannot claim repository provenance. Keep this focused transform
+            # test isolated from the clean-source provenance gate.
+            with mock.patch(
+                "module_builder.builder._source_commit",
+                return_value="a" * 40,
+            ):
+                build_module(target, "qa-hmac", source_root=source)
         finally:
             spec_module.ORDERS_SERVICE_VARIABLES = original
 
