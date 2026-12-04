@@ -2284,7 +2284,7 @@ Report prepared for commit and push.
 - **Docs closure (PR #28):** hands-on finalized (`FINAL — VERIFIED ON MAIN`, builder SHA pinned, B10/B11 evidence, verified calls/requirements, empty staging, manifest/contract/artifact checks, RIS pin/E2E explicitly RIS-owned); new ticket `MO-DSGVO-LAMBDA-ARTIFACT-RECONCILIATION-01` (PLANNED, no DSGVO branch change); report 04 closure section. Documentation main SHA = merge of PR #28 (recorded after CI; intentionally not self-referenced).
 - **Not done:** no RIS source change, no RIS pin upgrade, no RIS merge, no DSGVO-branch change, no further maintenance tickets, no version/tag/release, no AWS/Terraform/deployment.
 
-## 2026-12-04 — MO-DSGVO-ORDERS-BUILDER-CONSOLIDATION-01 (isolated; blocked)
+## 2026-12-04 — MO-DSGVO-ORDERS-BUILDER-CONSOLIDATION-01 (initial checkpoint; superseded)
 
 - **Status:** `IMPLEMENTED / FOCUSED TESTS PASS / FULL WINDOWS BUILDER SUITE BLOCKED / RIS XREPO BLOCKED — NOT READY FOR DSGVO REINTEGRATION`.
 - **Scope:** Main-based integration branch only; added three selective optional Orders-Service inputs and fail-closed contract tests. Candidate branch `feature/mo-dsgvo-builder-integration-06` has B10/B11 plus protected runtime-key validation; latest pushed candidate `922e7e9…`; no active pin change.
@@ -2298,3 +2298,18 @@ Report prepared for commit and push.
 - Failure analysis: Windows materialized package sources with CRLF, and `zipfile` used host-specific creator metadata plus zlib DEFLATE streams. The Cognito backup rebuild therefore differed from the tracked source ZIP; the first failing test mutated the shared generated fixture, producing the second tree mismatch.
 - Reused the already-existing portable fix from the candidate’s ZIP build contract: normalize CRLF→LF, ZIP_STORED, and explicit `create_system=0`. Added a regression for newline normalization, metadata, compression mode, and repeated byte equality. Local result: focused Lambda ZIP tests 6/6 PASS; complete module-builder suite 119/119 PASS on Windows. The source artifact rebuilt to SHA-256 `ddc814d44532db5bcf1cb6dcbd0eb0c9719e1c0ec3e8bc12aa07256a4026b434`.
 - Added a Linux Module Builder job to the existing security workflow for candidate branch dispatch. Linux hosted run and official XREPO_CONTRACT/XREPO_E2E remain pending; do not report acceptance until they pass.
+
+### Final exact-candidate verification — 2026-12-04
+
+- Linux run `47330405947` at Orders HEAD `0af27509ee71ad7843277a7a4912295f2cd26bc3` passed: canonical ZIP rebuilds unchanged; Module Builder 119/119, including generated Terraform validation with no skip; CodeQL, dependency and security gates successful.
+- Exact Mays candidate `922e7e9873550b4e2a08e847230a57d94c03f4e7` remained provenance-verified. RIS Contract passed 140 tests plus 4 subtests, no skips; RIS E2E passed 39, no skips. RIS evidence committed/pushed on its isolated integration branch at `81acac1` (reports and execution log link in RIS report).
+- Initial Windows XRepo attempts are retained as failed diagnostic evidence. The cause was local test preparation (missing ignored RIS bundle and CRLF materialization of a hash-bound RIS report); supported bundle generation and exact tracked LF report bytes allowed the unmodified official suites to pass. No tests were skipped or weakened.
+- **Disposition:** `ISOLATED ORDERS INTEGRATION VERIFIED — READY FOR DSGVO REINTEGRATION PREPARATION`. No original DSGVO branch change, Main merge, runtime pin change, deployment, or AWS operation. The two pre-existing Terraform lockfile modifications remain untouched and unstaged.
+
+### Final verification checkpoint — 2026-12-04
+
+- **Status:** `ISOLATED ORDERS INTEGRATION VERIFIED — READY FOR DSGVO REINTEGRATION PREPARATION`; no merge or reintegration executed.
+- Linux run [`47330405947`](https://github.com/maynowak/mays-order-aws/actions/runs/47330405947), Orders HEAD `0af27509ee71ad7843277a7a4912295f2cd26bc3`: canonical artifacts rebuilt unchanged; Module Builder **119 tests PASS**, Terraform-dependent validation executed (not skipped); CodeQL, dependency scan, and security gate successful.
+- Exact candidate `922e7e9873550b4e2a08e847230a57d94c03f4e7`, provenance VERIFIED: RIS `XREPO_CONTRACT` **140 passed / 0 failed / 0 skipped / 4 subtests**; `XREPO_E2E` **39 passed / 0 failed / 0 skipped**. Successful JSON evidence is in RIS reports `dsgvo-xrepo-contract-922-results-retry.json` and `dsgvo-xrepo-e2e-922-results-retry.json`.
+- Initial Windows XRepo failures are retained and explicitly diagnosed as local preparation: ignored RIS bundles were absent, and the hash-bound addition-agent test report had Windows CRLF bytes. After supported RIS bundle generation and byte-exact tracked LF report materialization, both official profiles passed without changing RIS source, privacy evidence, or assertions.
+- Candidate manifest/primary Lambda SHA, RIS QA registration commit `173044f`, wrapper/module/Terraform/transport evidence, Linux and XRepo reports are linked in `docs/reports/MO-DSGVO-ORDERS-BUILDER-CONSOLIDATION-01.md` and the new execution log. Runtime pin remains `db4f9e79980443de1cd3d5b688a33c0cf0eb771f`; no AWS mutation, deployment, original DSGVO branch change, or Main merge.

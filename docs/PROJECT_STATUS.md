@@ -9,12 +9,13 @@
 > **Checkpoint 2026-12-04 — MO-DSGVO Orders-Builder Consolidation:**
 > Drei DSGVO-Inputs sind im Main-basierten Builder eng optional und fail-closed
 > integriert; Defaults und Privacy-Strip-Validierung sind getestet. Candidate
-> Builder 114/114 und Lambda 600/600 PASS; Wrapper/Terraform lokal PASS. Zwei
-> Windows-ZIP-Reproduzierbarkeitsfehler wurden im Cognito-Backup-Packager
-> gezielt behoben; die Main-Builder-Suite besteht lokal 119/119. Linux-CI und
-> offizielle RIS-XRepo-Läufe gegen registrierten Candidate `922e7e9…` stehen
-> aus. Kein
-> Main-Merge, kein aktiver Pin, keine AWS-Mutation; Details:
+> Builder 114/114 und Lambda 600/600 PASS; Wrapper/Terraform lokal PASS. Die
+> zwei Windows-ZIP-Reproduzierbarkeitsfehler sind gezielt behoben; Main-Builder
+> 119/119 lokal und Linux CI PASS. Registrierter Candidate `922e7e9…` besteht
+> XREPO_CONTRACT (140 + 4 subtests) und XREPO_E2E (39), ohne Skip. Isolierte
+> Integration ist VERIFIED und für kontrollierte DSGVO-Rückintegrations-
+> Vorbereitung bereit. Kein Main-Merge, kein aktiver Pin, keine AWS-Mutation;
+> Details:
 > `docs/reports/MO-DSGVO-ORDERS-BUILDER-CONSOLIDATION-01.md`.
 
 ```text
