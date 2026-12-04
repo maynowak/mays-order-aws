@@ -24,6 +24,7 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 | Roadmap | kanonische Entwicklungsplanung | [`docs/roadmap/ROADMAP.md`](../roadmap/ROADMAP.md) |
 | Auditlog | Prüfungen, Reports, Entscheidungen | [`docs/AI_AUDITLOG.md`](../AI_AUDITLOG.md) |
 | RIS integration reference | synthetic RIS-DEV2 acceptance and source-version boundary; links to central dossier | [`RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md`](../reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md) |
+| DSGVO Orders-Builder Consolidation | optionale Inputs, Tests und offener Candidate-SHA/XRepo-Blocker; kein Merge/Rollout | [`MO-DSGVO-ORDERS-BUILDER-CONSOLIDATION-01.md`](../reports/MO-DSGVO-ORDERS-BUILDER-CONSOLIDATION-01.md) |
 
 ## Architektur und Produkt
 

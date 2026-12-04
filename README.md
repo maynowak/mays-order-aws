@@ -113,6 +113,13 @@ build gate (every `lambda/src/*.py` must be present byte-identically); stale or 
 archives are rejected, and historical artifacts are never retro-fitted with manifests.
 Regenerate in empty staging via the canonical packaging process, then run
 `fmt -check` / `init -backend=false` / `validate`. Consumer pins are managed by the consumer team.
+
+The fixed `orders-service` inputs remain unchanged for standard builds. Three explicitly
+optional DSGVO inputs (`additional_environment`, `erasure_ledger_enabled`, and
+`erasure_ledger_hmac_secret_arn`) are included only when source wiring references them. This is
+not a general variable allowlist: unknown inputs still fail closed. The ledger defaults to
+`false`, its HMAC ARN to `""`, and `additional_environment` to `{}` with reserved runtime keys
+blocked by source validation.
 The generated `module-builder.manifest.json` records file fingerprints and artifact
 hashes. Upgrade classification distinguishes safe updates from user-owned or modified
 files. Existing `*.tfvars`, `.env*` files and user changes are not overwritten.

@@ -3,9 +3,15 @@
 ![Mays-Orders-AWS RC4](../assets/mays-orders-aws-rc4-hero.png)
 
 > **Eine verständliche Karte durch Produkt, Bedienung und Technik.**
-> Stand: 28. November 2026 · dokumentierte Basis: `main` `8830da2`;
+> Stand: 4. Dezember 2026 · dokumentierte Release-Basis unverändert; isolierte
+> DSGVO-Builder-Änderungen sind nicht in `main` integriert;
 > Feature-Branch MO-GH-SEC-02 nicht gemergt · Wiki ist Teil des Repositorys
 > und wird mit dem Dokumentations-Checkpoint gepflegt.
+
+> **Integrationshinweis 04.12.2026:** Die isolierte DSGVO-Builder-Konsolidierung
+> ist noch nicht abgenommen. Der technische Stand und Blocker sind im
+> [Ausführungsbericht](../reports/MO-DSGVO-ORDERS-BUILDER-CONSOLIDATION-01.md)
+> dokumentiert; es gab keinen Main-Merge oder AWS-Rollout.
 
 Mays-Orders-AWS ist ein modulares AWS-Projekt: Es enthält einen Order-Service,
 wiederverwendbare Terraform-Bausteine, einen Module Builder und einen Installer

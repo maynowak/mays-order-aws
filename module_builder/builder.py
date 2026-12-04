@@ -320,6 +320,32 @@ def _filter_named_blocks(
     return kept
 
 
+def _orders_service_input_contract(main_text: str, outputs_text: str) -> set[str]:
+    """Audit the fixed input contract plus its three explicitly optional DSGVO inputs."""
+    from module_builder.spec import (
+        ORDERS_SERVICE_OPTIONAL_VARIABLES,
+        ORDERS_SERVICE_VARIABLES,
+    )
+
+    referenced = set(VAR_REF_RE.findall(main_text)) | set(VAR_REF_RE.findall(outputs_text))
+    referenced.discard("external_cognito")  # generated contract variable
+    required = set(ORDERS_SERVICE_VARIABLES)
+    optional = set(ORDERS_SERVICE_OPTIONAL_VARIABLES)
+    missing = sorted(referenced - required - optional)
+    unused = sorted(required - referenced)
+    if missing or unused:
+        details = []
+        if missing:
+            details.append("nicht im Vertrag deklariert: " + ", ".join(missing))
+        if unused:
+            details.append("im Vertrag, aber nicht verwendet: " + ", ".join(unused))
+        _fail(
+            "Variable-/Wiring-Vertrag inkonsistent (fail-closed, nichts wurde "
+            "geschrieben): " + "; ".join(details)
+        )
+    return required | (referenced & optional)
+
+
 def _replace_variable_default(
     variables_tf_text: str,
     variable: str,
@@ -766,7 +792,7 @@ def build(
     except Exception:
         commit = "unknown"
     file_hashes = {
-        str(Path(path).relative_to(target_dir)): _sha256(Path(path))
+        Path(path).relative_to(target_dir).as_posix(): _sha256(Path(path))
         for path in written
         if Path(path).is_file()
     }
@@ -779,7 +805,9 @@ def build(
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source": {"repo": "maynowak/mays-order-aws", "commit": commit},
         "artifacts_sha256": artifact_hashes,
-        "files_written": sorted(str(Path(p).relative_to(target_dir)) for p in written),
+        "files_written": sorted(
+            Path(p).relative_to(target_dir).as_posix() for p in written
+        ),
         "files": dict(sorted(file_hashes.items())),
         "notes": {
             "backend": "not included — configure your own remote backend",
@@ -985,7 +1013,11 @@ def build_module(
     Wiederverwendung der Foundation-Generatorfunktionen; feste 7-Modul-
     Zusammensetzung; Dateien liegen DIREKT im Zielordner (lokales Modul).
     """
-    from module_builder.spec import ORDERS_SERVICE_MODULES, ORDERS_SERVICE_VARIABLES
+    from module_builder.spec import (
+        ORDERS_SERVICE_MODULES,
+        ORDERS_SERVICE_OPTIONAL_VARIABLES,
+        ORDERS_SERVICE_VARIABLES,
+    )
 
     validate_project_name(project_name)
     if source_root is None:
@@ -1140,21 +1172,7 @@ def build_module(
     # jede Vertragsvariable muss tatsächlich verwendet werden. Das verhindert
     # erneut die Drift, die `terraform validate` mit "Reference to undeclared
     # input variable" abgebrochen hat.
-    referenced = set(VAR_REF_RE.findall(main_text)) | set(VAR_REF_RE.findall(outputs_text))
-    referenced.discard("external_cognito")  # generierte Vertragsvariable
-    contract_variables = set(ORDERS_SERVICE_VARIABLES)
-    missing = sorted(referenced - contract_variables)
-    unused = sorted(contract_variables - referenced)
-    if missing or unused:
-        details = []
-        if missing:
-            details.append("nicht im Vertrag deklariert: " + ", ".join(missing))
-        if unused:
-            details.append("im Vertrag, aber nicht verwendet: " + ", ".join(unused))
-        _fail(
-            "Variable-/Wiring-Vertrag inkonsistent (fail-closed, nichts wurde "
-            "geschrieben): " + "; ".join(details)
-        )
+    emitted_variables = _orders_service_input_contract(main_text, outputs_text)
 
     (target_dir / "versions.tf").write_text(versions_text, encoding="utf-8")
     written.append(target_dir / "versions.tf")
@@ -1167,7 +1185,7 @@ def build_module(
             _split_blocks(
                 (source_root / "terraform" / "variables.tf").read_text(encoding="utf-8")
             ),
-            set(ORDERS_SERVICE_VARIABLES),
+            emitted_variables,
             "variable",
         )
     )
@@ -1229,7 +1247,9 @@ def build_module(
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source": {"repo": "maynowak/mays-order-aws", "commit": commit},
         "artifacts_sha256": artifact_hashes,
-        "files_written": sorted(str(Path(p).relative_to(target_dir)) for p in written),
+        "files_written": sorted(
+            Path(p).relative_to(target_dir).as_posix() for p in written
+        ),
         "notes": {
             "contract": "MAYS-ORDERS-MODULE-CONTRACT-01: fixed 7-module Orders-Service composition",
             "external_cognito": "runtime variable: null = MANAGED (own pool, default), object = EXTERNAL (existing pool, fail-closed validated)",

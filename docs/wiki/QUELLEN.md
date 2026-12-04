@@ -31,6 +31,7 @@ Wiki-Nachweise.
 | Was ist Datenschutz-/Security-Status? | `docs/security/`, `docs/reports/MAYS-ORDERS-DSGVO-*`, `docs/reports/MO-RC4-P00-*` |
 | Was wurde wann geprüft? | `docs/AI_AUDITLOG.md` |
 | Was belegt die RIS-Orders-Integration? | [`docs/reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md`](../reports/RIS-MAYS-ORDERS-INTEGRATION-REFERENCE-01.md); zentraler RIS-Nachweis und Status sind dort verlinkt |
+| Wie ist die isolierte DSGVO-Builder-Konsolidierung belegt? | [`MO-DSGVO-ORDERS-BUILDER-CONSOLIDATION-01.md`](../reports/MO-DSGVO-ORDERS-BUILDER-CONSOLIDATION-01.md); status BLOCKED, kein Main-Merge |
 
 ## Leseregeln
 

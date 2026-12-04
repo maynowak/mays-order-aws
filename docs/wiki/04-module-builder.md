@@ -28,6 +28,12 @@ maßgeblich. Verwende vor einem Build `python3 -m module_builder --help` sowie
 Der Preset `orders-service` besteht aus genau sieben Modulen:
 `api`, `cognito`, `dynamodb`, `iam`, `lambda`, `sqs`, `sqs_worker`. Er ist als
 lokales Terraform-Modul gedacht; die Composition ist fest, keine freie Auswahl.
+Der bisherige Pflicht-Inputvertrag bleibt für Standard-Builds unverändert. Drei
+eng begrenzte DSGVO-Inputs (`additional_environment`, `erasure_ledger_enabled`,
+`erasure_ledger_hmac_secret_arn`) werden nur übernommen, wenn sie im Quell-Wiring
+verwendet werden. Unbekannte Variablen bleiben fail-closed. Das Ledger ist per
+Default deaktiviert (`false`), der HMAC-ARN leer (`""`); zusätzliche Environment-
+Werte haben Default `{}` und dürfen geschützte Runtime-Schlüssel nicht überschreiben.
 
 ### Verifizierte CLI-Beispiele
 
@@ -151,6 +157,9 @@ ein altes Artefakt zu rechtfertigen.
 - Beide Regeln werden durch Regressionstests abgesichert (blocklokale
   Transformation, unveränderte Nachbarvariablen, Reihenfolge, mehrzeilige
   Blöcke, Idempotenz, fail-closed bei mehrdeutigen Blöcken).
+- Die drei optionalen DSGVO-Inputs sind eine explizite, selektive Erweiterung:
+  Standard-Orders-Builds erhalten sie nicht; DSGVO-Wiring erhält nur die tatsächlich
+  referenzierten Deklarationen einschließlich Quell-Validierung und Defaults.
 
 ## Was der Builder nicht macht
 

@@ -6,6 +6,16 @@
 
 ## Aktueller Stand (zuletzt aktualisiert: 2026-11-28)
 
+> **Checkpoint 2026-12-04 — MO-DSGVO Orders-Builder Consolidation:**
+> Drei DSGVO-Inputs sind im Main-basierten Builder eng optional und fail-closed
+> integriert; Defaults und Privacy-Strip-Validierung sind getestet. Candidate
+> Builder 114/114 und Lambda 600/600 PASS; Wrapper/Terraform lokal PASS. Die
+> gesamte Main-Builder-Suite ist BLOCKED (117/119; zwei Windows-Artefakt-
+> Reproduzierbarkeitsfehler). RIS-XRepo ist BLOCKED, weil der QA-Vertrag SHA
+> `0709a7e…` erwartet, der integrierte Candidate aber `922e7e9…` ist. Kein
+> Main-Merge, kein aktiver Pin, keine AWS-Mutation; Details:
+> `docs/reports/MO-DSGVO-ORDERS-BUILDER-CONSOLIDATION-01.md`.
+
 ```text
 May's Orders — AWS Serverless Order Management System
 ──────────────────────────────────────────────────────

@@ -121,6 +121,17 @@ ORDERS_SERVICE_VARIABLES: List[str] = [
     "sqs_max_receive_count",
 ]
 
+# Narrow, optional inputs for the existing DSGVO provider candidate. They are
+# emitted only when selected root wiring actually references them; standard
+# Orders-Service builds therefore keep their historical input surface. This is
+# intentionally not a general allowlist: each entry has source validation,
+# module wiring and a dedicated contract regression.
+ORDERS_SERVICE_OPTIONAL_VARIABLES: List[str] = [
+    "additional_environment",
+    "erasure_ledger_enabled",
+    "erasure_ledger_hmac_secret_arn",
+]
+
 # Root-Wiring auf Module AUSSERHALB des Orders-Service-Vertrags.
 # `privacy_secret` (P00-E, opt-in Secrets-Manager-Container) ist bewusst NICHT
 # Vertragsbestandteil (ADR-008: unveränderter orders-service-Vertrag;

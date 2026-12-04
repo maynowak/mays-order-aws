@@ -2283,3 +2283,11 @@ Report prepared for commit and push.
 - **Merge:** merge commit **`41c3c2b52af8ed760aa103490134fda1e144ca0a`** (2 parents), `mergedAt=2026-12-04T10:00:52Z`; main CI run `47311890608` success. No squash/rebase/force-push. **Builder code SHA = `41c3c2b…`.**
 - **Docs closure (PR #28):** hands-on finalized (`FINAL — VERIFIED ON MAIN`, builder SHA pinned, B10/B11 evidence, verified calls/requirements, empty staging, manifest/contract/artifact checks, RIS pin/E2E explicitly RIS-owned); new ticket `MO-DSGVO-LAMBDA-ARTIFACT-RECONCILIATION-01` (PLANNED, no DSGVO branch change); report 04 closure section. Documentation main SHA = merge of PR #28 (recorded after CI; intentionally not self-referenced).
 - **Not done:** no RIS source change, no RIS pin upgrade, no RIS merge, no DSGVO-branch change, no further maintenance tickets, no version/tag/release, no AWS/Terraform/deployment.
+
+## 2026-12-04 — MO-DSGVO-ORDERS-BUILDER-CONSOLIDATION-01 (isolated; blocked)
+
+- **Status:** `IMPLEMENTED / FOCUSED TESTS PASS / FULL WINDOWS BUILDER SUITE BLOCKED / RIS XREPO BLOCKED — NOT READY FOR DSGVO REINTEGRATION`.
+- **Scope:** Main-based integration branch only; added three selective optional Orders-Service inputs and fail-closed contract tests. Candidate branch `feature/mo-dsgvo-builder-integration-06` has B10/B11 plus protected runtime-key validation; latest pushed candidate `922e7e9…`; no active pin change.
+- **Evidence:** `docs/reports/MO-DSGVO-ORDERS-BUILDER-CONSOLIDATION-01.md`. Candidate builder 114/114 and Lambda 600/600 PASS; focused main builder 29 PASS. Main full builder suite 117/119 PASS with two Windows ZIP metadata/reproducibility failures.
+- **RIS:** wrapper generated patch-free candidate module; module and root Terraform local validation PASS; RIS transport-output tests 18 PASS. XRepo provenance gate blocks candidate `922e7e9…` against QA-locked `0709a7e…`; evidence `RIS-MO-DSGVO-CANDIDATE-INTEGRATION-12.md` and `dsgvo-xrepo-candidate-results.json` in RIS branch.
+- **Boundary:** no AWS mutation, no runtime-pin change, no Main merge. Resume only after the QA candidate-SHA contract is deliberately reconciled, then rerun XRepo contract/E2E and investigate two host-specific builder failures.

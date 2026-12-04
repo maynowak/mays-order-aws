@@ -11,8 +11,11 @@ import io
 import json
 import re
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from module_builder import __version__
@@ -162,9 +165,15 @@ class TestVariableDefaultBlockLocal(unittest.TestCase):
             src / "lambda",
             ignore=shutil.ignore_patterns(".terraform", "__pycache__", "dist"),
         )
-        (src / "lambda" / "dist").mkdir(parents=True)
-        shutil.copy2(REPO_ROOT / "lambda" / "dist" / "lambda.zip",
-                     src / "lambda" / "dist" / "lambda.zip")
+        # Build the copied fixture from its exact checked-out sources. This
+        # keeps the B10 regression independent of host checkout line endings
+        # and exercises the same canonical packager as the candidate workflow.
+        subprocess.run(
+            [sys.executable, str(src / "lambda" / "build_zip.py")],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
         variables = src / "terraform" / "variables.tf"
         variables.write_text(
             variables.read_text()
@@ -230,6 +239,88 @@ class TestVariableDefaultBlockLocal(unittest.TestCase):
             self.assertEqual(defaults["deployment_version"], '"0.1.0"')
             self.assertEqual(defaults["monitoring_enabled"], "true")
             self.assertEqual(defaults["log_retention_days"], "7")
+
+
+class TestOrdersServiceOptionalInputs(unittest.TestCase):
+    def test_only_referenced_dsgvo_inputs_are_added_to_contract(self):
+        from module_builder.builder import _orders_service_input_contract
+        from module_builder.spec import (
+            ORDERS_SERVICE_OPTIONAL_VARIABLES,
+            ORDERS_SERVICE_VARIABLES,
+        )
+
+        required_references = " ".join(
+            f"var.{name}" for name in ORDERS_SERVICE_VARIABLES
+        )
+        standard = _orders_service_input_contract(required_references, "")
+        self.assertEqual(standard, set(ORDERS_SERVICE_VARIABLES))
+        self.assertTrue(set(ORDERS_SERVICE_OPTIONAL_VARIABLES).isdisjoint(standard))
+
+        dsgvo = _orders_service_input_contract(
+            required_references
+            + " var.additional_environment var.erasure_ledger_enabled"
+            + " var.erasure_ledger_hmac_secret_arn",
+            "",
+        )
+        self.assertEqual(
+            dsgvo,
+            set(ORDERS_SERVICE_VARIABLES) | set(ORDERS_SERVICE_OPTIONAL_VARIABLES),
+        )
+
+    def test_explicit_optional_declarations_keep_safe_defaults_and_validation(self):
+        from module_builder.builder import _filter_named_blocks, _split_blocks
+        from module_builder.spec import ORDERS_SERVICE_OPTIONAL_VARIABLES
+
+        source = '''variable "additional_environment" {
+  type    = map(string)
+  default = {}
+  validation {
+    condition = alltrue([for key in keys(var.additional_environment) :
+      !startswith(upper(key), "ORDERS_") &&
+      !startswith(upper(key), "PRIVACY_") &&
+      !contains(["SQS_QUEUE_URL", "PATH", "HOME", "LD_LIBRARY_PATH",
+        "NODE_PATH", "PYTHONPATH", "X_AMZN_TRACE_ID"], upper(key))
+    ])
+    error_message = "protected runtime variables cannot be overridden"
+  }
+}
+variable "erasure_ledger_enabled" {
+  type    = bool
+  default = false
+}
+variable "erasure_ledger_hmac_secret_arn" {
+  type    = string
+  default = ""
+}
+variable "unreviewed_runtime_override" {
+  type    = string
+  default = ""
+}
+'''
+        selected = _filter_named_blocks(
+            _split_blocks(source), set(ORDERS_SERVICE_OPTIONAL_VARIABLES), "variable"
+        )
+        emitted = "\n".join(block["text"] for block in selected)
+        self.assertIn('default = {}', emitted)
+        self.assertIn('default = false', emitted)
+        self.assertIn('default = ""', emitted)
+        self.assertIn('!startswith(upper(key), "ORDERS_")', emitted)
+        self.assertIn('!startswith(upper(key), "PRIVACY_")', emitted)
+        self.assertIn('"SQS_QUEUE_URL", "PATH", "HOME", "LD_LIBRARY_PATH"', emitted)
+        self.assertIn('"NODE_PATH", "PYTHONPATH", "X_AMZN_TRACE_ID"', emitted)
+        self.assertNotIn("unreviewed_runtime_override", emitted)
+
+    def test_unknown_optional_input_still_fails_closed(self):
+        from module_builder.builder import _orders_service_input_contract
+        from module_builder.spec import ORDERS_SERVICE_VARIABLES
+
+        required_references = " ".join(
+            f"var.{name}" for name in ORDERS_SERVICE_VARIABLES
+        )
+        with self.assertRaises(SystemExit):
+            _orders_service_input_contract(
+                required_references + " var.unreviewed_runtime_override", ""
+            )
 
 class TestReplaceVariableDefaultUnit(unittest.TestCase):
     """B10: blocklokale Default-Ersetzung, fail-closed und idempotent."""
@@ -389,7 +480,7 @@ class TestGeneratedProject(unittest.TestCase):
         cls._tmp.cleanup()
 
     def _tree(self) -> set:
-        return {str(p.relative_to(self.target)) for p in self.target.rglob("*") if p.is_file()}
+        return {p.relative_to(self.target).as_posix() for p in self.target.rglob("*") if p.is_file()}
 
     def test_expected_layout(self):
         tree = self._tree()
@@ -431,7 +522,7 @@ class TestGeneratedProject(unittest.TestCase):
         import subprocess
         script = self.target / "lambda" / "build_cognito_backup_zip.py"
         result = subprocess.run(
-            ["python3", str(script)], cwd=self.target / "lambda",
+            [sys.executable, str(script)], cwd=self.target / "lambda",
             capture_output=True, text=True, timeout=60,
         )
         self.assertEqual(result.returncode, 0, result.stderr[-400:])
@@ -450,12 +541,12 @@ class TestGeneratedProject(unittest.TestCase):
         import tempfile
         gate = self.target / "terraform" / "policy" / "validate-plan.py"
         with tempfile.NamedTemporaryFile(
-            "w", suffix=".json", delete=False, dir="/tmp/opencode"
+            "w", suffix=".json", delete=False, dir=tempfile.gettempdir()
         ) as fh:
             json.dump(plan, fh)
             plan_path = fh.name
         result = subprocess.run(
-            ["python3", str(gate), plan_path],
+            [sys.executable, str(gate), plan_path],
             capture_output=True, text=True, timeout=60,
         )
         return result.returncode, result.stdout + result.stderr
@@ -693,7 +784,7 @@ class TestModuleSelectionB1(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "db-only"
             self._build(target, ["dynamodb"])
-            tree = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
+            tree = {p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file()}
             self.assertIn("terraform/modules/dynamodb/main.tf", tree)
             self.assertEqual(len([f for f in tree if f.startswith("terraform/modules/")]), 3)
             # Keine Lambda-/Backup-Ressourcen ohne Bedarf:
@@ -721,7 +812,7 @@ class TestModuleSelectionB1(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "lambda-chain"
             self._build(target, ["dynamodb", "sqs", "iam", "lambda"])
-            tree = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
+            tree = {p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file()}
             self.assertIn("lambda/dist/lambda.zip", tree)
             self.assertIn("lambda/build_zip.py", tree)
             self.assertNotIn("lambda/dist/cognito_backup.zip", tree)
@@ -860,7 +951,7 @@ class TestModuleSelectionB1(unittest.TestCase):
             main_modules = self._names(target, r'module\s+"([a-z_]+)"')
             self.assertEqual(main_modules, {"cognito", "cloudtrail"})
             mod_dirs = {f.split("/")[2] for f in
-                        {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
+                        {p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file()}
                         if f.startswith("terraform/modules/")}
             self.assertEqual(mod_dirs, {"cognito", "cloudtrail"})
 
@@ -1123,7 +1214,7 @@ class TestWithDepsB2(unittest.TestCase):
             "b": {"dir": "b", "deps": ["c"], "optional_deps": []},
             "c": {"dir": "c", "deps": ["a"], "optional_deps": []},
         }
-        with unittest.mock.patch("module_builder.catalog.MODULE_CATALOG", cyclic):
+        with mock.patch("module_builder.catalog.MODULE_CATALOG", cyclic):
             with self.assertRaises(SystemExit) as ctx:
                 resolve_with_deps(["a"])
             msg = str(ctx.exception)
@@ -1134,7 +1225,7 @@ class TestWithDepsB2(unittest.TestCase):
         """Katalogeintrag ohne deps-Feld → fail-closed."""
         from module_builder.catalog import resolve_with_deps
         broken = {"a": {"dir": "a"}}
-        with unittest.mock.patch("module_builder.catalog.MODULE_CATALOG", broken):
+        with mock.patch("module_builder.catalog.MODULE_CATALOG", broken):
             with self.assertRaises(SystemExit) as ctx:
                 resolve_with_deps(["a"])
             self.assertIn("inkonsistenter Katalogeintrag", str(ctx.exception))
@@ -1223,7 +1314,7 @@ class TestOrdersServiceModule(unittest.TestCase):
         cls._tmp.cleanup()
 
     def _tree(self) -> set:
-        return {str(p.relative_to(self.target)) for p in self.target.rglob("*") if p.is_file()}
+        return {p.relative_to(self.target).as_posix() for p in self.target.rglob("*") if p.is_file()}
 
     def test_module_layout(self):
         tree = self._tree()
