@@ -73,9 +73,10 @@
 | `77b2c00` | B10 Fix + Regressionstests |
 | `90cb6cb` | B11 Artifact-/Provenance-Tests |
 | `d3edcbc` | Dokumentationsupgrade |
-| (dieser Commit) | Bericht + Hands-on + Auditlog |
+| `a51c051` | Bericht + Hands-on |
+| (dieser Commit) | Auditlog/Index + PR-/CI-Evidenz |
 
-Draft-PR gegen `main`, CI auf dem tatsächlichen PR-HEAD verifiziert (Run-ID im Auditlog). **Kein Main-Merge** — Owner Review erforderlich.
+Draft-PR **#27** gegen `main`; CI **6/6 success** auf dem PR-HEAD `a51c051` (Run `47309859120`). **Kein Main-Merge** — Owner Review erforderlich.
 
 ## Verbleibende Risiken
 
