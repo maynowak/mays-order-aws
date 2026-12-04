@@ -1,10 +1,10 @@
 # RIS Module Builder — Integration Hands-on
 
-**Status: `CANDIDATE — NOT FOR PIN ACTIVATION`**
-Stand: 2026-12-04 · Orders-Branch `feature/mo-builder-hmac-artifact-integrity-01`
-Orders-Basis `main`: `bfa5a8435046f808bc6ea20c092e1f82198a742d` (gemergter Builder-Stand B4/B5)
-**Finaler Orders-Main-SHA: erst nach Merge des Candidate-PR verbindlich** — dieser Text wird dann
-aktualisiert; bis dahin gilt ausschließlich der Candidate-SHA.
+**Status: `FINAL — VERIFIED ON MAIN` · für RIS-Team-Übergabe freigegeben**
+Stand: 2026-12-04 · **Verbindlicher Builder-Code-SHA: `41c3c2b52af8ed760aa103490134fda1e144ca0a`**
+(Orders `main`, Merge von PR #27; enthält B4/B5/B10/B11). Der **Dokumentations-Main-SHA** ist der
+Merge dieses Docs-PR und wird im Auditlog geführt (bewusst nicht hier eingetragen, um zirkuläre
+SHA-Referenzen zu vermeiden).
 
 > **Ownership:** Orders besitzt Builder, Presets, Variablenvertrag und Artefakt-Gate.
 > RIS besitzt Wrapper, Transport-Contract, Pin-Datei und Modul-Austausch. Dieses Dokument beschreibt
@@ -17,8 +17,9 @@ aktualisiert; bis dahin gilt ausschließlich der Candidate-SHA.
   `--preset orders-service` auf und injiziert RIS-Transport-Outputs additiv.
 - **Pin-Upgrade ist RIS-Aufgabe** und nicht Teil dieses Hands-on.
 - Kein AWS-Zugriff, kein `terraform apply`, kein Deployment in dieser Anleitung.
-- Der Orders-Candidate ist bis zum Merge **nicht** über den Remote-Pin konsumierbar
-  (Wrapper hat keinen `--source`-Schalter) → Wrapper-E2E ist bis dahin **BLOCKED**.
+- Der Builder-Stand ist auf `main` gemergt und CI-verifiziert; der RIS-Wrapper kann ihn über ein
+  Pin-Upgrade konsumieren (RIS-Aufgabe). Der Wrapper hat keinen `--source`-Schalter; der
+  **Wrapper-E2E gegen den neuen Pin liegt beim RIS-Team**.
 
 ## 2. Voraussetzungen
 
@@ -55,6 +56,10 @@ python3 -m module_builder build \
 Erwartete Ausgabe: `Build OK`, `Validierung: terraform fmt -check / init -backend=false / validate PASS`.
 `--validate` ist read-only und kontaktiert kein AWS-Backend.
 
+**Verifiziert auf `main` `41c3c2b` (2026-12-04):** 151 Builder-Tests PASS; `orders-service` und
+`complete` `fmt -check`/`init -backend=false`/`validate` PASS in leeren Staging-Ordnern;
+Installer 780 OK/2 skipped, Lambda 456 OK (CI 6/6 auf PR #27, Main-CI success).
+
 ## 4. Manifest- und Provenance-Prüfung
 
 ```bash
@@ -72,6 +77,12 @@ PY
 Regeln: Manifest nie nachträglich erzeugen, um ein altes ZIP zu rechtfertigen; bei Abweichung
 Regeneration aus der Quelle (Schritt 3), nicht Manifest-Anpassung.
 
+**Artefakt-Nachweis (B11):** Auf `main` ist `lambda/dist/lambda.zip` gültig und byte-reproduzierbar —
+zwei kanonische Builds ergeben `90eb668d0fc0f0ce53d287f22f290037ecde8b324573b621a6d9036683946b77`.
+Ein stale/manipuliertes ZIP bricht fail-closed ab (Builder-Gate + neue Tests). Der reproduzierte
+stale Befund des DSGVO-Branches ist als `MO-DSGVO-LAMBDA-ARTIFACT-RECONCILIATION-01` dokumentiert und
+**nicht** Teil dieses Handson.
+
 ## 5. HMAC- und IAM-Boundary-Vertragsprüfung
 
 ```bash
@@ -86,6 +97,11 @@ if 'variable "erasure_ledger_hmac_secret_arn"' in vars_tf:
 print("variable contract OK")
 PY
 ```
+
+**Hintergrund (B10):** Die frühere dateiweite IAM-Boundary-Regex konnte bei `default = null` den
+Default der nächsten Variable (Erasure-Ledger-HMAC `""`) auf `null` setzen. Der blocklokale Helper
+`_replace_variable_default` verhindert das; 12 Regressionstests decken null/ARN-Boundary,
+HMAC-Erhalt, Nachbarvariablen, Reihenfolge, mehrzeilige Blöcke, Idempotenz und fail-closed ab.
 
 ## 6. Terraform-Validierung ohne produktives Backend
 
@@ -120,7 +136,9 @@ python -m installer.build_mays_orders_module --project-name <RIS_PROJECT> --forc
 python -m pytest tests/test_build_mays_orders_portability.py tests/test_build_mays_orders_transport_outputs.py -q
 ```
 
-Bis zum Orders-Merge: **BLOCKED** (Candidate nicht remote konsumierbar; Pin unverändert).
+Das Pin-Upgrade und die Wrapper-E2E-Verifikation sind **RIS-Team-Aufgaben** (dieses Dokument ändert
+weder RIS-Code noch Pin). Der Orders-Stand ist auf `main` verifiziert; ein Wrapper-E2E kann erst nach
+dem RIS-Pin-Upgrade laufen und ist bis dahin als RIS-seitig offen zu führen.
 
 ## 10. Stop-Kriterien
 
