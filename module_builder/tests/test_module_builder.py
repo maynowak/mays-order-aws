@@ -18,6 +18,7 @@ from pathlib import Path
 from module_builder import __version__
 from module_builder.builder import (
     build,
+    build_module,
     substitute_project_name,
     _replace_variable_default,
     validate_project_name,
@@ -323,6 +324,51 @@ class TestReplaceVariableDefaultUnit(unittest.TestCase):
         )
         with self.assertRaises(SystemExit):
             _replace_variable_default(src, "lambda_execution_boundary", "null")
+
+class TestArtifactProvenance(unittest.TestCase):
+    """B11: Lambda-ZIP-Integritaet, Manifest-Provenance und Reproduzierbarkeit."""
+
+    def test_tampered_archive_fails_closed(self):
+        from module_builder.builder import _verify_lambda_artifact
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "lambda" / "src").mkdir(parents=True)
+            (root / "lambda" / "dist").mkdir(parents=True)
+            (root / "lambda" / "src" / "index.py").write_text("a = 1\n")
+            import zipfile
+            with zipfile.ZipFile(root / "lambda" / "dist" / "lambda.zip", "w") as z:
+                z.writestr("index.py", "a = 2\n")  # gleicher Name, anderer Inhalt
+            with self.assertRaises(SystemExit) as ctx:
+                _verify_lambda_artifact(root)
+            self.assertIn("fail-closed", str(ctx.exception))
+
+    def test_manifest_artifact_hash_matches_generated_file(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "out"
+            build_module(target, "qa-provenance", source_root=REPO_ROOT)
+            manifest = json.loads((target / "module-builder.manifest.json").read_text())
+            expected = manifest["artifacts_sha256"]["lambda/dist/lambda.zip"]
+            actual = hashlib.sha256(
+                (target / "lambda" / "dist" / "lambda.zip").read_bytes()
+            ).hexdigest()
+            self.assertEqual(actual, expected)
+            self.assertTrue(manifest["source"]["commit"])
+            self.assertIn("lambda/dist/lambda.zip", manifest["files_written"])
+
+    def test_repeated_build_is_reproducible(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first, second = Path(tmp) / "a", Path(tmp) / "b"
+            build_module(first, "qa-repro", source_root=REPO_ROOT)
+            build_module(second, "qa-repro", source_root=REPO_ROOT)
+            m1 = json.loads((first / "module-builder.manifest.json").read_text())
+            m2 = json.loads((second / "module-builder.manifest.json").read_text())
+            for key in ("preset", "project_name", "modules", "source", "artifacts_sha256"):
+                self.assertEqual(m1[key], m2[key])
+            self.assertEqual(
+                (first / "lambda" / "dist" / "lambda.zip").read_bytes(),
+                (second / "lambda" / "dist" / "lambda.zip").read_bytes(),
+            )
 
 class TestGeneratedProject(unittest.TestCase):
     """Vollständiger Build gegen das echte Repo-Quellverzeichnis."""
