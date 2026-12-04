@@ -427,6 +427,7 @@ Rein registrativ (Dateiname → Pfad); inhaltliche Quelle bleibt die jeweilige D
 - MO-AWS-STANDARD-LIFECYCLE-QA-03D → docs/reports/MO-AWS-STANDARD-LIFECYCLE-QA-03-FINAL-REPORT.md (S9 destroy 58/58; S11 residual 0; limits)
 - MAYS-AWS-QA-COST-AND-LIFECYCLE-POLICY-01 → docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md §14/§14.1 + AGENTS.md (ephemeral QA policy; ris-dev persistent, ris-dev2 ephemeral)
 - MO-INSTALLER-FINAL-INTEGRATION-04 → docs/reports/MO-INSTALLER-FINAL-INTEGRATION-04.md (QA-03 + policy integrated into PR #22; final gates)
+- MO-RIS-XREPO-BUILDER-CONSOLIDATION-04 → docs/reports/MO-RIS-XREPO-BUILDER-CONSOLIDATION-04.md + docs/handover/RIS-MODULE-BUILDER-INTEGRATION-HANDSON.md (B10 block-local variable defaults, B11 artifact integrity/provenance, docs upgrade, RIS handover)
 - MO-RC4-P00-B → docs/reports/MO-RC4-P00-B-SECRET-PROVIDER-FOUNDATION.md + lambda/src/secret_provider.py + lambda/src/order_service.py + lambda/tests/test_secret_provider.py + lambda/dist/lambda.zip (P00-B SecretProvider Foundation: ENV-Default gekapselt, AWS_MANAGED-/APP_MANAGED-Konfigurationsverträge, Runtime-Fetch-Adapter mit injiziertem Fetcher, Cache, Fail-closed-Fehlerklassen, Redaction, keine Request-Provider-Auswahl; Lambda 379, Installer 669, Builder 128, E2E lokal 32 = 1.208 PASS + 28 Seed; Gate-Commits c2708ba/cb93cc2/c2bdab7/2f405be/c53f7f7; Feature-Branch nicht gemerged; keine AWS-/Terraform-/RIS-Änderung, kein Push/Tag/Deploy)
 
 
