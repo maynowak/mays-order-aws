@@ -4,7 +4,18 @@
 > Nach jedem Checkpoint aktualisieren. Fachliche Entscheidungen liegen in den
 > jeweiligen Bereichs-Dokumenten (`requirements/`, `architecture/`, `api/`, …).
 
-## Aktueller Stand (zuletzt aktualisiert: 2026-11-28)
+## Aktueller Stand (zuletzt aktualisiert: 2026-12-07)
+
+Aktive Candidate-Arbeit: `RIS-UPGRADE-CANDIDATE-REMEDIATION-02` auf dem
+isolierten Branch `feature/mo-upgrade-candidate-remediation-02`, exakte Basis
+`452993aed2f9a1ad313194182de6c79f501dd79c`. Laufzeit-Result-Transport,
+Terraform/Module-Builder-Vertrag, portable Pfade und SARIF-Windows-Fix sind
+implementiert; Lambda 559/559, Seed 28/28 und Terraform fmt/validate liefen
+PASS. Module-Builder fokussiert 14/14 PASS; komplette Builder-Suite teilweise
+durch Windows-Symlink-Rechte, `/tmp/opencode`-Annahmen und fehlendes `python3`
+blockiert. Cognito-Backup-Tests nicht ausgeführt (Discovery fand null Tests).
+Kein Deployment/AWS-Aufruf. Secret-Audit und Git-Checkpoint sind offen.
+Details/Evidence: [`RIS-UPGRADE-CANDIDATE-REMEDIATION-02`](features/RIS-UPGRADE-CANDIDATE-REMEDIATION-02.md).
 
 ```text
 May's Orders — AWS Serverless Order Management System

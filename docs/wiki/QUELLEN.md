@@ -1,5 +1,7 @@
 # Quellen, Status und Pflege
 
+Aktueller Candidate-Nachweis: [`RIS-UPGRADE-CANDIDATE-REMEDIATION-02`](../features/RIS-UPGRADE-CANDIDATE-REMEDIATION-02.md) (lokale Evidence, kein Deployment).
+
 ## Referenzstand
 
 - Repository: `maynowak/mays-order-aws`

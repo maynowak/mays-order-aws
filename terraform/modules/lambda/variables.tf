@@ -77,3 +77,9 @@ variable "privacy_kms_key_arn" {
   type        = string
   default     = ""
 }
+
+variable "additional_environment" {
+  description = "Non-secret integration environment variables for the Orders handler."
+  type        = map(string)
+  default     = {}
+}

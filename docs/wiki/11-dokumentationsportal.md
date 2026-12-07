@@ -1,5 +1,7 @@
 # 11 · Dokumentationsportal
 
+Candidate-Remediation: [RIS-UPGRADE-CANDIDATE-REMEDIATION-02](../features/RIS-UPGRADE-CANDIDATE-REMEDIATION-02.md) — branch-lokaler Report, kein Deployment.
+
 Die Root-`README.md` und dieses Repository enthalten die kanonischen
 Detaildokumente. Diese Seite ist der **Einstieg in die Tiefe**: Sie bündelt die
 wichtigsten Quellen, damit Wiki und Detaildoku nicht auseinanderlaufen.

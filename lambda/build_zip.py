@@ -28,7 +28,7 @@ ZIP_PATH = DIST_DIR / "lambda.zip"
 ZIP_DATE_TIME = (1980, 1, 1, 0, 0, 0)
 
 # Entry points that must always be present in the deployment package.
-REQUIRED_MODULES = ("index.py", "sqs_handler.py")
+REQUIRED_MODULES = ("index.py", "sqs_handler.py", "result_consumer.py")
 
 
 def runtime_modules() -> list[pathlib.Path]:

@@ -17,7 +17,7 @@ import json
 import sys
 from dataclasses import dataclass
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Dict, List, Optional
 
 
@@ -174,19 +174,34 @@ class SarifAdapter:
         if raw.startswith("file://"):
             raw = raw[7:]
         path = Path(raw)
-        if not path.is_absolute():
-            return path.as_posix()
+        posix_path = PurePosixPath(raw)
+        if not path.is_absolute() and not posix_path.is_absolute():
+            return posix_path.as_posix()
 
-        try:
-            return path.resolve().relative_to(self.repo_root).as_posix()
-        except (OSError, ValueError):
-            # Defensive fallback for absolute paths outside the checkout:
-            # preserve the repository-relative suffix when recognizable.
-            parts = path.parts
-            for marker in ("terraform", "installer", "security", "lambda", "module_builder", "scripts"):
-                if marker in parts:
-                    return "/".join(parts[parts.index(marker):])
-            return path.name
+        # A POSIX absolute URI can arrive on Windows. pathlib.Path then treats
+        # it as root-relative (not absolute), so handle its portable syntax
+        # before the native-path branch.
+        if posix_path.is_absolute():
+            try:
+                # This also handles POSIX hosts where the source is inside the
+                # checkout. On Windows, conversion may fail and suffix fallback
+                # below preserves repository-relative artifact paths.
+                native = Path(raw).resolve()
+                return native.relative_to(self.repo_root).as_posix()
+            except (OSError, ValueError):
+                parts = posix_path.parts
+        else:
+            try:
+                return path.resolve().relative_to(self.repo_root).as_posix()
+            except (OSError, ValueError):
+                parts = path.parts
+
+        # Defensive fallback for absolute paths outside the checkout:
+        # preserve the repository-relative suffix when recognizable.
+        for marker in ("terraform", "installer", "security", "lambda", "module_builder", "scripts"):
+            if marker in parts:
+                return "/".join(parts[parts.index(marker):])
+        return posix_path.name
 
     def _get_rule_id(self, dep_type: str, status: str) -> str:
         return f"SEC01-{dep_type.upper()}-{status.upper()}"

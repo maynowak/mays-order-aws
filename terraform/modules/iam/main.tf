@@ -120,6 +120,23 @@ resource "aws_iam_role_policy" "sqs" {
   policy = data.aws_iam_policy_document.sqs[0].json
 }
 
+# Optional external dispatch destination. This is separate from the Orders
+# queue and grants only SendMessage on the exact caller-supplied ARN.
+resource "aws_iam_role_policy" "agent_dispatch" {
+  count = trimspace(var.agent_dispatch_queue_arn) != "" ? 1 : 0
+
+  name = "${var.project_name}-agent-dispatch-policy"
+  role = aws_iam_role.handler.name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["sqs:SendMessage"]
+      Resource = var.agent_dispatch_queue_arn
+    }]
+  })
+}
+
 # P00-E — exact-ARN Secrets Manager access. No wildcard; no permission when
 # the privacy secret is disabled (count = 0).
 data "aws_iam_policy_document" "privacy_secret" {

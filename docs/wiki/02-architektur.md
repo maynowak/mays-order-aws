@@ -1,5 +1,7 @@
 # 02 · Architektur
 
+Der Feature-Branch ergänzt einen separaten, standardmäßig deaktivierten Agent-Result-Pfad: autorisierte Dispatch-Queue → externer Agent → Result-Queue/DLQ → signaturprüfende Consumer-Lambda → Order-Daten. Der Consumer liest den Schlüssel zur Laufzeit aus Secrets Manager; keine Secrets werden in Terraform-Outputs oder Handler-Umgebungswerte kopiert. Siehe [lokalen Remediation-Nachweis](../features/RIS-UPGRADE-CANDIDATE-REMEDIATION-02.md); dies ist kein Deployment-Nachweis.
+
 > **Kurz erklärt:** Ein Client meldet sich an, schickt eine Bestellung an eine
 > API; ein Cloud-Dienst speichert sie und kann sie im Hintergrund
 > weiterverarbeiten. Terraform beschreibt diese Bausteine.

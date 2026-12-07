@@ -1301,6 +1301,39 @@ class TestProcessingResultPrivacyP02GA(unittest.TestCase):
         self.assertIn("subjectId = :sid", captured["ConditionExpression"])
         self.assertIn("version = :ver", captured["ConditionExpression"])
 
+    def test_anonymize_removes_agent_payload_without_customer_path(self):
+        captured = {}
+
+        def on_update(**kwargs):
+            captured.update(kwargs)
+            return {}
+
+        item = self._item(version=1)
+        item.update({
+            "orderType": "agent.execution",
+            "agentOrder": {"input": {"data": {"sensitive": "value"}}},
+            "agentOrderFingerprint": "fingerprint",
+            "expectedWorkId": "work-1",
+            "dispatch": {"status": "SENT"},
+            "processing": {"status": "COMPLETED", "result": {"value": 1}},
+        })
+        service = create_order_service(
+            "mays-orders",
+            make_client({"query": lambda **kw: {"Items": [item]},
+                         "update_item": on_update}),
+        )
+        result = service.erase_subject(
+            "user-123", context=self.CONTEXT,
+            options={"mode": "EXECUTE", "policy": "ANONYMIZE"},
+        )
+
+        self.assertEqual(result["anonymizedRecords"], 1)
+        expression = captured["UpdateExpression"]
+        for field in ("agentOrder", "agentOrderFingerprint", "expectedWorkId",
+                      "dispatch", "processing", "subjectId"):
+            self.assertIn(field, expression)
+        self.assertNotIn("customer", expression)
+
     def test_repeated_anonymize_is_safe(self):
         calls = []
 

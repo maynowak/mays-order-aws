@@ -44,6 +44,7 @@ MODULE_CATALOG: Dict[str, Dict] = {
         "deps": ["cognito", "cognito_backup"],
         "optional_deps": [],
     },
+    "agent_transport": {"dir": "agent_transport", "deps": ["dynamodb"], "optional_deps": []},
 }
 
 # Root-Variablen: immer erforderlich (provider/locals/Namen) ODER Modul-zugeordnet.
@@ -86,12 +87,17 @@ VARIABLE_MODULES: Dict[str, List[str]] = {
     "enable_cognito_backup_automation": ["cognito_backup_automation"],
     "privacy_secret_enabled": ["privacy_secret", "iam", "lambda"],
     "privacy_kms_key_arn": ["privacy_secret", "iam", "lambda"],
+    "enable_agent_transport": ["agent_transport"],
+    "ris_result_producer_role_arns": ["agent_transport"],
+    "additional_environment": ["lambda"],
+    "agent_dispatch_queue_arn": ["iam"],
+    "agent_dispatch_queue_url": ["lambda"],
 }
 
 # Ressourcen-Bedarf je Auswahl (Lambda-Artefakte/-Quellen nur bei Bedarf):
-LAMBDA_ZIP_MODULES = {"lambda", "sqs_worker"}          # filename-Referenz in beiden Blöcken
+LAMBDA_ZIP_MODULES = {"lambda", "sqs_worker", "agent_transport"}
 BACKUP_ZIP_MODULES = {"cognito_backup_automation"}     # Handler-Zip liegt in diesem Modul
-LAMBDA_SOURCE_MODULES = {"lambda", "sqs_worker"}
+LAMBDA_SOURCE_MODULES = {"lambda", "sqs_worker", "agent_transport"}
 BACKUP_SOURCE_MODULES = {"cognito_backup_automation"}
 SEED_MODULES = {"dynamodb"}  # terraform_data.seed_orders referenziert module.dynamodb
 

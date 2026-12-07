@@ -134,3 +134,18 @@ output "privacy_secret_arn" {
   description = "ARN of the optional privacy secret container (null when disabled)."
   value       = try(module.privacy_secret[0].arn, null)
 }
+
+output "results_queue_url" {
+  description = "URL of the optional RIS-to-Orders result queue (empty when disabled)."
+  value       = try(module.agent_transport[0].results_queue_url, "")
+}
+
+output "results_queue_arn" {
+  description = "ARN of the optional RIS-to-Orders result queue (empty when disabled)."
+  value       = try(module.agent_transport[0].results_queue_arn, "")
+}
+
+output "result_hmac_secret_arn" {
+  description = "ARN of the empty HMAC secret container (empty when disabled)."
+  value       = try(module.agent_transport[0].result_hmac_secret_arn, "")
+}

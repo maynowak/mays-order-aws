@@ -270,3 +270,64 @@ variable "privacy_kms_key_arn" {
     error_message = "privacy_kms_key_arn must be empty or an exact KMS key ARN. No KMS key is created by this module."
   }
 }
+
+variable "enable_agent_transport" {
+  description = "Create the result queue and dedicated consumer (disabled by default)."
+  type        = bool
+  default     = false
+}
+
+variable "ris_result_producer_role_arns" {
+  description = "Exact RIS IAM roles allowed to send result messages and read the HMAC secret."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition = !var.enable_agent_transport || (
+      length(var.ris_result_producer_role_arns) > 0 &&
+      alltrue([for arn in var.ris_result_producer_role_arns : can(regex("^arn:aws:iam::[0-9]{12}:role/.+$", arn))])
+    )
+    error_message = "When agent transport is enabled, provide one or more valid RIS IAM role ARNs."
+  }
+}
+
+variable "additional_environment" {
+  description = "Non-secret integration environment variables for the Orders handler."
+  type        = map(string)
+  default     = {}
+
+  validation {
+    condition = alltrue([
+      for key in keys(var.additional_environment) :
+      can(regex("^[A-Za-z][A-Za-z0-9_]+$", key)) &&
+      !startswith(upper(key), "AWS_") &&
+      !startswith(upper(key), "ORDERS_") &&
+      !startswith(upper(key), "PRIVACY_") &&
+      !startswith(upper(key), "COGNITO_") &&
+      !startswith(upper(key), "ORDER_RESULT_") &&
+      upper(key) != "ORDER_DISPATCH_QUEUE_URL" &&
+      !contains(["SQS_QUEUE_URL", "PATH", "TZ", "LANG", "PYTHONPATH", "HOME"], upper(key))
+    ])
+    error_message = "additional_environment keys must be valid and must not override reserved runtime configuration."
+  }
+}
+
+variable "agent_dispatch_queue_url" {
+  description = "Optional URL of the external agent-dispatch SQS queue; must be paired with its exact ARN."
+  type        = string
+  default     = ""
+}
+
+variable "agent_dispatch_queue_arn" {
+  description = "Optional exact ARN of the external agent-dispatch SQS queue; must be paired with its URL."
+  type        = string
+  default     = ""
+
+  validation {
+    condition = (
+      (trimspace(var.agent_dispatch_queue_url) == "" && trimspace(var.agent_dispatch_queue_arn) == "") ||
+      (trimspace(var.agent_dispatch_queue_url) != "" && can(regex("^arn:aws:sqs:[a-z0-9-]+:[0-9]{12}:[A-Za-z0-9_-]+$", var.agent_dispatch_queue_arn)))
+    )
+    error_message = "Provide both agent_dispatch_queue_url and a valid exact agent_dispatch_queue_arn, or leave both empty."
+  }
+}

@@ -1,5 +1,7 @@
 # 04 · Module Builder
 
+Der aktuelle Candidate erweitert den `orders-service`-Vertrag um einen optionalen, standardmäßig deaktivierten `agent_transport`-Baustein. Outputs: `results_queue_url`, `results_queue_arn` und `result_hmac_secret_arn`; Producer-Rollen müssen explizit erlaubt sein. Siehe [Remediation-Evidence](../features/RIS-UPGRADE-CANDIDATE-REMEDIATION-02.md).
+
 > **Kurz erklärt:** Der Builder kopiert ausgewählte Bausteine in einen neuen
 > Ordner. Du bekommst ein eigenes Terraform-Projekt — aber noch keine
 > AWS-Umgebung.
@@ -17,16 +19,23 @@ Lambda-Build-Artefakte. Das Ergebnis ist ein überprüfbarer Projektordner;
 | Auswahl | Wofür sie gedacht ist |
 |---|---|
 | `complete` | vollständiger Stack mit Order-API, Authentifizierung, Datenbank, Lambda, Queue/Worker und optionalen Ergänzungen gemäß Projektkonfiguration |
-| `orders-service` | festgelegte, wiederverwendbare Sieben-Modul-Komposition |
+| `orders-service` | festgelegte, wiederverwendbare Komposition; optionales `agent_transport` bleibt standardmäßig deaktiviert |
 | `--modules` | explizite Auswahl; erforderliche Abhängigkeiten werden fail-closed geprüft |
 | `--with-deps` | fügt benötigte transitive Abhängigkeiten deterministisch hinzu |
+
+Der Orders-Service-Vertrag exportiert außerdem `results_queue_url`,
+`results_queue_arn` und `result_hmac_secret_arn`. Diese Werte sind nur aktiv,
+wenn `enable_agent_transport=true`; dafür müssen die erlaubten RIS-Produzenten-
+Rollen explizit konfiguriert werden. `additional_environment` ist für nicht-
+geheime Werte gedacht, nicht zum Übergeben von Schlüsseln.
 
 Der Modul-Katalog und die vom ausgecheckten Stand unterstützte CLI-Syntax sind
 maßgeblich. Verwende vor einem Build `python3 -m module_builder --help` sowie
 `python3 -m module_builder presets`.
 
-Der Preset `orders-service` besteht aus genau sieben Modulen:
-`api`, `cognito`, `dynamodb`, `iam`, `lambda`, `sqs`, `sqs_worker`. Er ist als
+Der Preset `orders-service` enthält die Kernmodule `api`, `cognito`, `dynamodb`,
+`iam`, `lambda`, `sqs`, `sqs_worker` und den optionalen Baustein
+`agent_transport`. Er ist als
 lokales Terraform-Modul gedacht; die Composition ist fest, keine freie Auswahl.
 
 ### Verifizierte CLI-Beispiele

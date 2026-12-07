@@ -81,7 +81,8 @@ module "iam" {
   sqs_queue_arn      = module.sqs.queue_arn
   # GAP-06: plan-bekanntes Gate (Root erzeugt die Queue immer). Der ARN oben
   # ist beim Fresh-Plan noch unbekannt und bleibt Policy-Resource.
-  sqs_enabled = true
+  sqs_enabled              = true
+  agent_dispatch_queue_arn = var.agent_dispatch_queue_arn
 
   # P00-E: count-gated exact Secrets Manager/KMS permissions.
   privacy_secret_enabled = var.privacy_secret_enabled
@@ -111,6 +112,12 @@ module "lambda" {
   privacy_secret_enabled = var.privacy_secret_enabled
   privacy_secret_id      = try(module.privacy_secret[0].arn, "")
   privacy_kms_key_arn    = var.privacy_kms_key_arn
+  additional_environment = merge(
+    var.additional_environment,
+    trimspace(var.agent_dispatch_queue_url) != "" ? {
+      ORDER_DISPATCH_QUEUE_URL = var.agent_dispatch_queue_url
+    } : {}
+  )
 }
 
 # T011-05 — Cognito: User Pool + App Client + Gruppe `staff`
@@ -291,4 +298,16 @@ module "cognito_backup_automation" {
 moved {
   from = module.cognito_backup_automation
   to   = module.cognito_backup_automation[0]
+}
+
+module "agent_transport" {
+  count  = var.enable_agent_transport ? 1 : 0
+  source = "./modules/agent_transport"
+
+  project_name                  = var.project_name
+  tags                          = var.tags
+  ris_result_producer_role_arns = var.ris_result_producer_role_arns
+  lambda_zip_path               = "${path.root}/../lambda/dist/lambda.zip"
+  orders_table_name             = module.dynamodb.table_name
+  orders_table_arn              = module.dynamodb.table_arn
 }

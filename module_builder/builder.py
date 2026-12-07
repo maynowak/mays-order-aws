@@ -760,13 +760,13 @@ def build(
     # Build manifest (provenance, written last)
     try:
         commit = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
+            ["git", "rev-parse", "HEAD"],
             cwd=source_root, capture_output=True, text=True, timeout=10,
         ).stdout.strip()
     except Exception:
         commit = "unknown"
     file_hashes = {
-        str(Path(path).relative_to(target_dir)): _sha256(Path(path))
+        Path(path).relative_to(target_dir).as_posix(): _sha256(Path(path))
         for path in written
         if Path(path).is_file()
     }
@@ -779,7 +779,7 @@ def build(
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source": {"repo": "maynowak/mays-order-aws", "commit": commit},
         "artifacts_sha256": artifact_hashes,
-        "files_written": sorted(str(Path(p).relative_to(target_dir)) for p in written),
+        "files_written": sorted(Path(p).relative_to(target_dir).as_posix() for p in written),
         "files": dict(sorted(file_hashes.items())),
         "notes": {
             "backend": "not included — configure your own remote backend",
@@ -902,6 +902,7 @@ output "orders_api" {{
 | `sqs_message_retention_seconds` | number | `345600` | Aufbewahrung der Order-Queue in Sekunden (60..1209600; Default 4 Tage) |
 | `sqs_dlq_message_retention_seconds` | number | `1209600` | Aufbewahrung der Dead-Letter-Queue in Sekunden (60..1209600; Default 14 Tage) |
 | `sqs_max_receive_count` | number | `1` | Zustellversuche bis zur DLQ (1..1000); Default 1 = erster Fehlversuch geht beim nächsten Empfang in die DLQ |
+| `agent_dispatch_queue_url` / `agent_dispatch_queue_arn` | string | `""` | Optionales Ziel für Agent-Dispatch; beide Werte müssen zusammen gesetzt sein. `sqs:SendMessage` gilt nur für die exakte ARN. |
 
 Alle Defaults entsprechen der Stamm-Konfiguration (`terraform/variables.tf`); das
 Modul ändert ohne explizite Konfiguration kein Verhalten.
@@ -951,7 +952,16 @@ Konfiguration. Keine automatische Umschaltung/State-Migration durch das Modul.
 `cognito_user_pool_endpoint`, `cognito_user_pool_client_id`,
 `cognito_user_pool_group_name`, `api_gateway_endpoint`, `api_gateway_id`,
 `api_gateway_stage_name`, `api_gateway_authorizer_id`, `sqs_queue_url`,
-`sqs_queue_arn`, `sqs_queue_name`, `sqs_worker_lambda_arn`
+`sqs_queue_arn`, `sqs_queue_name`, `sqs_worker_lambda_arn`,
+`results_queue_url`, `results_queue_arn`, `result_hmac_secret_arn`.
+The three result-transport outputs are empty unless `enable_agent_transport=true`.
+The optional `agent_dispatch_queue_url` and `agent_dispatch_queue_arn` must be
+provided together; the handler receives only `sqs:SendMessage` on that ARN.
+
+Agent-Transport ist standardmäßig deaktiviert. Zum Aktivieren müssen die
+exakten RIS-Produzentenrollen über `ris_result_producer_role_arns` angegeben
+werden. `additional_environment` ist ausschließlich für nicht geheime
+Lambda-Umgebungswerte vorgesehen; Geheimnisse bleiben in Secrets Manager.
 
 ## Betriebs- und Vertragsnotizen
 
@@ -1216,7 +1226,7 @@ def build_module(
     # Manifest
     try:
         commit = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],
+            ["git", "rev-parse", "HEAD"],
             cwd=source_root, capture_output=True, text=True, timeout=10,
         ).stdout.strip()
     except Exception:
@@ -1229,7 +1239,7 @@ def build_module(
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source": {"repo": "maynowak/mays-order-aws", "commit": commit},
         "artifacts_sha256": artifact_hashes,
-        "files_written": sorted(str(Path(p).relative_to(target_dir)) for p in written),
+        "files_written": sorted(Path(p).relative_to(target_dir).as_posix() for p in written),
         "notes": {
             "contract": "MAYS-ORDERS-MODULE-CONTRACT-01: fixed 7-module Orders-Service composition",
             "external_cognito": "runtime variable: null = MANAGED (own pool, default), object = EXTERNAL (existing pool, fail-closed validated)",

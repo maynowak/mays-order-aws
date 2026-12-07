@@ -25,9 +25,7 @@ from __future__ import annotations
 from typing import Dict, List
 
 # All child modules of the complete stack (directory names under terraform/modules).
-# Hinweis (MO-MODULE-CONTRACT-RECOVERY-07C): Ein `agent_transport`-Modul ist auf
-# `main` nicht vorhanden. Der Agent-Transport-Vertrag (Preset-Parität,
-# Gate-/Producer-Variablen) wird erst zusammen mit dem Modul selbst integriert.
+# Agent result transport is included but remains disabled by default.
 COMPLETE_MODULES: List[str] = [
     "api",
     "cloudtrail",
@@ -36,6 +34,7 @@ COMPLETE_MODULES: List[str] = [
     "cognito_backup_automation",
     "dynamodb",
     "privacy_secret",
+    "agent_transport",
     "iam",
     "lambda",
     "monitoring",
@@ -82,7 +81,7 @@ COMPLETE_POLICY_FILES: List[str] = [
 
 # Orders-Service-Vertrag (MAYS-ORDERS-MODULE-CONTRACT-01): unveränderliche
 # Zusammensetzung des wiederverwendbaren Mays-Orders-AWS-Terraform-Moduls.
-# Diese 7 Module sind Pflichtbestandteile (API/Handler, Worker, SQS, eigene
+# Diese 8 Module sind Pflichtbestandteile (API/Handler, Worker, SQS, eigene
 # Orders-Tabelle, Orders-IAM) — api benötigt die vom Modul verwaltete
 # Cognito-Ressource (JWT-Authorizer). Monitoring/CloudTrail/Cognito-Backups
 # und Seed sind NICHT Teil des Orders-Service-Vertrags (Root-Projekt-Extras).
@@ -94,9 +93,10 @@ ORDERS_SERVICE_MODULES: List[str] = [
     "lambda",
     "sqs",
     "sqs_worker",
+    "agent_transport",
 ]
 
-# Modul-Eingaben des Orders-Service-Vertrags (auditiert, WP4): die 7 Module
+# Modul-Eingaben des Orders-Service-Vertrags (auditiert, WP4): die Vertragsmodule
 # verbrauchen genau diese Root-Variablen (aws_region entfällt — Region liefert
 # der Provider des aufrufenden Projekts; Seed-/Backup-/Alarm-Variablen entfallen,
 # da die zugehörigen Bestandteile nicht Vertragsbestandteil sind).
@@ -119,6 +119,11 @@ ORDERS_SERVICE_VARIABLES: List[str] = [
     "sqs_message_retention_seconds",
     "sqs_dlq_message_retention_seconds",
     "sqs_max_receive_count",
+    "enable_agent_transport",
+    "ris_result_producer_role_arns",
+    "additional_environment",
+    "agent_dispatch_queue_url",
+    "agent_dispatch_queue_arn",
 ]
 
 # Root-Wiring auf Module AUSSERHALB des Orders-Service-Vertrags.

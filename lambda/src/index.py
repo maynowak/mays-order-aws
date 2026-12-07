@@ -21,6 +21,7 @@ from validation import validate_list_params, validate_order_id, validate_status_
 JSON_HEADERS = {"Content-Type": "application/json"}
 
 SQS_QUEUE_URL = os.environ.get("SQS_QUEUE_URL")
+ORDER_DISPATCH_QUEUE_URL = os.environ.get("ORDER_DISPATCH_QUEUE_URL")
 
 # Eigentümer-Identität (MO-RC4-P02): ausschließlich aus dem verifizierten
 # JWT-Autorisator-Kontext, nie aus dem Request-Body. Cognito-`sub` ist eine
@@ -263,7 +264,23 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 parse_body(event), subject_id=identity.owner_id, identity=identity
             )
             order_id = order.get("orderId")
-            if order_id:
+            if order_id and order.get("orderType") == "agent.execution":
+                # Agent dispatch is a separate, optional transport. The work id
+                # is bound to the persisted order before an envelope is sent.
+                if ORDER_DISPATCH_QUEUE_URL:
+                    try:
+                        binding = service.prepare_dispatch(order_id, identity)
+                        envelope = service.dispatch_envelope(order_id, binding["workId"])
+                        sent = _get_sqs_client().send_message(
+                            QueueUrl=ORDER_DISPATCH_QUEUE_URL,
+                            MessageBody=json.dumps(envelope, separators=(",", ":")),
+                        )
+                        service.mark_dispatch_sent(
+                            order_id, binding["workId"], sent.get("MessageId", "")
+                        )
+                    except Exception as exc:
+                        print(f"Agent order dispatch failed for {order_id}: {type(exc).__name__}")
+            elif order_id:
                 if SQS_QUEUE_URL and _send_to_sqs(order_id):
                     _mark_delivery(service, order_id, DELIVERY_SENT)
                 else:

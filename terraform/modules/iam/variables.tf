@@ -48,6 +48,12 @@ variable "sqs_enabled" {
   default     = false
 }
 
+variable "agent_dispatch_queue_arn" {
+  description = "Exact external agent-dispatch queue ARN; empty disables the additional handler permission."
+  type        = string
+  default     = ""
+}
+
 variable "privacy_secret_enabled" {
   description = "Enables exact GetSecretValue on the privacy secret ARN. Default false."
   type        = bool

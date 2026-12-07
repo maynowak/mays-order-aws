@@ -354,7 +354,9 @@ class TestArtifactProvenance(unittest.TestCase):
             ).hexdigest()
             self.assertEqual(actual, expected)
             self.assertTrue(manifest["source"]["commit"])
+            self.assertRegex(manifest["source"]["commit"], r"^[0-9a-f]{40}$")
             self.assertIn("lambda/dist/lambda.zip", manifest["files_written"])
+            self.assertTrue(all("\\" not in path for path in manifest["files_written"]))
 
     def test_repeated_build_is_reproducible(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -389,7 +391,7 @@ class TestGeneratedProject(unittest.TestCase):
         cls._tmp.cleanup()
 
     def _tree(self) -> set:
-        return {str(p.relative_to(self.target)) for p in self.target.rglob("*") if p.is_file()}
+        return {p.relative_to(self.target).as_posix() for p in self.target.rglob("*") if p.is_file()}
 
     def test_expected_layout(self):
         tree = self._tree()
@@ -597,7 +599,7 @@ class TestGeneratedProject(unittest.TestCase):
             )
             def tree_files(root: Path) -> dict:
                 return {
-                    str(p.relative_to(root)): p.read_bytes()
+                    p.relative_to(root).as_posix(): p.read_bytes()
                     for p in root.rglob("*")
                     if p.is_file() and p.name != "module-builder.manifest.json"
                 }
@@ -693,7 +695,7 @@ class TestModuleSelectionB1(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "db-only"
             self._build(target, ["dynamodb"])
-            tree = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
+            tree = {p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file()}
             self.assertIn("terraform/modules/dynamodb/main.tf", tree)
             self.assertEqual(len([f for f in tree if f.startswith("terraform/modules/")]), 3)
             # Keine Lambda-/Backup-Ressourcen ohne Bedarf:
@@ -721,7 +723,7 @@ class TestModuleSelectionB1(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "lambda-chain"
             self._build(target, ["dynamodb", "sqs", "iam", "lambda"])
-            tree = {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
+            tree = {p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file()}
             self.assertIn("lambda/dist/lambda.zip", tree)
             self.assertIn("lambda/build_zip.py", tree)
             self.assertNotIn("lambda/dist/cognito_backup.zip", tree)
@@ -860,7 +862,7 @@ class TestModuleSelectionB1(unittest.TestCase):
             main_modules = self._names(target, r'module\s+"([a-z_]+)"')
             self.assertEqual(main_modules, {"cognito", "cloudtrail"})
             mod_dirs = {f.split("/")[2] for f in
-                        {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}
+                        {p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file()}
                         if f.startswith("terraform/modules/")}
             self.assertEqual(mod_dirs, {"cognito", "cloudtrail"})
 
@@ -983,7 +985,7 @@ class TestModuleSelectionB1(unittest.TestCase):
             second = self._build(Path(tmp) / "b", ["cognito", "cloudtrail"])
             def tree_files(root: Path) -> dict:
                 return {
-                    str(p.relative_to(root)): p.read_bytes()
+                    p.relative_to(root).as_posix(): p.read_bytes()
                     for p in root.rglob("*")
                     if p.is_file() and p.name != "module-builder.manifest.json"
                 }
@@ -993,7 +995,7 @@ class TestModuleSelectionB1(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "clean"
             self._build(target, ["dynamodb"])
-            for f in {str(p.relative_to(target)) for p in target.rglob("*") if p.is_file()}:
+            for f in {p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file()}:
                 self.assertIsNone(
                     re.search(r"\.tfstate|\.tfplan|(^|/)tfplan|(^|/)credentials|(^|/)\.env", f),
                     f"Verbotene Datei: {f}",
@@ -1152,7 +1154,7 @@ class TestWithDepsB2(unittest.TestCase):
             second = self._build(Path(tmp) / "b", ["sqs_worker"])
             def tree_files(root: Path) -> dict:
                 return {
-                    str(p.relative_to(root)): p.read_bytes()
+                    p.relative_to(root).as_posix(): p.read_bytes()
                     for p in root.rglob("*")
                     if p.is_file() and p.name != "module-builder.manifest.json"
                 }
@@ -1223,7 +1225,7 @@ class TestOrdersServiceModule(unittest.TestCase):
         cls._tmp.cleanup()
 
     def _tree(self) -> set:
-        return {str(p.relative_to(self.target)) for p in self.target.rglob("*") if p.is_file()}
+        return {p.relative_to(self.target).as_posix() for p in self.target.rglob("*") if p.is_file()}
 
     def test_module_layout(self):
         tree = self._tree()
@@ -1231,7 +1233,7 @@ class TestOrdersServiceModule(unittest.TestCase):
             "main.tf", "variables.tf", "outputs.tf", "versions.tf", "README.md",
             "modules/dynamodb/main.tf", "modules/sqs/main.tf", "modules/iam/main.tf",
             "modules/lambda/main.tf", "modules/cognito/main.tf", "modules/api/main.tf",
-            "modules/sqs-worker/main.tf",
+            "modules/sqs-worker/main.tf", "modules/agent_transport/main.tf",
             "lambda/dist/lambda.zip", "lambda/build_zip.py", "lambda/src/index.py",
             "module-builder.manifest.json",
         ]:
@@ -1252,7 +1254,7 @@ class TestOrdersServiceModule(unittest.TestCase):
         # Genau die 7 Vertragsmodule
         modules = set(re.findall(r'^module\s+"([a-z_]+)"', main_tf, re.M))
         self.assertEqual(modules, {"api", "cognito", "dynamodb", "iam",
-                                  "lambda", "sqs", "sqs_worker"})
+                                  "lambda", "sqs", "sqs_worker", "agent_transport"})
         # Kindmodul-Vertrag: kein Provider-/terraform-Block im Modul-main
         self.assertNotRegex(main_tf, r'^provider\s', "Provider-Block im Modul verboten")
         self.assertNotRegex(main_tf, r'^terraform\s', "terraform-Block gehört in versions.tf")
@@ -1260,12 +1262,12 @@ class TestOrdersServiceModule(unittest.TestCase):
         self.assertNotIn("terraform_data", main_tf)
         self.assertNotIn("seed", main_tf)
         # Artefakte modulrelativ (path.module statt path.root)
-        self.assertEqual(main_tf.count('${path.module}/lambda/dist/lambda.zip'), 2)
+        self.assertEqual(main_tf.count('${path.module}/lambda/dist/lambda.zip'), 3)
         self.assertNotIn("path.root", main_tf)
         # Tag-Parität: alle 7 Modulblöcke nutzen local.default_tags (Maker/Environment)
         self.assertEqual(main_tf.count("tags         = local.default_tags")
                          + len(re.findall(r"tags\s*=\s*local\.default_tags", main_tf)) >= 1
-                         and len(re.findall(r"tags\s*=\s*local\.default_tags", main_tf)), 7)
+                         and len(re.findall(r"tags\s*=\s*local\.default_tags", main_tf)), 8)
 
     def test_variables_contract(self):
         variables = set(re.findall(r'^variable\s+"([a-z_]+)"',
@@ -1281,7 +1283,9 @@ class TestOrdersServiceModule(unittest.TestCase):
             "sqs_visibility_timeout_seconds",
             "sqs_message_retention_seconds",
             "sqs_dlq_message_retention_seconds",
-            "sqs_max_receive_count",
+            "sqs_max_receive_count", "enable_agent_transport",
+            "ris_result_producer_role_arns", "additional_environment",
+            "agent_dispatch_queue_url", "agent_dispatch_queue_arn",
         })
         text = (self.target / "variables.tf").read_text()
         self.assertIn('"contract-orders"', text)  # project_name-Default substituiert
@@ -1301,9 +1305,10 @@ class TestOrdersServiceModule(unittest.TestCase):
             "cognito_user_pool_id", "cognito_user_pool_arn",
             "cognito_user_pool_endpoint", "cognito_user_pool_client_id",
             "cognito_user_pool_group_name", "mo_version",
+            "results_queue_url", "results_queue_arn", "result_hmac_secret_arn",
         ]:
             self.assertIn(required, outputs, f"Output fehlt: {required}")
-        self.assertEqual(len(outputs), 21)
+        self.assertEqual(len(outputs), 24)
         # GAP-02: der Queue-Name stammt aus dem vorhandenen sqs-Modul-Output
         # (keine zweite Namenskonstruktion, kein hartcodierter Projektname).
         block = re.search(
@@ -1316,7 +1321,7 @@ class TestOrdersServiceModule(unittest.TestCase):
         # Alle Referenzen bleiben im Vertragsbestand
         refs = set(re.findall(r"module\.([a-z_]+)", outputs_text))
         self.assertTrue(refs.issubset({"api", "cognito", "dynamodb", "iam",
-                                       "lambda", "sqs", "sqs_worker"}))
+                                       "lambda", "sqs", "sqs_worker", "agent_transport"}))
 
     def test_iam_sqs_gate_contract(self):
         """GAP-06: beide counts hängen NUR am booleschen Gate; der ARN bleibt
@@ -1367,6 +1372,9 @@ class TestOrdersServiceModule(unittest.TestCase):
             "sqs_message_retention_seconds",
             "sqs_dlq_message_retention_seconds",
             "sqs_max_receive_count",
+            "enable_agent_transport", "ris_result_producer_role_arns",
+            "additional_environment", "agent_dispatch_queue_url",
+            "agent_dispatch_queue_arn",
         })
 
     def test_versions_tf_contains_terraform_block(self):
@@ -1382,7 +1390,7 @@ class TestOrdersServiceModule(unittest.TestCase):
         )
         self.assertEqual(manifest["preset"], "orders-service")
         self.assertEqual(manifest["modules"],
-                         ["api", "cognito", "dynamodb", "iam", "lambda",
+                         ["agent_transport", "api", "cognito", "dynamodb", "iam", "lambda",
                           "sqs", "sqs_worker"])
         self.assertEqual(manifest["project_name"], "contract-orders")
         self.assertIn("lambda/dist/lambda.zip", manifest["artifacts_sha256"])
@@ -1395,6 +1403,7 @@ class TestOrdersServiceModule(unittest.TestCase):
         self.assertIn("sqs_queue_url", readme)          # Outputs dokumentiert
         self.assertIn("sqs_queue_name", readme)
         self.assertIn("sqs_worker_lambda_arn", readme)
+        self.assertIn("results_queue_url", readme)
         self.assertIn("BLOCKED", readme)                # Privacy-Hinweis
         self.assertIn("Orders-Service", readme)         # Vertrag benannt
 
@@ -1408,7 +1417,7 @@ class TestOrdersServiceModule(unittest.TestCase):
             )
             def tree_files(root: Path) -> dict:
                 return {
-                    str(p.relative_to(root)): p.read_bytes()
+                    p.relative_to(root).as_posix(): p.read_bytes()
                     for p in root.rglob("*")
                     if p.is_file() and p.name != "module-builder.manifest.json"
                 }
@@ -1659,13 +1668,13 @@ class TestExternalCognitoIntegration(unittest.TestCase):
 
     def test_tags_preserved(self):
         """11) Bestehende Tags bleiben erhalten (local.default_tags)."""
-        self.assertEqual(len(re.findall(r"tags\s*=\s*local\.default_tags", self._main())), 7)
+        self.assertEqual(len(re.findall(r"tags\s*=\s*local\.default_tags", self._main())), 8)
 
     def test_output_names_and_external_safe_values(self):
         """12) 20 Output-Namen (19 Bestand + sqs_queue_name/GAP-02) + EXTERNAL-sichere Werte."""
         outputs = self._outputs()
         names = set(re.findall(r'^output\s+"([a-z_]+)"', outputs, re.M))
-        self.assertEqual(len(names), 21)
+        self.assertEqual(len(names), 24)
         self.assertIn("sqs_queue_name", names)
         self.assertIn("mo_version", names)
         # Modus-sichere Wertformen:
