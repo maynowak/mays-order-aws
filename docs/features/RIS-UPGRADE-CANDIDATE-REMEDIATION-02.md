@@ -8,7 +8,7 @@
 | B — Runtime result transport and privacy | TESTED | Lambda suite 570/570 PASS |
 | C — Terraform and builder contract | TESTED / PARTIAL | Terraform fmt/init-backend=false/validate PASS; targeted no-SQS test PASS; full Builder suite 145/151 PASS, six Windows harness/environment failures |
 | D — Portable paths and SARIF | TESTED | Focused path/SARIF regressions PASS |
-| E – Seed, backup, final audit and Git checkpoint | IN PROGRESS | Positional identity compatibility and LF-normalized ZIP implemented; Lambda 573/573 PASS; exact-commit disposable-clone ZIP parity PASS; push pending |
+| E – Seed, backup, final audit and Git checkpoint | TESTED | Positional identity compatibility and LF-normalized ZIP implemented; Lambda 573/573 PASS; exact-commit disposable-clone ZIP parity PASS; feature commit pushed |
 
 ## Scope and implementation
 

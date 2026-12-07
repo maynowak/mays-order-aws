@@ -17,7 +17,7 @@ Cognito-Backup 2/2 sowie gezielter Builder-Test PASS. Vollständiger Builder-Lau
 bleibt wegen Windows-Harness-Annahmen BLOCKED. UPGRADE_GATE auf vorherigem Commit ergab
 mays_lambda 569/570; LF-Normalisierung behebt den checkoutabhängigen ZIP-Inhalt.
 Exact-commit clone parity PASS auf `1cd450a27ff0408c005ff441968c135ca5be57bf`:
-rebuild SHA-256 stimmt byte-identisch mit dem committeten ZIP überein. Push ausstehend.
+rebuild SHA-256 stimmt byte-identisch mit dem committeten ZIP überein; Branch gepusht.
 Keine Promotion, keine RIS-Änderungen und keine AWS-Aufrufe.
 Details/Evidence: [`RIS-UPGRADE-CANDIDATE-REMEDIATION-02`](features/RIS-UPGRADE-CANDIDATE-REMEDIATION-02.md).
 
