@@ -554,12 +554,16 @@ class OrderService:
             raise
         return record
 
-    def get_order(self, order_id: str, *, identity: OrderIdentity) -> Dict[str, Any]:
+    def get_order(
+        self, order_id: str, identity: OrderIdentity | OwnerIdentity
+    ) -> Dict[str, Any]:
         """Liest eine Order nur bei passender Owner- UND Consumer-Identitaet.
 
         Fremde und Legacy-Orders ohne vollstaendige Identitaet liefern 404
         (keine Existenzoffenlegung).
         """
+        if not isinstance(identity, (OrderIdentity, OwnerIdentity)):
+            raise order_not_found(order_id)
         item = self._get_raw_order(order_id)
         if item is None or not authorize_order_access(item, identity):
             raise order_not_found(order_id)
@@ -572,10 +576,10 @@ class OrderService:
 
     def list_orders(
         self,
-        limit: int,
+        *args: Any,
+        limit: Optional[int] = None,
         next_token: Optional[str] = None,
-        *,
-        identity: OrderIdentity,
+        identity: Optional[OrderIdentity | OwnerIdentity] = None,
     ) -> Dict[str, Any]:
         """Listet ausschliesslich Orders des verifizierten Owners+Consumers.
 
@@ -583,6 +587,42 @@ class OrderService:
         nicht projiziert, wird jedes Item vollstaendig geladen und gefiltert
         (P02G-A-Muster). Der Cursor ist ein GSI2-`LastEvaluatedKey`.
         """
+        # Integrated Mays callers use list_orders(identity, limit, token);
+        # preserve the candidate form list_orders(limit, token, identity=...).
+        if len(args) > 3:
+            raise validation_error("Invalid order list arguments")
+        if args and isinstance(args[0], (OrderIdentity, OwnerIdentity)):
+            if identity is not None:
+                raise validation_error("Order owner identity mismatch")
+            identity = args[0]
+            if len(args) > 1:
+                if limit is not None:
+                    raise validation_error("Conflicting order list limits")
+                limit = args[1]
+            if len(args) > 2:
+                if next_token is not None:
+                    raise validation_error("Conflicting pagination tokens")
+                next_token = args[2]
+        else:
+            if args:
+                if limit is not None:
+                    raise validation_error("Conflicting order list limits")
+                limit = args[0]
+            if len(args) > 1:
+                if next_token is not None:
+                    raise validation_error("Conflicting pagination tokens")
+                next_token = args[1]
+            if len(args) > 2:
+                if identity is not None:
+                    raise validation_error("Order owner identity mismatch")
+                identity = args[2]
+        if not isinstance(identity, (OrderIdentity, OwnerIdentity)):
+            raise validation_error("Verified order identity required")
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            raise validation_error("Invalid order list limit")
+        if next_token is not None and not isinstance(next_token, str):
+            raise validation_error("Invalid pagination token")
+
         last_key = decode_next_token(next_token) if next_token else None
         collected: List[Dict[str, Any]] = []
         seen = set()
@@ -640,13 +680,15 @@ class OrderService:
         return response
 
     def update_order_status(
-        self, order_id: str, status: str, *, identity: OrderIdentity
+        self, order_id: str, status: str, identity: OrderIdentity | OwnerIdentity
     ) -> Dict[str, Any]:
         """Aendert den Status nur bei passender Owner- UND Consumer-Identitaet.
 
         Die Autorisierung ist Teil DERSELBEN Conditional-Expression wie Status
         und Version (kein TOCTOU, kein ungeschuetzter Fallback-Write).
         """
+        if not isinstance(identity, (OrderIdentity, OwnerIdentity)):
+            raise order_not_found(order_id)
         item = self._get_raw_order(order_id)
         if item is None or not authorize_order_access(item, identity):
             raise order_not_found(order_id)

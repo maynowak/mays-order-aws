@@ -40,6 +40,27 @@ class TestArtifactIntegrity(unittest.TestCase):
         finally:
             tmp.cleanup()
 
+    def test_crlf_checkout_matches_lf_archive(self):
+        tmp, root = _stage()
+        try:
+            source = root / "src" / "index.py"
+            source.write_bytes(b"x = 1\r\nprint(x)\r\n")
+            with zipfile.ZipFile(root / "dist" / "lambda.zip", "w") as archive:
+                archive.writestr("index.py", b"x = 1\nprint(x)\n")
+                archive.writestr("sqs_handler.py", b"def handler(event, context):\n    return {}\n")
+            ok, msg = verify_lambda_zip(root)
+            self.assertTrue(ok, msg)
+        finally:
+            tmp.cleanup()
+
+    def test_lf_checkout_matches_lf_archive(self):
+        tmp, root = _stage({"index.py": "x = 1\n"})
+        try:
+            ok, msg = verify_lambda_zip(root)
+            self.assertTrue(ok, msg)
+        finally:
+            tmp.cleanup()
+
     def test_modified_source_detected(self):
         tmp, root = _stage({"index.py": "x = 1\n"})
         try:

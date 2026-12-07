@@ -117,6 +117,20 @@ class TestArtifactIntegrityGate(unittest.TestCase):
         from module_builder.builder import _verify_lambda_artifact
         _verify_lambda_artifact(REPO_ROOT)  # kein SystemExit
 
+    def test_crlf_checkout_artifact_is_accepted(self):
+        from module_builder.builder import _verify_lambda_artifact
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "lambda" / "src").mkdir(parents=True)
+            (root / "lambda" / "dist").mkdir(parents=True)
+            (root / "lambda" / "src" / "index.py").write_bytes(b"x = 1\r\n")
+            (root / "lambda" / "src" / "sqs_handler.py").write_bytes(b"y = 2\r\n")
+            import zipfile
+            with zipfile.ZipFile(root / "lambda" / "dist" / "lambda.zip", "w") as archive:
+                archive.writestr("index.py", b"x = 1\n")
+                archive.writestr("sqs_handler.py", b"y = 2\n")
+            _verify_lambda_artifact(root)  # CRLF checkout must agree with LF package
+
     def test_stale_archive_fails_closed(self):
         from module_builder.builder import _verify_lambda_artifact
         with tempfile.TemporaryDirectory() as tmp:

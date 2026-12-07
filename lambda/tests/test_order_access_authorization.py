@@ -161,6 +161,7 @@ class TestAccessHelper(unittest.TestCase):
         order = make_item(subject="alice", consumer=identity.consumer_id)
         service = service_with([order])
         self.assertEqual(service.get_order(ORDER_ID, identity=identity)["orderId"], ORDER_ID)
+        self.assertEqual(service.get_order(ORDER_ID, identity)["orderId"], ORDER_ID)
         for foreign in (
             OwnerIdentity("https://foreign.example/", "alice", "client-a"),
             OwnerIdentity("https://issuer.example/", "bob", "client-a"),
@@ -168,6 +169,33 @@ class TestAccessHelper(unittest.TestCase):
         ):
             with self.subTest(identity=foreign), self.assertRaises(OrderError):
                 service.get_order(ORDER_ID, identity=foreign)
+            with self.subTest(positional_identity=foreign), self.assertRaises(OrderError):
+                service.get_order(ORDER_ID, foreign)
+
+    def test_integrated_positional_list_signature_keeps_owner_checks(self):
+        identity = OwnerIdentity("https://issuer.example/", "alice", "client-a")
+        item = make_item(subject="alice", consumer=identity.consumer_id)
+        service = service_with([item])
+        self.assertEqual(
+            service.list_orders(identity, 10)["orders"][0]["orderId"], ORDER_ID
+        )
+        self.assertEqual(
+            service.list_orders(identity, 10, next_token=None)["count"], 1
+        )
+        foreign = OwnerIdentity("https://issuer.example/", "bob", "client-a")
+        self.assertEqual(service.list_orders(foreign, 10)["orders"], [])
+
+    def test_integrated_positional_status_signature_keeps_owner_checks(self):
+        identity = OwnerIdentity("https://issuer.example/", "alice", "client-a")
+        item = make_item(subject="alice", consumer=identity.consumer_id)
+        service = service_with([item])
+        self.assertEqual(
+            service.update_order_status(ORDER_ID, "CONFIRMED", identity)["status"],
+            "CONFIRMED",
+        )
+        foreign = OwnerIdentity("https://issuer.example/", "bob", "client-a")
+        with self.assertRaises(OrderError):
+            service.update_order_status(ORDER_ID, "SHIPPED", foreign)
 
 
 class TestGetAuthorization(unittest.TestCase):

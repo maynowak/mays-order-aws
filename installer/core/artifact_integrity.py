@@ -39,8 +39,12 @@ def verify_lambda_zip(lambda_dir: str | Path) -> Tuple[bool, str]:
             f"build with: cd {lambda_dir} && python3 build_zip.py"
         )
 
+    # Match lambda/build_zip.py: Git may materialize LF sources as CRLF on
+    # Windows, but the deployment archive always contains normalized LF bytes.
     expected = {
-        p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+        p.name: hashlib.sha256(
+            p.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        ).hexdigest()
         for p in sorted(src_dir.glob("*.py"))
     }
     if not expected:
