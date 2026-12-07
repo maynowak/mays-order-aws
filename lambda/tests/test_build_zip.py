@@ -19,6 +19,13 @@ SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 
 
 class TestBuildZip(unittest.TestCase):
+    def test_checked_in_artifact_matches_current_sources(self):
+        checked_in = Path(__file__).resolve().parents[1] / "dist" / "lambda.zip"
+        with tempfile.TemporaryDirectory() as tmp:
+            rebuilt = Path(tmp) / "lambda.zip"
+            build_zip.build(rebuilt)
+            self.assertEqual(checked_in.read_bytes(), rebuilt.read_bytes())
+
     def test_archive_contains_every_runtime_module(self):
         expected = sorted(path.name for path in SRC_DIR.glob("*.py"))
         with tempfile.TemporaryDirectory() as tmp:

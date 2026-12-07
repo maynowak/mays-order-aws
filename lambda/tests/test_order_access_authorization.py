@@ -7,7 +7,7 @@ import unittest
 import index
 import sqs_handler
 from errors import OrderError
-from identity import OrderIdentity, authorize_order_access
+from identity import OwnerIdentity, OrderIdentity, authorize_order_access
 from order_service import create_order_service
 
 os.environ.setdefault("ORDERS_TABLE", "mays-orders")
@@ -138,6 +138,36 @@ class TestAccessHelper(unittest.TestCase):
         self.assertFalse(authorize_order_access(make_item(consumer=None), IDENTITY))
         self.assertFalse(authorize_order_access({}, IDENTITY))
         self.assertFalse(authorize_order_access(make_item(), None))
+
+    def test_owner_identity_adapter_binds_issuer_subject_and_client(self):
+        identity = OwnerIdentity("https://issuer.example/", "alice", "client-a")
+        item = make_item(subject="alice", consumer=identity.consumer_id)
+        self.assertTrue(authorize_order_access(item, identity))
+        for foreign in (
+            OwnerIdentity("https://foreign.example/", "alice", "client-a"),
+            OwnerIdentity("https://issuer.example/", "bob", "client-a"),
+            OwnerIdentity("https://issuer.example/", "alice", "client-b"),
+        ):
+            with self.subTest(identity=foreign):
+                self.assertFalse(authorize_order_access(item, foreign))
+
+    def test_owner_identity_without_client_fails_closed_for_consumer_binding(self):
+        identity = OwnerIdentity("https://issuer.example/", "alice")
+        with self.assertRaises(OrderError):
+            _ = identity.consumer_id
+
+    def test_owner_identity_adapter_is_accepted_by_order_service(self):
+        identity = OwnerIdentity("https://issuer.example/", "alice", "client-a")
+        order = make_item(subject="alice", consumer=identity.consumer_id)
+        service = service_with([order])
+        self.assertEqual(service.get_order(ORDER_ID, identity=identity)["orderId"], ORDER_ID)
+        for foreign in (
+            OwnerIdentity("https://foreign.example/", "alice", "client-a"),
+            OwnerIdentity("https://issuer.example/", "bob", "client-a"),
+            OwnerIdentity("https://issuer.example/", "alice", "client-b"),
+        ):
+            with self.subTest(identity=foreign), self.assertRaises(OrderError):
+                service.get_order(ORDER_ID, identity=foreign)
 
 
 class TestGetAuthorization(unittest.TestCase):

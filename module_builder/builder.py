@@ -197,7 +197,24 @@ def _strip_unselected_module_inputs(block: Dict, selection: set) -> Dict:
 
     lines = block["text"].split("\n")
     kept_lines = []
+    skipping_dispatch_environment = False
     for line in lines:
+        if skipping_dispatch_environment:
+            if line.strip() == ")":
+                skipping_dispatch_environment = False
+            continue
+        if (
+            "sqs" not in selection
+            and block.get("kind") == "module"
+            and block.get("name") == "lambda"
+            and re.match(r"^\s*additional_environment\s*=\s*merge\(", line)
+        ):
+            # The generated no-SQS selection must not silently inject a
+            # dispatch URL. Keep the public environment override so callers
+            # may still explicitly configure an external dispatch transport.
+            kept_lines.append("  additional_environment = var.additional_environment")
+            skipping_dispatch_environment = True
+            continue
         assignment = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=", line)
         if assignment is not None:
             flag_owner = OPTIONAL_MODULE_FLAGS.get(assignment.group(1))

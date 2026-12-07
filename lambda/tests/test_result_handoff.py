@@ -73,7 +73,14 @@ class FakeTable:
         order_id = Key["pk"][len("ord_"):]
         item = self.items[order_id]
         if ConditionExpression and "attribute_not_exists(#p)" in ConditionExpression:
-            if "processing" in item:
+            values = ExpressionAttributeValues or {}
+            agent_order = item.get("agentOrder") or {}
+            metadata = agent_order.get("metadata") or {}
+            if ("processing" in item
+                    or item.get("status") != values.get(":status")
+                    or item.get("version") != values.get(":version")
+                    or metadata.get("requestId") != values.get(":correlation")
+                    or item.get("expectedWorkId") != values.get(":workId")):
                 raise ConditionalFailed()
         values = ExpressionAttributeValues or {}
         if ":p" in values:
@@ -108,6 +115,9 @@ class Harness(unittest.TestCase):
         self.service = OrderService("t", client=self.table)
         self.order_id = self.service.create_order(
             AGENT, subject_id=ALICE.owner_id, identity=ALICE)["orderId"]
+        # Equivalent to the supported dispatch path: RIS gets this server-bound
+        # work id in execution.workId before it can return a result.
+        self.table.items[self.order_id]["expectedWorkId"] = "work-1"
 
     def env(self, **overrides):
         return result_envelope(self.order_id, **overrides)
@@ -221,6 +231,49 @@ class TestResultIngestion(Harness):
             self.service.apply_result(validate_result_envelope(self.env(
                 execution={"workId": "work-OTHER", "attempt": 1})))
         self.assertEqual("work_mismatch", ctx.exception.code)
+
+    def test_result_without_server_bound_work_id_fails_closed(self):
+        self.table.items[self.order_id].pop("expectedWorkId")
+        with self.assertRaises(ResultRejected) as ctx:
+            self.service.apply_result(validate_result_envelope(self.env()))
+        self.assertEqual("work_not_bound", ctx.exception.code)
+
+    def test_write_condition_binds_status_work_and_correlation_atomically(self):
+        self.service.apply_result(validate_result_envelope(self.env()))
+        # The fake table evaluates each condition, including values taken from
+        # the consistent pre-read. These checks protect against stale writes.
+        self.assertEqual("COMPLETED", self.table.items[self.order_id]["processing"]["status"])
+
+    def test_concurrent_cancellation_prevents_result_write(self):
+        original_update = self.table.update_item
+
+        def cancel_before_result_write(**kwargs):
+            if "attribute_not_exists(#p)" in kwargs.get("ConditionExpression", ""):
+                self.table.items[self.order_id]["status"] = "CANCELLED"
+            return original_update(**kwargs)
+
+        self.table.update_item = cancel_before_result_write
+        with self.assertRaises(ResultRejected) as ctx:
+            self.service.apply_result(validate_result_envelope(self.env()))
+        self.assertEqual("concurrent_result", ctx.exception.code)
+        self.assertNotIn("processing", self.table.items[self.order_id])
+
+    def test_concurrent_same_key_with_different_execution_is_rejected(self):
+        original_update = self.table.update_item
+
+        def concurrent_result_before_write(**kwargs):
+            if "attribute_not_exists(#p)" in kwargs.get("ConditionExpression", ""):
+                self.table.items[self.order_id]["processing"] = {
+                    "status": "COMPLETED",
+                    "idempotencyKey": f"{self.order_id}:work-1:ORDER_RESULT",
+                    "executionId": "exec-other",
+                }
+            return original_update(**kwargs)
+
+        self.table.update_item = concurrent_result_before_write
+        with self.assertRaises(ResultRejected) as ctx:
+            self.service.apply_result(validate_result_envelope(self.env()))
+        self.assertEqual("execution_mismatch", ctx.exception.code)
 
     def test_execution_mismatch_on_duplicate_is_rejected(self):
         self.service.apply_result(validate_result_envelope(self.env()))

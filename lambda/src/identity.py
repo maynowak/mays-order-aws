@@ -207,6 +207,72 @@ class OrderIdentity:
         }
 
 
+@dataclass(frozen=True)
+class OwnerIdentity:
+    """Compatibility adapter for trusted in-process RIS/Mays callers.
+
+    This is not an authentication mechanism: HTTP handlers still resolve
+    identities exclusively from API Gateway-verified JWT claims. The mapping
+    preserves the candidate's access tuple (user subject + issuer/client
+    consumer), so callers cannot bypass either owner or tenant checks.
+    """
+
+    issuer: str
+    subject: str
+    client_id: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        issuer = _normalize_issuer(self.issuer)
+        if issuer is None:
+            raise unauthorized_error("Invalid consumer issuer")
+        subject = _auth_component(self.subject, "authenticated user identity")
+        object.__setattr__(self, "issuer", _auth_component(issuer, "consumer issuer"))
+        object.__setattr__(self, "subject", subject)
+        if self.client_id is not None:
+            object.__setattr__(
+                self, "client_id", _auth_component(self.client_id, "consumer client")
+            )
+
+    @property
+    def consumer_id(self) -> str:
+        if self.client_id is None:
+            raise unauthorized_error("Missing verified consumer identity")
+        return derive_consumer_id({"iss": self.issuer, "client_id": self.client_id})
+
+    @property
+    def owner_type(self) -> str:
+        return OWNER_TYPE_USER
+
+    @property
+    def owner_id(self) -> str:
+        return self.subject
+
+    @property
+    def actor_type(self) -> str:
+        return OWNER_TYPE_USER
+
+    @property
+    def actor_id(self) -> str:
+        return self.subject
+
+    @property
+    def identity_version(self) -> int:
+        return IDENTITY_VERSION
+
+    @property
+    def verification_context(self) -> str:
+        return VERIFICATION_JWT
+
+    def to_item_fields(self) -> Dict[str, Any]:
+        return OrderIdentity(
+            consumer_id=self.consumer_id,
+            owner_type=OWNER_TYPE_USER,
+            owner_id=self.subject,
+            actor_type=OWNER_TYPE_USER,
+            actor_id=self.subject,
+        ).to_item_fields()
+
+
 def resolve_order_identity(
     claims: Mapping[str, Any],
     *,

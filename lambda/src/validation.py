@@ -115,7 +115,10 @@ def validate_order_description(value: Any) -> str:
 def _validate_agent_branch(body: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     has_agent_order = "agentOrder" in body
     has_order_type = body.get("orderType") == "agent.execution"
-    if not has_agent_order and not has_order_type:
+    # Retail integrations may use the namespaced orderType and carry an opaque
+    # OrderV1 serialization in orderDescription. Only the structured root
+    # agentOrder field selects executable agent-order validation.
+    if not has_agent_order:
         return None
     if not has_order_type:
         raise validation_error(

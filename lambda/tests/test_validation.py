@@ -161,6 +161,19 @@ class TestOrderTypeValidationP02E(unittest.TestCase):
         self.assertEqual(set(parsed), {"customer", "items", "currency", "orderType"})
         self.assertEqual(parsed["currency"], "EUR")
 
+    def test_ris_retail_envelope_keeps_serialized_agent_order_opaque(self):
+        serialized = '{"schemaVersion":"1.0","target":{"capability":"math.add"}}'
+        parsed = validate_create_order(self._body(
+            orderType="agent.execution", orderDescription=serialized,
+        ))
+        self.assertEqual(parsed["orderType"], "agent.execution")
+        self.assertEqual(parsed["orderDescription"], serialized)
+        self.assertNotIn("agentOrder", parsed)
+
+    def test_root_agent_order_remains_a_separately_validated_variant(self):
+        with self.assertRaises(OrderError):
+            validate_create_order(self._body(agentOrder={"schemaVersion": "1.0"}))
+
     def test_identity_fields_are_still_rejected_in_body(self):
         with self.assertRaises(OrderError):
             validate_create_order(self._body(subjectId="attacker"))

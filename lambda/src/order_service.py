@@ -460,7 +460,9 @@ class OrderService:
             raise ResultRejected("correlation_mismatch", "Result does not belong to this order")
         execution = envelope["execution"]
         expected_work = item.get("expectedWorkId")
-        if expected_work and expected_work != execution["workId"]:
+        if not expected_work:
+            raise ResultRejected("work_not_bound", "Order has no server-bound work id")
+        if expected_work != execution["workId"]:
             raise ResultRejected("work_mismatch", "Result does not belong to this execution")
         existing = item.get("processing")
         if isinstance(existing, dict):
@@ -468,7 +470,11 @@ class OrderService:
                 if existing.get("idempotencyKey") == envelope["idempotencyKey"]:
                     stored_execution = existing.get("executionId")
                     incoming_execution = execution.get("executionId")
-                    if stored_execution and incoming_execution and stored_execution != incoming_execution:
+                    if (
+                        stored_execution
+                        and incoming_execution
+                        and stored_execution != incoming_execution
+                    ):
                         raise ResultRejected("execution_mismatch", "Result execution does not match the stored one")
                     return dict(existing)
                 raise ResultRejected("already_finalised", "Order already carries a terminal result")
@@ -492,9 +498,22 @@ class OrderService:
             self._table.update_item(
                 Key={"pk": f"{ORDER_ID_PREFIX}{order_id}", "sk": ORDER_SK},
                 UpdateExpression="SET #p = :p, updatedAt = :u, #v = #v + :one",
-                ConditionExpression="attribute_exists(pk) AND attribute_not_exists(#p)",
-                ExpressionAttributeNames={"#p": "processing", "#v": "version"},
-                ExpressionAttributeValues={":p": record, ":u": now_iso(), ":one": 1},
+                ConditionExpression=(
+                    "attribute_exists(pk) AND attribute_not_exists(#p) "
+                    "AND #status = :status AND #v = :version "
+                    "AND #agentOrder.#metadata.#requestId = :correlation "
+                    "AND expectedWorkId = :workId"
+                ),
+                ExpressionAttributeNames={
+                    "#p": "processing", "#v": "version", "#status": "status",
+                    "#agentOrder": "agentOrder",
+                    "#metadata": "metadata", "#requestId": "requestId",
+                },
+                ExpressionAttributeValues={
+                    ":p": record, ":u": now_iso(), ":one": 1,
+                    ":status": item["status"], ":version": item["version"],
+                    ":correlation": expected_correlation, ":workId": expected_work,
+                },
                 ReturnValues="ALL_NEW",
             )
         except Exception as err:
@@ -502,6 +521,17 @@ class OrderService:
                 refreshed = self._get_raw_order(order_id) or {}
                 current = refreshed.get("processing") or {}
                 if current.get("idempotencyKey") == envelope["idempotencyKey"]:
+                    stored_execution = current.get("executionId")
+                    incoming_execution = execution.get("executionId")
+                    if (
+                        stored_execution
+                        and incoming_execution
+                        and stored_execution != incoming_execution
+                    ):
+                        raise ResultRejected(
+                            "execution_mismatch",
+                            "Result execution does not match the stored one",
+                        ) from err
                     return dict(current)
                 raise ResultRejected("concurrent_result", "A result was stored concurrently") from err
             raise

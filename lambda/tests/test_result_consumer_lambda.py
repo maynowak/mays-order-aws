@@ -92,6 +92,9 @@ class ConsumerHarness(unittest.TestCase):
         self.service = OrderService("orders", client=self.table)
         self.order_id = self.service.create_order(
             AGENT, subject_id=ALICE.owner_id, identity=ALICE)["orderId"]
+        # Mirror prepare_dispatch's persisted binding; RIS returns this same
+        # identifier in execution.workId without changing the envelope schema.
+        self.table.items[self.order_id]["expectedWorkId"] = "work-1"
         self.env = patch.dict(os.environ, {
             "ORDERS_TABLE": "orders",
             "ORDER_RESULT_SECRET_ARN": "arn:aws:secretsmanager:eu-central-1:1:secret:x",

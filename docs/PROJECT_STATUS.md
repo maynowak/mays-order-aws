@@ -7,14 +7,15 @@
 ## Aktueller Stand (zuletzt aktualisiert: 2026-12-07)
 
 Aktive Candidate-Arbeit: `RIS-UPGRADE-CANDIDATE-REMEDIATION-02` auf dem
-isolierten Branch `feature/mo-upgrade-candidate-remediation-02`, exakte Basis
-`452993aed2f9a1ad313194182de6c79f501dd79c`. Laufzeit-Result-Transport,
-Terraform/Module-Builder-Vertrag, portable Pfade und SARIF-Windows-Fix sind
-implementiert; Lambda 559/559, Seed 28/28 und Terraform fmt/validate liefen
-PASS. Module-Builder fokussiert 14/14 PASS; komplette Builder-Suite teilweise
-durch Windows-Symlink-Rechte, `/tmp/opencode`-Annahmen und fehlendes `python3`
-blockiert. Cognito-Backup-Tests nicht ausgeführt (Discovery fand null Tests).
-Kein Deployment/AWS-Aufruf. Secret-Audit und Git-Checkpoint sind offen.
+isolierten Branch `feature/mo-upgrade-candidate-remediation-02`. Review-Korrekturen
+für atomare Result-Annahme, gebundene Work-ID und ZIP-Parität sind lokal getestet
+(Lambda 563/563 PASS; ZIP SHA-256 `458c7d6da74c08f4c19a3fb7f3572b8520b113326e8ded8819223d2226d5b2d2`).
+Provider-seitige RIS-Retail-Envelope-/OwnerIdentity-Kompatibilität und No-SQS-
+Builder-Wiring korrigiert; Lambda 570/570, Installer 98/98, Seed 28/28,
+Cognito-Backup 2/2 sowie gezielter Builder-Test PASS. Vollständiger Builder-Lauf
+bleibt wegen Windows-Harness-Annahmen BLOCKED; UPGRADE_GATE noch nicht auf diesem
+uncommitted Stand ausgeführt. Keine Promotion, kein Commit/Push, keine RIS-
+Änderungen und keine AWS-Aufrufe.
 Details/Evidence: [`RIS-UPGRADE-CANDIDATE-REMEDIATION-02`](features/RIS-UPGRADE-CANDIDATE-REMEDIATION-02.md).
 
 ```text

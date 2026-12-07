@@ -4,11 +4,11 @@
 
 | Phase | Status | Evidence |
 |---|---|---|
-| A — Candidate baseline and compatibility comparison | TESTED | Branch `feature/mo-upgrade-candidate-remediation-02`, base `452993aed2f9a1ad313194182de6c79f501dd79c`; integrated reference inspected at `C:\Users\DCI-Student\.ris-workdirs\ris-dev-old-src-f4e08eda\installer\projects\mays_order_builder` |
-| B — Runtime result transport and privacy | TESTED | Lambda suite 559/559 PASS |
-| C — Terraform and builder contract | TESTED / PARTIAL | Terraform fmt/validate PASS; focused builder contract 14/14 PASS; full suite has host-specific failures (Windows symlink privilege, `/tmp/opencode` assumptions, unavailable `python3`) |
+| A — Candidate baseline and compatibility comparison | TESTED | Branch `feature/mo-upgrade-candidate-remediation-02`, base `2b4767dd1413291e686ed939b2ec9b61bf0ea01b`; integrated reference inspected at `C:\Users\DCI-Student\.ris-workdirs\ris-dev-old-src-f4e08eda\installer\projects\mays_order_builder` |
+| B — Runtime result transport and privacy | TESTED | Lambda suite 570/570 PASS |
+| C — Terraform and builder contract | TESTED / PARTIAL | Terraform fmt/init-backend=false/validate PASS; targeted no-SQS test PASS; full Builder suite 145/151 PASS, six Windows harness/environment failures |
 | D — Portable paths and SARIF | TESTED | Focused path/SARIF regressions PASS |
-| E — Seed, backup, final audit and Git checkpoint | IN PROGRESS | Seed 28/28 PASS; Cognito backup 2/2 PASS; installer 98/98 PASS; final secret audit and Git checkpoint pending |
+| E – Seed, backup, final audit and Git checkpoint | IN PROGRESS / BLOCKED | Provider-side cross-repo and builder corrections locally tested; complete Builder suite has environment-only failures; UPGRADE_GATE not rerun on this uncommitted state; no commit/push |
 
 ## Scope and implementation
 
@@ -20,14 +20,33 @@ The exact integrated generated Mays source was used only as compatibility refere
 
 ## Evidence
 
-- Lambda compileall and unittest suite: 559 passed.
-- Lambda artifact `lambda/dist/lambda.zip`: SHA-256 `11b139de8d6a5115c1b0916f8c808e0e45b487d6913712e7b147a59249c50cf9`.
+- Lambda compileall and unittest suite after all local changes: **570 passed** (`cd lambda; python -m compileall -q src tests; $env:PYTHONPATH='src'; python -m unittest discover -s tests`). Added race tests for cancellation, fail-closed missing work binding, and execution-ID mismatch under concurrent idempotent writes; idempotent duplicates remain covered.
+- Result persistence condition now binds the observed status, version, request correlation, server-bound work id, and absence of an existing processing record in the atomic DynamoDB write. Existing terminal-result idempotency is preserved.
+- RIS compatibility: integrated local RIS adapter constructs ORDER_RESULT from the queued work item and includes its `workId`; retries reuse the same work item/work ID (`agents/runtime/pipeline.py` result forwarding). The referenced RIS commit `db4f9e7` was not present in the local RIS git histories; source contract was inspected instead. No RIS files changed.
+- Lambda ZIP was stale because its tracked bytes did not match a fresh build from the current `lambda/src/*.py` sources; no build-script issue was found. Rebuilt with `python build_zip.py`: 62,855 bytes, SHA-256 `91bedf53c42ddf094dff01dc394ae810c4bdd474786f2ed8a8c8b32e666fd6c2` in this environment. Added `test_checked_in_artifact_matches_current_sources` to enforce byte equality on subsequent builds; final full Lambda suite passed with this parity test.
 - Seed suite: 28 passed.
 - Terraform `fmt -check -recursive`, offline init, and `validate`: PASS. Provider lock files restored; no provider pin change intended.
-- Builder `TestOrdersServiceModule`: 14 passed. Full suite: 151 tests run, six environment failures (Windows symlink privilege, absolute `/tmp/opencode` assumptions, unavailable `python3`); remaining tests passed. Tests were not weakened.
+- Builder focused no-SQS regression: PASS. Full builder suite: **145 passed / 6 failed of 151**. The six failures are Windows symlink privilege (1), unavailable `python3` executable (1), and missing hard-coded `C:\tmp\opencode` directory (4); no assertions were weakened. WSL is not installed in this environment.
 - Installer suite: 98 passed; SARIF Windows POSIX-path case passed.
 - Cognito backup: `python -m pytest cognito_backup/tests -q` — 2 passed.
-- `git diff --check` was clean before documentation changes; rerun required. Secret audit, commit and push pending.
+- Local checks do not constitute deployment or live verification. Secret audit, final `git diff --check`, commit and push remain pending until checkpoint completion.
+
+## Follow-up UPGRADE_GATE review (base `2b4767dd1413291e686ed939b2ec9b61bf0ea01b`)
+
+Candidate promotion remains **BLOCKED**. The supplied gate groups were classified without weakening tests or editing RIS:
+
+| Gate group / failures | Classification and evidence |
+|---|---|
+| Mays Builder `TestApply.test_symlink_rejected` | Environment-specific on Windows where symlink creation requires privileges; do not weaken the test. |
+| Mays Builder `test_cognito_backup_artifact_reproducible_in_target` | Environment-only: test invokes `python3`, unavailable in this Windows environment. |
+| Mays Builder four `test_policy_gate_*` cases | Environment-only harness assumption: tests write under `/tmp/opencode`, which resolves to missing `C:\tmp\opencode` on this Windows host. |
+| Mays Builder `test_lambda_without_sqs_sync_only` | Fixed in `module_builder/builder.py`: generated Lambda wiring defaults to `var.additional_environment` when SQS is not selected, so dispatch URL injection is not implicit; external environment configuration remains possible. Focused test PASS. |
+| RIS retail envelope | Fixed in `lambda/src/validation.py`: `agent.execution` without root `agentOrder` follows the established retail schema. `orderDescription` remains validated/stored as opaque text; it is never parsed or executed. Added validator and persistence contract tests. |
+| RIS `OwnerIdentity` | Added an in-process compatibility adapter mapping issuer+subject to user owner and issuer+client to consumer. The HTTP handler still resolves only authorizer JWT claims; missing client fails closed. Tests prove foreign issuer, subject, and client are denied by `authorize_order_access`. Full RIS XRepo rerun remains pending. |
+| Generated module DynamoDB GSI3 whitespace assertion | Formatting-only assertion mismatch (expected padding differs); not treated as functional correctness. |
+| Generated module ZIP file-set assertion (five extra Python modules) | Confirmed artifact-contract mismatch: candidate sources contain `processing_result.py`, `hmac_contract.py`, `secret_provider.py`, `order_handlers.py`, and `recovery.py` beyond the older RIS expected bundle. These modules are runtime dependencies/features and must not be dropped blindly. |
+
+The requested result-write race correction, mandatory server-bound work ID, provider-side contract fixes, No-SQS builder wiring, added coverage, and reproducible checked-in ZIP are locally implemented. Lambda **570**, Installer **98**, Seed **28**, Cognito backup **2**, focused builder, and Terraform fmt/init-backend=false/validate PASS. The complete Builder suite remains blocked by seven environment/tooling failures. UPGRADE_GATE was not rerun because exact-commit execution requires a reviewed commit and local harness blockers remain. No source was committed or pushed. No AWS calls, RIS edits, pin changes, Terraform apply/deploy, or main-branch changes were made.
 
 ## State and limits
 

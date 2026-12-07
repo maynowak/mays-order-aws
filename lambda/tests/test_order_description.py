@@ -170,6 +170,20 @@ class TestOrderDescriptionValidation(unittest.TestCase):
 
 
 class TestOrderDescriptionPersistence(unittest.TestCase):
+    def test_ris_agent_type_is_stored_as_opaque_retail_order(self):
+        table = InMemoryOrders()
+        service = create_order_service("mays-orders", client=table)
+        serialized = '{"schemaVersion":"1.0","target":{"capability":"math.add"}}'
+        order = service.create_order(
+            {**BASE_BODY, "orderType": "agent.execution", "orderDescription": serialized},
+            subject_id="user-123",
+            identity=IDENTITY,
+        )
+        self.assertEqual(table.order["orderType"], "agent.execution")
+        self.assertEqual(table.order["orderDescription"], serialized)
+        self.assertNotIn("agentOrder", table.order)
+        self.assertNotIn("agentOrder", order)
+
     def test_create_persists_and_exposes_description(self):
         table = InMemoryOrders()
         service = create_order_service("mays-orders", client=table)
