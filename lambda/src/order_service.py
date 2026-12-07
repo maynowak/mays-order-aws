@@ -19,6 +19,7 @@ from processing_result import (
 )
 from identity import (
     IDENTITY_ITEM_FIELDS,
+    OwnerIdentity,
     OrderIdentity,
     OWNER_TYPE_USER,
     authorize_order_access,
@@ -271,7 +272,7 @@ class OrderService:
     def create_order(
         self,
         raw_body: Any,
-        subject_id: Optional[str] = None,
+        subject_id: Optional[str | OwnerIdentity | OrderIdentity] = None,
         identity: Optional[OrderIdentity] = None,
     ) -> Dict[str, Any]:
         # MO-RC4-P02: Jede Bestellung gehoert genau einem verifizierten Benutzer.
@@ -280,6 +281,22 @@ class OrderService:
         # MO-RC4-P02A: Aufgeloeste Identitaet (Consumer/Owner/Actor) ist optional
         # additiv; ohne sie bleibt der P02-Vertrag (nur subjectId) gueltig.
         identity_fields: Dict[str, Any] = {}
+        if isinstance(subject_id, (OwnerIdentity, OrderIdentity)):
+            positional_identity = subject_id
+            if isinstance(positional_identity, OwnerIdentity):
+                positional_identity = OrderIdentity(
+                    consumer_id=positional_identity.consumer_id,
+                    owner_type=positional_identity.owner_type,
+                    owner_id=positional_identity.owner_id,
+                    actor_type=positional_identity.actor_type,
+                    actor_id=positional_identity.actor_id,
+                    identity_version=positional_identity.identity_version,
+                    verification_context=positional_identity.verification_context,
+                )
+            if identity is not None and identity != positional_identity:
+                raise validation_error("Order owner identity mismatch")
+            identity = positional_identity
+            subject_id = None
         if identity is not None:
             if identity.owner_type != OWNER_TYPE_USER:
                 raise validation_error(

@@ -39,6 +39,11 @@ def runtime_modules() -> list[pathlib.Path]:
     )
 
 
+def normalized_source_bytes(source: pathlib.Path) -> bytes:
+    """Return source with checkout-independent LF line endings."""
+    return source.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+
+
 def build(zip_path: pathlib.Path = ZIP_PATH) -> None:
     modules = runtime_modules()
     if not modules:
@@ -57,7 +62,7 @@ def build(zip_path: pathlib.Path = ZIP_PATH) -> None:
             info = zipfile.ZipInfo(source.name, date_time=ZIP_DATE_TIME)
             info.external_attr = 0o644 << 16
             info.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(info, source.read_bytes())
+            archive.writestr(info, normalized_source_bytes(source))
 
     digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
     print(f"Built {zip_path} ({zip_path.stat().st_size} bytes, sha256 {digest})")

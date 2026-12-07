@@ -8,7 +8,7 @@ os.environ.setdefault("ORDERS_PROJECT_NAME", "mays-orders")
 os.environ.setdefault("PRIVACY_INTERNAL_SECRET", "test-secret")
 
 from errors import OrderError, json_default
-from identity import OrderIdentity
+from identity import OwnerIdentity, OrderIdentity
 from order_service import create_order_service, decode_next_token
 from order_types import GSI1_PK, ORDER_ID_PREFIX
 
@@ -642,6 +642,36 @@ class TestOrderOwnershipPersistence(unittest.TestCase):
         # interne Felder bleiben aus der API-Antwort heraus
         self.assertNotIn("subjectId", order)
         self.assertNotIn("gsi2pk", order)
+
+    def test_create_order_accepts_positional_owner_identity(self):
+        stored = {}
+        service = create_order_service(
+            "mays-orders",
+            make_client({"put_item": lambda **kw: stored.update(kw["Item"]) or {}}),
+        )
+        compatible = OwnerIdentity(
+            issuer="https://issuer.example", subject="user-123", client_id="client"
+        )
+        service.create_order(self.BODY, compatible)
+        self.assertEqual(stored["subjectId"], "user-123")
+        self.assertEqual(stored["consumerId"], compatible.consumer_id)
+
+    def test_create_order_denies_conflicting_positional_and_keyword_identity(self):
+        called = []
+        service = create_order_service(
+            "mays-orders",
+            make_client({"put_item": lambda **kw: called.append(kw) or {}}),
+        )
+        compatible = OwnerIdentity(
+            issuer="https://issuer.example", subject="user-123", client_id="client"
+        )
+        conflicting = OrderIdentity(
+            consumer_id="cognito:other#client", owner_type="user",
+            owner_id="other-user", actor_type="user", actor_id="other-user",
+        )
+        with self.assertRaises(OrderError):
+            service.create_order(self.BODY, compatible, identity=conflicting)
+        self.assertEqual(called, [])
 
     def test_create_order_requires_owner(self):
         cases = (None, "", "   ", "user\x00id", "x" * 257)

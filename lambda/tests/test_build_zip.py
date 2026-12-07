@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch
 from pathlib import Path
 
 # Test discovery may run from the repository root (`discover -s lambda/tests`)
@@ -19,6 +20,23 @@ SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 
 
 class TestBuildZip(unittest.TestCase):
+    def test_build_normalizes_crlf_checkout_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "src"
+            src.mkdir()
+            for name in build_zip.REQUIRED_MODULES:
+                (src / name).write_bytes(b"def handler(event, context):\r\n    return None\r\n")
+            target = root / "lambda.zip"
+            with patch.object(build_zip, "SRC_DIR", src):
+                build_zip.build(target)
+            with zipfile.ZipFile(target) as archive:
+                for name in build_zip.REQUIRED_MODULES:
+                    self.assertEqual(
+                        archive.read(name),
+                        b"def handler(event, context):\n    return None\n",
+                    )
+
     def test_checked_in_artifact_matches_current_sources(self):
         checked_in = Path(__file__).resolve().parents[1] / "dist" / "lambda.zip"
         with tempfile.TemporaryDirectory() as tmp:

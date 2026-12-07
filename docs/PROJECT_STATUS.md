@@ -8,14 +8,17 @@
 
 Aktive Candidate-Arbeit: `RIS-UPGRADE-CANDIDATE-REMEDIATION-02` auf dem
 isolierten Branch `feature/mo-upgrade-candidate-remediation-02`. Review-Korrekturen
-für atomare Result-Annahme, gebundene Work-ID und ZIP-Parität sind lokal getestet
-(Lambda 563/563 PASS; ZIP SHA-256 `458c7d6da74c08f4c19a3fb7f3572b8520b113326e8ded8819223d2226d5b2d2`).
+für atomare Result-Annahme, gebundene Work-ID, positional identity compatibility und
+LF-normalisierte ZIP-Parität sind getestet. Lambda 573/573 PASS; ZIP 62,347 bytes,
+SHA-256 `705314b22d930903877f4d919b3ba4da8e29655e0e961ca6ce1306e68ebaf392`.
 Provider-seitige RIS-Retail-Envelope-/OwnerIdentity-Kompatibilität und No-SQS-
 Builder-Wiring korrigiert; Lambda 570/570, Installer 98/98, Seed 28/28,
 Cognito-Backup 2/2 sowie gezielter Builder-Test PASS. Vollständiger Builder-Lauf
-bleibt wegen Windows-Harness-Annahmen BLOCKED; UPGRADE_GATE noch nicht auf diesem
-uncommitted Stand ausgeführt. Keine Promotion, kein Commit/Push, keine RIS-
-Änderungen und keine AWS-Aufrufe.
+bleibt wegen Windows-Harness-Annahmen BLOCKED. UPGRADE_GATE auf vorherigem Commit ergab
+mays_lambda 569/570; LF-Normalisierung behebt den checkoutabhängigen ZIP-Inhalt.
+Exact-commit clone parity PASS auf `1cd450a27ff0408c005ff441968c135ca5be57bf`:
+rebuild SHA-256 stimmt byte-identisch mit dem committeten ZIP überein. Push ausstehend.
+Keine Promotion, keine RIS-Änderungen und keine AWS-Aufrufe.
 Details/Evidence: [`RIS-UPGRADE-CANDIDATE-REMEDIATION-02`](features/RIS-UPGRADE-CANDIDATE-REMEDIATION-02.md).
 
 ```text

@@ -8,7 +8,7 @@
 | B — Runtime result transport and privacy | TESTED | Lambda suite 570/570 PASS |
 | C — Terraform and builder contract | TESTED / PARTIAL | Terraform fmt/init-backend=false/validate PASS; targeted no-SQS test PASS; full Builder suite 145/151 PASS, six Windows harness/environment failures |
 | D — Portable paths and SARIF | TESTED | Focused path/SARIF regressions PASS |
-| E – Seed, backup, final audit and Git checkpoint | IN PROGRESS / BLOCKED | Provider-side cross-repo and builder corrections locally tested; complete Builder suite has environment-only failures; UPGRADE_GATE not rerun on this uncommitted state; no commit/push |
+| E – Seed, backup, final audit and Git checkpoint | IN PROGRESS | Positional identity compatibility and LF-normalized ZIP implemented; Lambda 573/573 PASS; exact-commit disposable-clone ZIP parity PASS; push pending |
 
 ## Scope and implementation
 
@@ -24,6 +24,7 @@ The exact integrated generated Mays source was used only as compatibility refere
 - Result persistence condition now binds the observed status, version, request correlation, server-bound work id, and absence of an existing processing record in the atomic DynamoDB write. Existing terminal-result idempotency is preserved.
 - RIS compatibility: integrated local RIS adapter constructs ORDER_RESULT from the queued work item and includes its `workId`; retries reuse the same work item/work ID (`agents/runtime/pipeline.py` result forwarding). The referenced RIS commit `db4f9e7` was not present in the local RIS git histories; source contract was inspected instead. No RIS files changed.
 - Lambda ZIP was stale because its tracked bytes did not match a fresh build from the current `lambda/src/*.py` sources; no build-script issue was found. Rebuilt with `python build_zip.py`: 62,855 bytes, SHA-256 `91bedf53c42ddf094dff01dc394ae810c4bdd474786f2ed8a8c8b32e666fd6c2` in this environment. Added `test_checked_in_artifact_matches_current_sources` to enforce byte equality on subsequent builds; final full Lambda suite passed with this parity test.
+- Follow-up corrections: `OrderService.create_order(body, OwnerIdentity|OrderIdentity)` accepts the established positional call, converts trusted identity objects to the canonical identity, and rejects conflicting explicit identity without changing HTTP/JWT identity resolution or body validation. Regression tests cover positional persistence and mismatch denial. ZIP packaging normalizes CRLF/lone-CR to LF while retaining fixed metadata; CRLF fixture test exercises the builder. Full Lambda suite: **573/573 PASS**. Rebuilt artifact: 62,347 bytes, SHA-256 `705314b22d930903877f4d919b3ba4da8e29655e0e961ca6ce1306e68ebaf392`. Disposable local clone at exact commit `1cd450a27ff0408c005ff441968c135ca5be57bf` rebuilt the artifact to the same SHA-256; `git diff --exit-code -- lambda/dist/lambda.zip` PASS.
 - Seed suite: 28 passed.
 - Terraform `fmt -check -recursive`, offline init, and `validate`: PASS. Provider lock files restored; no provider pin change intended.
 - Builder focused no-SQS regression: PASS. Full builder suite: **145 passed / 6 failed of 151**. The six failures are Windows symlink privilege (1), unavailable `python3` executable (1), and missing hard-coded `C:\tmp\opencode` directory (4); no assertions were weakened. WSL is not installed in this environment.
