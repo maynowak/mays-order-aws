@@ -445,9 +445,10 @@ class TestGeneratedProject(unittest.TestCase):
         selbst deterministisch neu bauen — gleicher sha256 wie das Quell-Repo."""
         import hashlib
         import subprocess
+        import sys
         script = self.target / "lambda" / "build_cognito_backup_zip.py"
         result = subprocess.run(
-            ["python3", str(script)], cwd=self.target / "lambda",
+            [sys.executable, str(script)], cwd=self.target / "lambda",
             capture_output=True, text=True, timeout=60,
         )
         self.assertEqual(result.returncode, 0, result.stderr[-400:])
@@ -463,18 +464,17 @@ class TestGeneratedProject(unittest.TestCase):
 
     def _run_gate(self, plan: dict):
         import subprocess
+        import sys
         import tempfile
         gate = self.target / "terraform" / "policy" / "validate-plan.py"
-        with tempfile.NamedTemporaryFile(
-            "w", suffix=".json", delete=False, dir="/tmp/opencode"
-        ) as fh:
-            json.dump(plan, fh)
-            plan_path = fh.name
-        result = subprocess.run(
-            ["python3", str(gate), plan_path],
-            capture_output=True, text=True, timeout=60,
-        )
-        return result.returncode, result.stdout + result.stderr
+        with tempfile.TemporaryDirectory(prefix="mays-policy-gate-") as temp_dir:
+            plan_path = Path(temp_dir) / "plan.json"
+            plan_path.write_text(json.dumps(plan), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(gate), str(plan_path)],
+                capture_output=True, text=True, timeout=60,
+            )
+            return result.returncode, result.stdout + result.stderr
 
     @staticmethod
     def _plan(region: str = "eu-central-1", resource_type: str = "aws_dynamodb_table",

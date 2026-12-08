@@ -5,10 +5,10 @@
 | Phase | Status | Evidence |
 |---|---|---|
 | A — Candidate baseline and compatibility comparison | TESTED | Branch `feature/mo-upgrade-candidate-remediation-02`, base `2b4767dd1413291e686ed939b2ec9b61bf0ea01b`; integrated reference inspected at `C:\Users\DCI-Student\.ris-workdirs\ris-dev-old-src-f4e08eda\installer\projects\mays_order_builder` |
-| B — Runtime result transport and privacy | TESTED | Lambda suite 570/570 PASS |
-| C — Terraform and builder contract | TESTED / PARTIAL | Terraform fmt/init-backend=false/validate PASS; targeted no-SQS test PASS; full Builder suite 145/151 PASS, six Windows harness/environment failures |
+| B — Runtime result transport and privacy | TESTED | Lambda suite 577/577 PASS, including line-ending portability regression |
+| C — Terraform and builder contract | TESTED / PARTIAL | Terraform fmt/init-backend=false/validate PASS; Windows Builder 152/152 PASS after portable harness/security fixes; Linux run unavailable on this host (no WSL/container runtime) |
 | D — Portable paths and SARIF | TESTED | Focused path/SARIF regressions PASS |
-| E – Seed, backup, final audit and Git checkpoint | TESTED | LF-normalized artifact verification and positional service compatibility implemented; Lambda 575/575, Installer 98/98 and focused Builder artifact/provenance 6/6 PASS; orders-service build manifest matches commit `a2e81e625bb5419f398b4e4d817832189b5a7aa7`; feature push in checkpoint |
+| E – Seed, backup, final audit and Git checkpoint | TESTED / PARTIAL | Cross-platform Builder fixes pass Windows 152/152; Lambda 577/577, Installer 98/98, Seed 28/28, Backup 2/2; Linux run unavailable on this host; final candidate gate pending |
 
 ## Scope and implementation
 
@@ -19,6 +19,8 @@ Terraform adds the optional transport module, result queue/DLQ, secret container
 The exact integrated generated Mays source was used only as compatibility reference. Candidate ownership/privacy/recovery code was retained; RIS/provider source, provider pins and runtime pins were not changed. No deployment, AWS invocation or live infrastructure operation was performed.
 
 ## Evidence
+
+- RIS-UPGRADE-GATE-FINAL-CLOSURE-01: directory-path defense now detects both symlinks and Windows junctions; the security regression creates a real directory symlink where permitted and otherwise an equivalent junction, then asserts `safe_target` rejects traversal. Policy-gate tests use `TemporaryDirectory`; Python subprocesses use `sys.executable`. The Cognito backup ZIP builder normalizes CRLF and lone-CR bytes to LF; deterministic artifact updated to SHA-256 `522cb0d340414d1deeaed5d1de454a7f6c20d4db5e79ded9f5ea2c1f5130dca5`. Windows complete Builder suite: **152/152 PASS**; the six prior failures: **6/6 PASS**. Full Lambda suite: **577 tests PASS**; Installer **98/98**, Seed **28/28**, Cognito backup **2/2**, Terraform `fmt -check -recursive`, offline `init -backend=false` and `validate` PASS. Linux Builder execution remains not run because WSL and container runtimes are unavailable; no environment installation was attempted.
 
 - Lambda compileall and unittest suite after all local changes: **570 passed** (`cd lambda; python -m compileall -q src tests; $env:PYTHONPATH='src'; python -m unittest discover -s tests`). Added race tests for cancellation, fail-closed missing work binding, and execution-ID mismatch under concurrent idempotent writes; idempotent duplicates remain covered.
 - Result persistence condition now binds the observed status, version, request correlation, server-bound work id, and absence of an existing processing record in the atomic DynamoDB write. Existing terminal-result idempotency is preserved.

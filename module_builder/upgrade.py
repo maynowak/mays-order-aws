@@ -118,6 +118,12 @@ def _is_within(root: Path, target: Path) -> bool:
         return False
 
 
+def _is_link_or_junction(path: Path) -> bool:
+    """Detect filesystem redirections on POSIX and Windows, including junctions."""
+    is_junction = getattr(path, "is_junction", None)
+    return path.is_symlink() or bool(is_junction and is_junction())
+
+
 def safe_target(project_root: Path, rel: str) -> Path:
     """Validiert einen Manifest-/Zielpfad und liefert das Ziel (fail-closed)."""
     pure = PurePosixPath(rel)
@@ -126,9 +132,9 @@ def safe_target(project_root: Path, rel: str) -> Path:
     current = project_root
     for part in pure.parts:
         current = current / part
-        if current.exists() and current.is_symlink():
+        if _is_link_or_junction(current):
             raise BuilderUpgradeError(
-                CODE_CONFLICT, f"Symlink im Zielpfad nicht erlaubt: {rel!r}"
+                CODE_CONFLICT, f"Symlink/Junction im Zielpfad nicht erlaubt: {rel!r}"
             )
     target = project_root / rel
     if not _is_within(project_root, target.parent):

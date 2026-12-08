@@ -48,6 +48,11 @@ def _package_files() -> list:
     return files
 
 
+def _normalize_newlines(source: bytes) -> bytes:
+    """Use canonical LF bytes so Git checkout settings cannot change ZIPs."""
+    return source.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+
+
 def build() -> None:
     if not HANDLER.is_file():
         raise FileNotFoundError(f"Missing handler: {HANDLER}")
@@ -60,7 +65,7 @@ def build() -> None:
             info = zipfile.ZipInfo(arcname, date_time=ZIP_DATE_TIME)
             info.external_attr = 0o644 << 16
             info.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(info, source.read_bytes())
+            archive.writestr(info, _normalize_newlines(source.read_bytes()))
 
     digest = hashlib.sha256(ZIP_PATH.read_bytes()).hexdigest()
     print(f"Built {ZIP_PATH} ({ZIP_PATH.stat().st_size} bytes, sha256 {digest})")

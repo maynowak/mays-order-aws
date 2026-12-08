@@ -6,6 +6,16 @@
 
 ## Aktueller Stand (zuletzt aktualisiert: 2026-12-07)
 
+**RIS-UPGRADE-GATE-FINAL-CLOSURE-01 follow-up:** Die sechs Windows-Builder-
+Harnessfehler wurden im Candidate-Branch behoben: Symlink-Sicherheitsprüfung
+erkennt auch Junctions, Python-Unterprozesse nutzen `sys.executable`, und
+Policy-Testdateien liegen in dynamischen Temporärverzeichnissen. Der Cognito-
+Backup-ZIP-Build normalisiert ebenfalls CRLF/lone-CR zu LF. Vollständiger
+Windows-Module-Builder: 152/152 PASS; gezielte sechs Regressionen: 6/6 PASS.
+Linux ist auf diesem Host nicht verfügbar (WSL und Container-Runtime fehlen);
+keine Systeminstallation wurde vorgenommen. Die abschließende Kandidaten-Gate-
+Abnahme steht noch aus. Keine AWS-Aufrufe oder Promotion.
+
 Aktive Candidate-Arbeit: `RIS-UPGRADE-CANDIDATE-REMEDIATION-02` auf dem
 isolierten Branch `feature/mo-upgrade-candidate-remediation-02`. Review-Korrekturen
 für atomare Result-Annahme, gebundene Work-ID, positional identity compatibility und
