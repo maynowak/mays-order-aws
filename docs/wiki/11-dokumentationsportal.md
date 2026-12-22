@@ -92,6 +92,7 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 | [`CI-CODQL-SARIF-DEPENDENCY-AUDIT-01.md`](../reports/CI-CODQL-SARIF-DEPENDENCY-AUDIT-01.md) | CodeQL/SARIF-Upload und Dependency-Scanner-Befund |
 | [`MO-GH-SEC-04-DEPENDENCY-SARIF-REMEDIATION.md`](../reports/MO-GH-SEC-04-DEPENDENCY-SARIF-REMEDIATION.md) | Dependency-Detector-/SARIF-Remediation und GitHub-Scan-Verifikation |
 | [`MO-GH-SEC-02-CI-ORCHESTRATION.md`](../reports/MO-GH-SEC-02-CI-ORCHESTRATION.md) | CI-Orchestrierung, CodeQL-/SARIF-Vertrag und GitHub-Verifikationsplan |
+| [`MOS-CODEQL-CONSOLIDATION-01.md`](../reports/MOS-CODEQL-CONSOLIDATION-01.md) | CodeQL-Action-Konsolidierung v4.39.7, Dependabot-Gruppierung, lokale Gates |
 
 | [`MO-GH-SEC-03-SECURITY-FINDINGS-GATE.md`](../reports/MO-GH-SEC-03-SECURITY-FINDINGS-GATE.md) | Security Findings Gate Policy und Testfälle |
 

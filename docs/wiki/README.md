@@ -24,6 +24,9 @@ zusammenspielen und wo der belegte Entwicklungsstand endet.
 
 ## Neu seit dem RC4-Tag
 
+- **CodeQL-Action-Konsolidierung (MOS-CODEQL-CONSOLIDATION-01):** `init`,
+  `analyze` und `upload-sarif` gemeinsam auf `v4.39.7` gepinnt, Dependabot-Gruppe
+  `codeql-action`; lokal verifiziert, GitHub-CI **PENDING_REMOTE_CI**.
 - **GitHub-Security-CI (MO-GH-SEC-02, Feature-Branch):** CodeQL und
   Dependency-Scan laufen nur noch über `security.yml`; der frühere echo-only
   Gate ist ein Orchestrierungs-Gate ohne Findings-Freigabe. Lokal verifiziert,
