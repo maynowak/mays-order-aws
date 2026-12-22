@@ -109,6 +109,15 @@ und die bestehende Regression (33 fokussierte, 98 Modul-, 691 Installer-,
 Lauf, die Doppelanalyse-Prüfung und die Auto-Resolution von #296/#298 sind
 noch **PENDING**; es gab keinen PR und keinen Main-Merge.
 
+**CodeQL-Action-Konsolidierung (MOS-CODEQL-CONSOLIDATION-01, 2026-12-22):**
+`github/codeql-action/init`, `analyze` und `upload-sarif` sind gemeinsam auf
+`v4.39.7` (Commit `536ab0cf61cdc964bbc218ac93b5274e7c297b2c`) gepinnt;
+Dependabot gruppiert `github/codeql-action*` in `codeql-action`. Lokal
+verifiziert (Workflow-Vertragstests 10/10, Security 74/74, Installer 790 OK/2
+skipped); GitHub-CI auf Branch/PR bleibt **PENDING_REMOTE_CI**. Kein Push/PR/
+Merge, keine Workflow-Pin-/Gate-Lockerung, keine Dependabot-PR-Schließung.
+Report: `docs/reports/MOS-CODEQL-CONSOLIDATION-01.md`.
+
 ## Security Findings Gate (MO-GH-SEC-03)
 
 Das Security Gate (Orchestrierungs‑Gate, kein Security‑Approved‑Gate) soll

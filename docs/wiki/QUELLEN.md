@@ -7,6 +7,7 @@
 - Erstellung/Überarbeitung dieser Wiki-Fassung: 25.11.2026
 - GitHub-Pre-Release: [`v0.6.0-rc.1`](https://github.com/maynowak/mays-order-aws/releases/tag/v0.6.0-rc.1)
 - Wiki-Ort: `docs/wiki/` (Teil des Repositorys, nicht ein separates Wiki-Repo)
+- CodeQL-Action-Konsolidierung (2026-12-22): `docs/reports/MOS-CODEQL-CONSOLIDATION-01.md` (lokal verifiziert, GitHub-CI PENDING_REMOTE_CI)
 
 ## Dokumentationsportal
 

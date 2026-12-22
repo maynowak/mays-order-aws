@@ -4,7 +4,7 @@
 > Nach jedem Checkpoint aktualisieren. Fachliche Entscheidungen liegen in den
 > jeweiligen Bereichs-Dokumenten (`requirements/`, `architecture/`, `api/`, …).
 
-## Aktueller Stand (zuletzt aktualisiert: 2026-11-28)
+## Aktueller Stand (zuletzt aktualisiert: 2026-12-22)
 
 ```text
 May's Orders — AWS Serverless Order Management System
@@ -22,6 +22,13 @@ MO-ORDER-DESCRIPTION-01 — implementiert/getestet/verifiziert und in `main`
 integriert (Fast-Forward 12d8963, Review-Cherry-Pick 0ef73db, Evidence 0fc8972);
 kein Deployment. Zusätzlich WIKI-CONSISTENCY-01: `docs/wiki/` geprüft und
 menschenlesbar erweitert.
+
+Latest Checkpoint (2026-12-22):
+MOS-CODEQL-CONSOLIDATION-01 — CodeQL-Actions init/analyze/upload-sarif auf
+v4.39.7 (SHA 536ab0cf… ) konsolidiert; Dependabot-Gruppe `codeql-action`;
+10 Workflow-Vertragstests + 74 Security + 790 Installer-Tests lokal PASS;
+PENDING_REMOTE_CI (CodeQL/Dependency/Security Gate/Installer auf Branch/PR);
+kein Push/Merge/Tag/Deployment; Report: docs/reports/MOS-CODEQL-CONSOLIDATION-01.md.
 
 Release-Dokumentation RC4 Security Patch (`rc4-security-patch`): Pre-Release-Paket unter
 docs/release/rc4-security-patch/ (Quellrevision origin/main `e9e2926`; Dokumentationscommit trägt den Tag).

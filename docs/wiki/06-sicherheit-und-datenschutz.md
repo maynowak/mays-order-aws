@@ -19,6 +19,10 @@
   der aktuelle `Security Gate (orchestration only)` prüft nur die Ausführung,
   **nicht** die Findings. Die vollständige Findings-Auswertung ist
   MO-GH-SEC-03 und noch nicht implementiert.
+- Die CodeQL-Actions (`init`, `analyze`, `upload-sarif`) sind auf dieselbe
+  Version `v4.39.7` (SHA `536ab0cf…`) gepinnt; Dependabot gruppiert
+  `github/codeql-action*`, damit keine Teil-Upgrades entstehen
+  (`MOS-CODEQL-CONSOLIDATION-01`, lokal verifiziert, GitHub-CI pending).
 - Es werden keine Zugangsdaten oder Secret-Werte in Git eingecheckt.
 - Ein Release/Modul-Tag aktualisiert kein unabhängiges Consumer-Projekt
   automatisch.
