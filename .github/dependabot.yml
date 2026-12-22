@@ -8,6 +8,10 @@ updates:
     labels:
       - "dependencies"
       - "security"
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
 
   - package-ecosystem: "terraform"
     directory: "/terraform"
