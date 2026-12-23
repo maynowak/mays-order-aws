@@ -5,11 +5,15 @@ Output: dist/cognito_backup.zip — handler at the ZIP root
 (entry: cognito_backup_handler.handler) plus the `cognito_backup` package.
 Boto3 is provided by the AWS Lambda runtime (stdlib-only packaging).
 
-Reproducibility (MAYS-ORDERS-MODULE-BUILDER-HARDENING-01, F1):
+Reproducibility / portability contract (MAYS-ORDERS-MODULE-BUILDER-HARDENING-01,
+F1; MOS-ARTIFACT-PORTABILITY-01):
 - All runtime sources live in this repository: this script, the handler at
   `lambda/cognito_backup_handler.py` and the package at `<repo-root>/cognito_backup/`.
-- Zip entries use a FIXED timestamp (1980-01-01) → identical sha256 on every
-  rebuild, in the source repo AND in module-builder generated projects.
+- Python source bytes are normalized to LF (CRLF and lone CR become LF), so Git
+  checkout settings cannot change the archive.
+- Entries are written in deterministic handler-then-sorted-package order with a
+  FIXED timestamp (1980-01-01), fixed permissions, explicit MS-DOS platform
+  marker (`create_system = 0`) and ZIP_STORED (host/zlib independent).
 - `__pycache__/` and `tests/` are deliberately NOT packaged (the historical
   artifact 492b0c54… accidentally contained .pyc files; runtime content is
   byte-identical, see HARDENING-01 report).
@@ -33,38 +37,49 @@ HANDLER = LAMBDA_DIR / "cognito_backup_handler.py"
 
 # Fixed timestamp → deterministic archive (reproducible-builds convention).
 ZIP_DATE_TIME = (1980, 1, 1, 0, 0, 0)
+ZIP_FILE_MODE = 0o644 << 16
+ZIP_CREATE_SYSTEM = 0
+ZIP_COMPRESSION = zipfile.ZIP_STORED
 
 EXCLUDED_DIRS = {"__pycache__", "tests"}
+
+
+def _normalize_newlines(source: bytes) -> bytes:
+    """Use canonical LF bytes so Git checkout settings cannot change ZIPs."""
+    return source.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
 
 
 def _package_files() -> list:
     if not PACKAGE_DIR.is_dir():
         raise FileNotFoundError(f"Missing package directory: {PACKAGE_DIR}")
     files = []
-    for path in sorted(PACKAGE_DIR.rglob("*.py")):
-        if any(part in EXCLUDED_DIRS for part in path.relative_to(PACKAGE_ROOT).parts):
+    for path in PACKAGE_DIR.rglob("*.py"):
+        rel = path.relative_to(PACKAGE_ROOT)
+        if any(part in EXCLUDED_DIRS for part in rel.parts):
             continue
-        files.append((path, f"cognito_backup/{path.relative_to(PACKAGE_ROOT).as_posix()}"))
-    return files
+        files.append((path, f"cognito_backup/{rel.as_posix()}"))
+    return sorted(files, key=lambda item: item[1])
 
 
-def build() -> None:
+def build(zip_path: pathlib.Path | None = None) -> None:
     if not HANDLER.is_file():
         raise FileNotFoundError(f"Missing handler: {HANDLER}")
+    target = pathlib.Path(zip_path) if zip_path is not None else ZIP_PATH
 
-    DIST_DIR.mkdir(parents=True, exist_ok=True)
+    target.parent.mkdir(parents=True, exist_ok=True)
     entries = [(HANDLER, "cognito_backup_handler.py")] + _package_files()
 
-    with zipfile.ZipFile(ZIP_PATH, "w", zipfile.ZIP_DEFLATED) as archive:
+    with zipfile.ZipFile(target, "w", ZIP_COMPRESSION) as archive:
         for source, arcname in entries:
             info = zipfile.ZipInfo(arcname, date_time=ZIP_DATE_TIME)
-            info.external_attr = 0o644 << 16
-            info.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(info, source.read_bytes())
+            info.external_attr = ZIP_FILE_MODE
+            info.create_system = ZIP_CREATE_SYSTEM
+            info.compress_type = ZIP_COMPRESSION
+            archive.writestr(info, _normalize_newlines(source.read_bytes()))
 
-    digest = hashlib.sha256(ZIP_PATH.read_bytes()).hexdigest()
-    print(f"Built {ZIP_PATH} ({ZIP_PATH.stat().st_size} bytes, sha256 {digest})")
-    with zipfile.ZipFile(ZIP_PATH) as archive:
+    digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    print(f"Built {target} ({target.stat().st_size} bytes, sha256 {digest})")
+    with zipfile.ZipFile(target) as archive:
         for info in archive.infolist():
             print(f"  {info.filename}  ({info.file_size} bytes)")
 

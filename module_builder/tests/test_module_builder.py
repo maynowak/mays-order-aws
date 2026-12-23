@@ -11,6 +11,7 @@ import io
 import json
 import re
 import shutil
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -140,6 +141,29 @@ class TestArtifactIntegrityGate(unittest.TestCase):
             (root / "lambda" / "src" / "index.py").write_text("a = 1\n")
             with self.assertRaises(SystemExit):
                 _verify_lambda_artifact(root)
+
+    def test_real_repository_cognito_artifact_is_accepted(self):
+        from module_builder.builder import _verify_cognito_backup_artifact
+        _verify_cognito_backup_artifact(REPO_ROOT)  # kein SystemExit
+
+    def test_tampered_cognito_archive_fails_closed(self):
+        from module_builder.builder import _verify_cognito_backup_artifact
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "lambda" / "dist").mkdir(parents=True)
+            (root / "lambda" / "cognito_backup_handler.py").write_text("a = 1\n")
+            (root / "cognito_backup").mkdir()
+            (root / "cognito_backup" / "__init__.py").write_text("b = 1\n")
+            import zipfile
+            with zipfile.ZipFile(
+                root / "lambda" / "dist" / "cognito_backup.zip", "w"
+            ) as archive:
+                archive.writestr("cognito_backup_handler.py", "a = 2\n")
+                archive.writestr("cognito_backup/__init__.py", "b = 1\n")
+            with self.assertRaises(SystemExit) as ctx:
+                _verify_cognito_backup_artifact(root)
+            self.assertIn("fail-closed", str(ctx.exception))
+            self.assertIn("cognito_backup_handler.py", str(ctx.exception))
 
 
 class TestVariableDefaultBlockLocal(unittest.TestCase):
@@ -356,6 +380,18 @@ class TestArtifactProvenance(unittest.TestCase):
             self.assertTrue(manifest["source"]["commit"])
             self.assertIn("lambda/dist/lambda.zip", manifest["files_written"])
 
+    def test_complete_manifest_hashes_bind_actual_artifact_bytes(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "out"
+            build(target, "qa-artifact-bytes", "complete", source_root=REPO_ROOT)
+            manifest = json.loads((target / "module-builder.manifest.json").read_text())
+            for rel in ("lambda/dist/lambda.zip", "lambda/dist/cognito_backup.zip"):
+                self.assertIn(rel, manifest["artifacts_sha256"])
+                actual = hashlib.sha256((target / rel).read_bytes()).hexdigest()
+                self.assertEqual(actual, manifest["artifacts_sha256"][rel])
+                self.assertEqual(actual, manifest["files"][rel])
+
     def test_repeated_build_is_reproducible(self):
         with tempfile.TemporaryDirectory() as tmp:
             first, second = Path(tmp) / "a", Path(tmp) / "b"
@@ -369,6 +405,17 @@ class TestArtifactProvenance(unittest.TestCase):
                 (first / "lambda" / "dist" / "lambda.zip").read_bytes(),
                 (second / "lambda" / "dist" / "lambda.zip").read_bytes(),
             )
+
+    def test_complete_build_artifacts_are_reproducible(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first, second = Path(tmp) / "a", Path(tmp) / "b"
+            build(first, "qa-complete-repro", "complete", source_root=REPO_ROOT)
+            build(second, "qa-complete-repro", "complete", source_root=REPO_ROOT)
+            m1 = json.loads((first / "module-builder.manifest.json").read_text())
+            m2 = json.loads((second / "module-builder.manifest.json").read_text())
+            self.assertEqual(m1["artifacts_sha256"], m2["artifacts_sha256"])
+            for rel in ("lambda/dist/lambda.zip", "lambda/dist/cognito_backup.zip"):
+                self.assertEqual((first / rel).read_bytes(), (second / rel).read_bytes())
 
 class TestGeneratedProject(unittest.TestCase):
     """Vollständiger Build gegen das echte Repo-Quellverzeichnis."""
@@ -431,7 +478,7 @@ class TestGeneratedProject(unittest.TestCase):
         import subprocess
         script = self.target / "lambda" / "build_cognito_backup_zip.py"
         result = subprocess.run(
-            ["python3", str(script)], cwd=self.target / "lambda",
+            [sys.executable, str(script)], cwd=self.target / "lambda",
             capture_output=True, text=True, timeout=60,
         )
         self.assertEqual(result.returncode, 0, result.stderr[-400:])
@@ -449,16 +496,14 @@ class TestGeneratedProject(unittest.TestCase):
         import subprocess
         import tempfile
         gate = self.target / "terraform" / "policy" / "validate-plan.py"
-        with tempfile.NamedTemporaryFile(
-            "w", suffix=".json", delete=False, dir="/tmp/opencode"
-        ) as fh:
-            json.dump(plan, fh)
-            plan_path = fh.name
-        result = subprocess.run(
-            ["python3", str(gate), plan_path],
-            capture_output=True, text=True, timeout=60,
-        )
-        return result.returncode, result.stdout + result.stderr
+        with tempfile.TemporaryDirectory(prefix="mays-policy-gate-") as temp_dir:
+            plan_path = Path(temp_dir) / "plan.json"
+            plan_path.write_text(json.dumps(plan), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(gate), str(plan_path)],
+                capture_output=True, text=True, timeout=60,
+            )
+            return result.returncode, result.stdout + result.stderr
 
     @staticmethod
     def _plan(region: str = "eu-central-1", resource_type: str = "aws_dynamodb_table",
