@@ -1115,6 +1115,16 @@ Baseline-Prüfung ist eine zusätzliche, nachvollziehbare Schicht.
 
 ## Upgrade Orchestration (P1)
 
+**Artefakt-/Manifest-Bindung (MOS-ARTIFACT-PORTABILITY-01):** Vor einem
+Builder-/Upgrade-Lauf werden `lambda/dist/lambda.zip` und (im `complete`-Preset)
+`lambda/dist/cognito_backup.zip` über die kanonischen Installer-Gates geprüft.
+Die ZIPs sind plattformportabel (LF-normalisierte Python-Quellen, feste
+Zeitstempel/Rechte, `create_system=0`, `ZIP_STORED`); Manifest-Hashes bleiben
+auf die tatsächlichen Bytes gebunden. Bei stale/manipulierten/fehlenden oder
+zusätzlichen Dateien bricht der Lauf fail-closed ab; keine nachträgliche
+Manifest-Erzeugung. Vertrag: `docs/contracts/ARTIFACT-PACKAGING-CONTRACT.md`.
+Windows-Evidenz ist bis zu einem Windows-Runner **NOT_RUN / PENDING_REMOTE_CI**.
+
 **Ziel:** Ein bestehendes System kontrolliert auf eine neue Version vorbereiten —
 ohne automatische Ausführung, ohne Datenmigration.
 

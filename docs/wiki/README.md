@@ -3,8 +3,8 @@
 ![Mays-Orders-AWS RC4](../assets/mays-orders-aws-rc4-hero.png)
 
 > **Eine verständliche Karte durch Produkt, Bedienung und Technik.**
-> Stand: 23. Dezember 2026 · dokumentierte Basis: `main` `8d1e836`;
-> lokaler Task-Branch `feature/mo-privacy-quick-wins-01` (nicht gepusht/gemergt) ·
+> Stand: 23. Dezember 2026 · dokumentierte Basis: `main` `bd886c87`;
+> lokaler Task-Branch `feature/mo-artifact-portability-01` (nicht gepusht/gemergt) ·
 > Wiki ist Teil des Repositorys und wird mit dem Dokumentations-Checkpoint gepflegt.
 
 Mays-Orders-AWS ist ein modulares AWS-Projekt: Es enthält einen Order-Service,
@@ -18,12 +18,20 @@ zusammenspielen und wo der belegte Entwicklungsstand endet.
 |---|---|---|
 | Order-Service | API, Statusmaschine, Persistenz, SQS/Worker | lokal und im isolierten AWS-Development-Zyklus verifiziert |
 | Terraform | 7 Child-Module + Root + Policy Gate | `validate`/Plan-Nachweise; Produktion nicht freigegeben |
-| Module Builder | erzeugt eigenständige Terraform-Projekte | 129/129 Tests; Presets `complete` und `orders-service` |
-| Installer | Kontext-/Plan-/State-/Artefakt-Schutz um Terraform | 691 release-weite Tests, 98 fokussiert; Mutationen nur mit Freigabe |
+| Module Builder | erzeugt eigenständige Terraform-Projekte | 155/155 Tests lokal (Task-Branch); Presets `complete` und `orders-service` |
+| Installer | Kontext-/Plan-/State-/Artefakt-Schutz um Terraform | 802 Tests lokal (2 skips, Task-Branch); Mutationen nur mit Freigabe |
 | Privacy | Inspect/Export/Erase/Anonymize im Code; Consumer-Scope verpflichtend; lokaler Retention-Rechner (nicht aktiviert) | interne Funktion; produktive Aktivierung BLOCKED |
 
 ## Neu seit dem RC4-Tag
 
+- **Artifact Portability (MOS-ARTIFACT-PORTABILITY-01, lokaler Branch):**
+  kanonischer Packaging-Vertrag für Lambda- und Cognito-Backup-ZIPs
+  (LF-Normalisierung, `ZIP_STORED`, `create_system=0`, deterministische
+  Reihenfolge/Metadaten), fail-closed Integritätsprüfung für beide Artefakte und
+  Builder-/Manifest-Bindung; 476 Lambda-, 802 Installer-, 155 Builder-,
+  74 Security-Tests lokal PASS; Windows **NOT_RUN / PENDING_REMOTE_CI**.
+  Report: [`MOS-ARTIFACT-PORTABILITY-01`](../reports/MOS-ARTIFACT-PORTABILITY-01.md);
+  Vertrag: [`ARTIFACT-PACKAGING-CONTRACT`](../contracts/ARTIFACT-PACKAGING-CONTRACT.md).
 - **Privacy Quick Wins (MOS-PRIVACY-QUICK-WINS-01, lokaler Branch):** Log-Redaction
   in Privacy-nahen Fehlerpfaden, verpflichtender Consumer-Scope für Inspect/Export/Erase
   und reiner lokaler Retention-Deadline-Rechner (`execution_authorized=false`); 469

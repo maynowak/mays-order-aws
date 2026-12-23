@@ -38,11 +38,15 @@ git clone https://github.com/maynowak/mays-order-aws.git
 cd mays-order-aws
 git checkout <ORDERS_CANDIDATE_OR_MAIN_SHA>
 
-# 2) Kanonisches Lambda-Packaging (verpflichtend; Builder-Gate prüft byte-identisch)
+# 2) Kanonisches Packaging (verpflichtend; Builder-Gates prüfen byte-identisch)
 cd lambda
 python3 build_zip.py
+python3 build_cognito_backup_zip.py
 cd ..
-sha256sum lambda/dist/lambda.zip      # zweimal bauen → identischer Hash
+sha256sum lambda/dist/lambda.zip lambda/dist/cognito_backup.zip
+# zweimal bauen → jeweils identischer Hash; kanonischer Vertrag:
+# docs/contracts/ARTIFACT-PACKAGING-CONTRACT.md (LF-Normalisierung, ZIP_STORED,
+# create_system=0, feste Zeitstempel/Rechte, deterministische Reihenfolge)
 
 # 3) Builder in LEEREM Staging ausführen
 rm -rf /tmp/ris-orders-module
@@ -67,8 +71,9 @@ python3 - <<'PY'
 import hashlib, json, pathlib
 root = pathlib.Path("/tmp/ris-orders-module")
 m = json.loads((root / "module-builder.manifest.json").read_text())
-actual = hashlib.sha256((root / "lambda/dist/lambda.zip").read_bytes()).hexdigest()
-assert m["artifacts_sha256"]["lambda/dist/lambda.zip"] == actual, "artifact hash mismatch"
+for rel in ("lambda/dist/lambda.zip",):
+    actual = hashlib.sha256((root / rel).read_bytes()).hexdigest()
+    assert m["artifacts_sha256"][rel] == actual, "artifact hash mismatch"
 assert m["source"]["commit"], "source commit missing"
 print("manifest OK", m["source"]["commit"], actual)
 PY
@@ -77,11 +82,28 @@ PY
 Regeln: Manifest nie nachträglich erzeugen, um ein altes ZIP zu rechtfertigen; bei Abweichung
 Regeneration aus der Quelle (Schritt 3), nicht Manifest-Anpassung.
 
-**Artefakt-Nachweis (B11):** Auf `main` ist `lambda/dist/lambda.zip` gültig und byte-reproduzierbar —
-zwei kanonische Builds ergeben `90eb668d0fc0f0ce53d287f22f290037ecde8b324573b621a6d9036683946b77`.
-Ein stale/manipuliertes ZIP bricht fail-closed ab (Builder-Gate + neue Tests). Der reproduzierte
-stale Befund des DSGVO-Branches ist als `MO-DSGVO-LAMBDA-ARTIFACT-RECONCILIATION-01` dokumentiert und
-**nicht** Teil dieses Handson.
+**Artefakt-Nachweis (B11, historischer Main-Stand):** Auf `main` `41c3c2b` war
+`lambda/dist/lambda.zip` gültig und byte-reproduzierbar — zwei kanonische Builds
+ergaben `90eb668d0fc0f0ce53d287f22f290037ecde8b324573b621a6d9036683946b77`.
+Dieser Hash bleibt als historischer B11-Nachweis dokumentiert und ist durch den
+neuen Packaging-Vertrag überholt.
+
+**Artefakt-Nachweis (MOS-ARTIFACT-PORTABILITY-01, lokaler Task-Branch):** Der
+kanonische Packaging-Vertrag (`LF`-Normalisierung, `ZIP_STORED`,
+`create_system=0`, feste Zeitstempel/Rechte, deterministische Reihenfolge) ist
+in `docs/contracts/ARTIFACT-PACKAGING-CONTRACT.md` dokumentiert. Auf
+`feature/mo-artifact-portability-01` ergeben zwei kanonische Builds:
+- `lambda/dist/lambda.zip`: 170.688 Bytes, SHA-256 `3b725031d528dd1e31072a6c7fd367209a9f7485e9153e837a7a4f5957a283d2`
+- `lambda/dist/cognito_backup.zip`: 12.762 Bytes, SHA-256 `ddc814d44532db5bcf1cb6dcbd0eb0c9719e1c0ec3e8bc12aa07256a4026b434`
+
+Ein stale/manipuliertes ZIP (Lambda oder Cognito Backup) bricht fail-closed ab
+(Builder-Gates + Tests). Wegen `source_code_hash = filebase64sha256(...)` zeigt
+ein späterer Terraform-Plan nach einem RIS-Pin-Upgrade einen Hash-Drift der
+Lambda-/Worker-/Backup-Artefakte, obwohl der Code semantisch unverändert ist;
+das ist vor einem Deployment separat zu prüfen/freizugeben. Der reproduzierte
+stale Befund des DSGVO-Branches ist als
+`MO-DSGVO-LAMBDA-ARTIFACT-RECONCILIATION-01` dokumentiert und **nicht** Teil
+dieses Handson; der DSGVO-Branch bleibt unverändert.
 
 ## 5. HMAC- und IAM-Boundary-Vertragsprüfung
 

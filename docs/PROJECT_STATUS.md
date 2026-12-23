@@ -18,19 +18,30 @@ Current Feature:
 MO-ORDER-DESCRIPTION-01 (F012) — additives optionales `orderDescription`
 
 Current Task:
-MOS-PRIVACY-QUICK-WINS-01 (P1a, lokaler Branch `feature/mo-privacy-quick-wins-01`)
-— selektive Privacy-Konsolidierung auf Basis `8d1e836`: Log-Redaction (A),
-verpflichtender Consumer-Scope für Inspect/Export/Erase (B), reiner lokaler
-Retention-Rechner ohne Aktivierung (C); kein Push/PR/Merge/Deployment, keine
-AWS-/Terraform-Änderung, keine Retention-/Erasure-Aktivierung.
+MOS-ARTIFACT-PORTABILITY-01 (lokaler Branch `feature/mo-artifact-portability-01`,
+Basis `bd886c873bba0f23bd31d27e1b53cb4d3639771c`) — kanonischer
+Packaging-/Integritätsvertrag für Lambda- und Cognito-Backup-ZIPs
+(LF-Normalisierung, `ZIP_STORED`, `create_system=0`, feste Zeitstempel/Rechte,
+deterministische Reihenfolge, fail-closed Verifier/Builder-Gates); kein
+Push/PR/Merge/Deployment, keine AWS-/Terraform-Änderung, keine
+Retention-/Erasure-Aktivierung.
 
 Latest Checkpoint (2026-12-23):
-MOS-PRIVACY-QUICK-WINS-01 — lokal verifiziert: Lambda 469 OK, Installer 790 OK
-(2 skipped), Module Builder 151 OK, Security 74 OK, `tests` 45 OK (5 skipped),
-Retention-Rechner 9/9, Workflow-Vertrag 10/10, Artefaktintegrität 8/8; Lambda-ZIP
-47.584 B / SHA-256 4edfbdd2…dee606a (kanonisch, zwei Builds identisch);
+MOS-ARTIFACT-PORTABILITY-01 — lokal verifiziert: Lambda 476 OK, Installer 802
+OK (2 skipped), Module Builder 155 OK, Security 74 OK, `tests` 45 OK (5 skipped),
+Cognito-Package 2/2, Workflow-Vertrag 10/10; `lambda.zip` 170.688 B / SHA-256
+`3b725031d528dd1e31072a6c7fd367209a9f7485e9153e837a7a4f5957a283d2`;
+`cognito_backup.zip` 12.762 B / SHA-256
+`ddc814d44532db5bcf1cb6dcbd0eb0c9719e1c0ec3e8bc12aa07256a4026b434`;
+Linux + simulierte CRLF-Checkouts PASS, Windows **NOT_RUN / PENDING_REMOTE_CI**;
 Agent Transport unverändert HOLD; kein Push/Merge/Tag/AWS. Report:
-docs/reports/MOS-PRIVACY-QUICK-WINS-01.md.
+docs/reports/MOS-ARTIFACT-PORTABILITY-01.md.
+
+Vorheriger Checkpoint (2026-12-23):
+MOS-PRIVACY-QUICK-WINS-01/02/03 — Privacy-Konsolidierung, XRepo-Audit,
+kontrollierter Merge PR #36 (`29b49f0`) und Docs-PR #37 (`bd886c8`); finaler
+Main-Stand `bd886c873bba0f23bd31d27e1b53cb4d3639771c`; RIS-Restpunkte
+dokumentiert/akzeptiert für MOS-Quellcode-Integration; Agent Transport HOLD.
 
 Vorheriger Checkpoint (2026-12-22):
 MOS-CODEQL-CONSOLIDATION-01 — CodeQL-Actions init/analyze/upload-sarif auf

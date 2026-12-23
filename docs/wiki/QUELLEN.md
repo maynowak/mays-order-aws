@@ -9,6 +9,7 @@
 - Wiki-Ort: `docs/wiki/` (Teil des Repositorys, nicht ein separates Wiki-Repo)
 - CodeQL-Action-Konsolidierung (2026-12-22): `docs/reports/MOS-CODEQL-CONSOLIDATION-01.md` (lokal verifiziert, GitHub-CI PENDING_REMOTE_CI)
 - Privacy Quick Wins (2026-12-23): `docs/reports/MOS-PRIVACY-QUICK-WINS-01.md` (lokal verifiziert; Consumer-Scope verpflichtend, Log-Redaction, lokaler Retention-Rechner ohne Aktivierung; kein Push/Deploy)
+- Artifact Portability (2026-12-23): `docs/reports/MOS-ARTIFACT-PORTABILITY-01.md` + `docs/contracts/ARTIFACT-PACKAGING-CONTRACT.md` (lokal verifiziert; Lambda/Cognito-ZIP kanonisch, LF/`ZIP_STORED`/`create_system=0`, Windows NOT_RUN/PENDING_REMOTE_CI; kein Push/Deploy)
 
 ## Dokumentationsportal
 
