@@ -65,6 +65,14 @@ class RetentionPolicyTests(unittest.TestCase):
         with self.assertRaises(PolicyError):
             self.calculate(started_at=datetime(2026, 1, 1))
 
+    def test_timezone_conversion_overflow_fails_closed_as_policy_error(self):
+        extreme_start = datetime(
+            9999, 12, 31, 23, 59, 50,
+            tzinfo=timezone(timedelta(hours=-5)),
+        )
+        with self.assertRaises(PolicyError):
+            self.calculate(started_at=extreme_start)
+
 
 if __name__ == "__main__":
     unittest.main()

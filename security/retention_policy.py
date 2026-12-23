@@ -67,10 +67,11 @@ def calculate_deadline(*, rules: Mapping, data_class: str, start_event: str,
         raise PolicyError("start_event does not match the configured trigger")
     try:
         deadline = started_at + timedelta(seconds=rule["duration_seconds"])
-    except (OverflowError, TypeError) as exc:
+        # Convert to UTC for stable representation and comparisons across timezones.
+        deadline = deadline.astimezone(timezone.utc)
+        current = now.astimezone(timezone.utc)
+    except (OverflowError, TypeError, ValueError) as exc:
         raise PolicyError("duration produces an unrepresentable deadline") from exc
-    # Convert to UTC for stable representation and comparisons across timezones.
-    deadline = deadline.astimezone(timezone.utc)
-    due = now.astimezone(timezone.utc) >= deadline
+    due = current >= deadline
     return {"status": "DUE" if due else "NOT_DUE", "deadline": deadline.isoformat(),
             "due": due, "execution_authorized": False, "exemption_audit": None}
