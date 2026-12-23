@@ -70,8 +70,17 @@ class RetentionPolicyTests(unittest.TestCase):
             9999, 12, 31, 23, 59, 50,
             tzinfo=timezone(timedelta(hours=-5)),
         )
-        with self.assertRaises(PolicyError):
-            self.calculate(started_at=extreme_start)
+        with self.subTest("timezone-conversion"):
+            with self.assertRaises(PolicyError):
+                self.calculate(
+                    rules={"example": {"trigger": "closed", "duration_seconds": 1}},
+                    started_at=extreme_start,
+                )
+        with self.subTest("duration-addition"):
+            with self.assertRaises(PolicyError):
+                self.calculate(
+                    started_at=datetime(9999, 12, 31, 23, 59, 50, tzinfo=timezone.utc),
+                )
 
 
 if __name__ == "__main__":
