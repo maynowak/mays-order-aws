@@ -385,14 +385,20 @@ def classify_ownership(item: Mapping[str, Any]) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 def privacy_scope_consumer(context: Optional[Mapping[str, Any]]) -> Optional[str]:
-    """Liest den optionalen Consumer-Scope aus einem internen Auth-Kontext.
+    """Liest den Consumer-Scope aus einem internen Auth-Kontext.
 
-    Nicht gesetzt => unveraendertes Verhalten (Deployment-weiter Scope).
-    Gesetzt      => Abfragen duerfen nur Items dieses Consumers sehen.
+    Fehlt der Scope oder widersprechen sich ``consumerId`` und ``consumer``,
+    wird None geliefert; die Privacy-Subject-Operationen lehnen den Aufruf
+    dann fail-closed ab. Mit gueltigem Scope duerfen Abfragen nur Items
+    dieses Consumers sehen.
     """
     if not isinstance(context, Mapping):
         return None
-    raw = context.get("consumerId") or context.get("consumer")
+    consumer_id = context.get("consumerId")
+    consumer = context.get("consumer")
+    if consumer_id is not None and consumer is not None and consumer_id != consumer:
+        return None
+    raw = consumer_id if consumer_id is not None else consumer
     if raw is None:
         return None
     return _value_component(raw, "consumerId")

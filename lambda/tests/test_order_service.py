@@ -1020,12 +1020,44 @@ class TestPrivacyConsumerScopeP02B(unittest.TestCase):
         ]
 
     def test_inspect_without_scope_is_rejected(self):
+        queries = []
+
+        def on_query(**kwargs):
+            queries.append(kwargs)
+            return {"Items": self._items()}
+
         service = create_order_service(
             "mays-orders",
-            make_client({"query": lambda **kw: {"Items": self._items()}}),
+            make_client({"query": on_query}),
         )
         with self.assertRaises(OrderError):
             service.inspect_subject("user-123", context=self._ctx())
+        self.assertEqual(queries, [])
+
+    def test_conflicting_consumer_scope_is_rejected_before_query(self):
+        queries = []
+
+        def on_query(**kwargs):
+            queries.append(kwargs)
+            return {"Items": self._items()}
+
+        service = create_order_service(
+            "mays-orders",
+            make_client({"query": on_query}),
+        )
+        conflicting = self._ctx()
+        conflicting.update({"consumerId": "consumer-a", "consumer": "consumer-b"})
+        for operation in (
+            lambda: service.inspect_subject("user-123", context=conflicting),
+            lambda: service.export_subject("user-123", context=conflicting),
+            lambda: service.erase_subject(
+                "user-123", context=conflicting,
+                options={"mode": "EXECUTE", "policy": "ERASE"},
+            ),
+        ):
+            with self.assertRaises(OrderError):
+                operation()
+        self.assertEqual(queries, [])
 
     def test_inspect_with_scope_returns_only_matching_consumer(self):
         service = create_order_service(
@@ -1153,12 +1185,19 @@ class TestPrivacyConsumerScopeP02B(unittest.TestCase):
         self.assertEqual(deleted, [])
 
     def test_export_without_scope_is_rejected(self):
+        queries = []
+
+        def on_query(**kwargs):
+            queries.append(kwargs)
+            return {"Items": self._items()}
+
         service = create_order_service(
             "mays-orders",
-            make_client({"query": lambda **kw: {"Items": self._items()}}),
+            make_client({"query": on_query}),
         )
         with self.assertRaises(OrderError):
             service.export_subject("user-123", context=self._ctx())
+        self.assertEqual(queries, [])
 
     def test_status_update_does_not_touch_identity_fields(self):
         captured = {}
