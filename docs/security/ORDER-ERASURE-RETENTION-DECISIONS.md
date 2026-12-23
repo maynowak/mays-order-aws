@@ -3,6 +3,16 @@
 **Status:** Entscheidungsvorlage. **Alle Fristen sind OFFEN.** Es werden keine
 gesetzlichen Fristen erfunden und keine TTL konfiguriert.
 
+## 0. Technischer Rechner (nur lokal, nicht aktiviert)
+
+Mit `MOS-PRIVACY-QUICK-WINS-01` existiert `security/retention_policy.py` als reiner
+lokaler Deadline-Rechner (Python-Standardbibliothek, 9 Tests in
+`tests/test_retention_policy.py`). Er verlangt explizite Regeln, timezone-aware Zeiten
+und liefert deterministische Ergebnisse inklusive `execution_authorized: false`. Es gibt
+keine eingebauten Fristen, keine Persistenz, keine TTL, keine Löschung und keine
+AWS-Interaktion. Die Entscheidungen R-01…R-10 bleiben vollständig offen; der Rechner
+ist kein Aktivierungsnachweis und keine rechtliche Freigabe.
+
 ---
 
 ## 1. Ausgangslage (belegt)

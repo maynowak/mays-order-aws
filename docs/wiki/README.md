@@ -3,9 +3,9 @@
 ![Mays-Orders-AWS RC4](../assets/mays-orders-aws-rc4-hero.png)
 
 > **Eine verständliche Karte durch Produkt, Bedienung und Technik.**
-> Stand: 28. November 2026 · dokumentierte Basis: `main` `8830da2`;
-> Feature-Branch MO-GH-SEC-02 nicht gemergt · Wiki ist Teil des Repositorys
-> und wird mit dem Dokumentations-Checkpoint gepflegt.
+> Stand: 23. Dezember 2026 · dokumentierte Basis: `main` `8d1e836`;
+> lokaler Task-Branch `feature/mo-privacy-quick-wins-01` (nicht gepusht/gemergt) ·
+> Wiki ist Teil des Repositorys und wird mit dem Dokumentations-Checkpoint gepflegt.
 
 Mays-Orders-AWS ist ein modulares AWS-Projekt: Es enthält einen Order-Service,
 wiederverwendbare Terraform-Bausteine, einen Module Builder und einen Installer
@@ -20,10 +20,16 @@ zusammenspielen und wo der belegte Entwicklungsstand endet.
 | Terraform | 7 Child-Module + Root + Policy Gate | `validate`/Plan-Nachweise; Produktion nicht freigegeben |
 | Module Builder | erzeugt eigenständige Terraform-Projekte | 129/129 Tests; Presets `complete` und `orders-service` |
 | Installer | Kontext-/Plan-/State-/Artefakt-Schutz um Terraform | 691 release-weite Tests, 98 fokussiert; Mutationen nur mit Freigabe |
-| Privacy | Inspect/Export/Erase/Anonymize im Code | interne Funktion; produktive Aktivierung BLOCKED |
+| Privacy | Inspect/Export/Erase/Anonymize im Code; Consumer-Scope verpflichtend; lokaler Retention-Rechner (nicht aktiviert) | interne Funktion; produktive Aktivierung BLOCKED |
 
 ## Neu seit dem RC4-Tag
 
+- **Privacy Quick Wins (MOS-PRIVACY-QUICK-WINS-01, lokaler Branch):** Log-Redaction
+  in Privacy-nahen Fehlerpfaden, verpflichtender Consumer-Scope für Inspect/Export/Erase
+  und reiner lokaler Retention-Deadline-Rechner (`execution_authorized=false`); 469
+  Lambda-, 790 Installer-, 151 Builder-, 74 Security-Tests lokal PASS; keine
+  Retention-/Erasure-Aktivierung, kein Push/Deploy/AWS. Report:
+  [`MOS-PRIVACY-QUICK-WINS-01`](../reports/MOS-PRIVACY-QUICK-WINS-01.md).
 - **CodeQL-Action-Konsolidierung (MOS-CODEQL-CONSOLIDATION-01):** `init`,
   `analyze` und `upload-sarif` gemeinsam auf `v4.39.7` gepinnt, Dependabot-Gruppe
   `codeql-action`; lokal verifiziert, GitHub-CI **PENDING_REMOTE_CI**.
@@ -75,7 +81,9 @@ Installer führt den Infrastruktur-Lebenszyklus mit mehreren Prüfschritten.
   58 Ressourcen zerstört, Terraform-State anschließend leer.
 - **Es gab kein Produktionsdeployment.** Privacy-/Retention-Aktivierung ist
   nicht für Produktion freigegeben; automatische Aufbewahrung ist absichtlich
-  deaktiviert, bis die fachlichen Fristen entschieden sind.
+  deaktiviert, bis die fachlichen Fristen entschieden sind. Der lokale
+  Retention-Rechner (`security/retention_policy.py`) liefert nur
+  Entscheidungsmetadaten mit `execution_authorized=false`.
 - Das optionale Feld `orderDescription` (F012) wurde nach dem RC4-Tag in `main`
   integriert, aber **nicht deployed**; Clients sollen es nicht als live
   voraussetzen.

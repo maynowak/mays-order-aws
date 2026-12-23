@@ -84,6 +84,19 @@ AWS-Live-Tests sind gesondert vorzubereiten und benötigen passende Identität,
 Testdaten, Cleanup-Konzept und Freigabe. `plan` ist kein `apply`, und
 `validate` ist kein Live-E2E.
 
+## Privacy Quick Wins (MOS-PRIVACY-QUICK-WINS-01, 2026-12-23)
+
+Auf dem lokalen Branch `feature/mo-privacy-quick-wins-01` wurden drei selektive
+Privacy-Bausteine konsolidiert: Log-Redaction in Handler-/Worker-Fehlerpfaden,
+verpflichtender Consumer-Scope für Privacy-Inspect/Export/Erase und ein reiner lokaler
+Retention-Deadline-Rechner (`execution_authorized=false`). Lokale Evidenz: Lambda
+469/469, Installer 790 OK (2 skipped), Module Builder 151/151, Security 74/74,
+`tests` 45 OK (5 skipped), Retention-Rechner 9/9, Workflow-Vertrag 10/10,
+Artefaktintegrität 8/8; `lambda/dist/lambda.zip` 47.584 Bytes, SHA-256
+`4edfbdd2…dee606a`, zwei Builds identisch. Kein Packaging-Refactoring (`54828b1`
+nicht übernommen), keine Aktivierung von Retention/Erasure, kein Push/Deploy/AWS.
+Report: `docs/reports/MOS-PRIVACY-QUICK-WINS-01.md`.
+
 ## Security-CI-Orchestrierung (Feature-Branch MO-GH-SEC-02)
 
 Auf dem Feature-Branch `feature/mo-github-security-cleanup-01` ist

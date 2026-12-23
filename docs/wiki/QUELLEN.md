@@ -8,6 +8,7 @@
 - GitHub-Pre-Release: [`v0.6.0-rc.1`](https://github.com/maynowak/mays-order-aws/releases/tag/v0.6.0-rc.1)
 - Wiki-Ort: `docs/wiki/` (Teil des Repositorys, nicht ein separates Wiki-Repo)
 - CodeQL-Action-Konsolidierung (2026-12-22): `docs/reports/MOS-CODEQL-CONSOLIDATION-01.md` (lokal verifiziert, GitHub-CI PENDING_REMOTE_CI)
+- Privacy Quick Wins (2026-12-23): `docs/reports/MOS-PRIVACY-QUICK-WINS-01.md` (lokal verifiziert; Consumer-Scope verpflichtend, Log-Redaction, lokaler Retention-Rechner ohne Aktivierung; kein Push/Deploy)
 
 ## Dokumentationsportal
 

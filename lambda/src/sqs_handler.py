@@ -225,7 +225,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             try:
                 message = json.loads(body)
             except (ValueError, TypeError) as exc:
-                print(f"Worker: unparseable message ({exc})")
+                print(f"Worker: unparseable message ({type(exc).__name__})")
                 failed += 1
                 batch_item_failures.append({"itemIdentifier": message_id})
                 continue
@@ -247,7 +247,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 failed += 1
                 batch_item_failures.append({"itemIdentifier": message_id})
         except Exception as exc:
-            print(f"Worker: technical error for message {message_id}: {exc}")
+            print(f"Worker: technical error for message {message_id}: {type(exc).__name__}")
             failed += 1
             batch_item_failures.append({"itemIdentifier": message_id})
 
@@ -518,7 +518,7 @@ def _release_claim(dynamodb, table_name: str, order_id: str, attempt_id: str) ->
             },
         )
     except Exception as exc:
-        print(f"Worker: could not release processing claim for {order_id}: {exc}")
+        print(f"Worker: could not release processing claim for {order_id}: {type(exc).__name__}")
 
 
 def _to_dynamodb(value: Any) -> Dict[str, Any]:
@@ -573,7 +573,10 @@ def _process_order(order_id: str, status: str, payload: Dict[str, Any]) -> str:
         try:
             spec.handler(item, payload)
         except Exception as exc:
-            print(f"Handler for orderType '{order_type}' failed for {order_id}: {exc}")
+            print(
+                f"Handler for orderType '{order_type}' failed for {order_id}: "
+                f"{type(exc).__name__}"
+            )
             return OUTCOME_HANDLER_FAILED
         outcome = _apply_status_transition(dynamodb, table_name, order_id, item, status)
         return OUTCOME_PROCESSED if outcome is None else outcome
@@ -638,7 +641,7 @@ def _process_order(order_id: str, status: str, payload: Dict[str, Any]) -> str:
     try:
         validate_processing_result(result)
     except Exception as exc:
-        print(f"Invalid processing result for {order_id}: {exc}")
+        print(f"Invalid processing result for {order_id}: {type(exc).__name__}")
         _release_claim(dynamodb, table_name, order_id, attempt_id)
         return OUTCOME_HANDLER_FAILED
 

@@ -480,6 +480,8 @@ class OrderService:
         # MO-RC4-P02 — ein Benutzer kann mehr Bestellungen haben als eine
         # DynamoDB-Seite (1 MB) zurueckgibt).
         scope = privacy_scope_consumer(context)
+        if scope is None:
+            raise validation_error("Missing consumer scope for privacy inspection")
         items = []
         last_evaluated_key = None
         try:
@@ -563,6 +565,8 @@ class OrderService:
 
         operation_id = str(uuid.uuid4())
         scope = privacy_scope_consumer(context)
+        if scope is None:
+            raise validation_error("Missing consumer scope for privacy export")
         orders = []
         last_evaluated_key = None
         limitations = []
@@ -663,6 +667,10 @@ class OrderService:
         if policy and policy not in ("ERASE", "ANONYMIZE", "RETAIN"):
             raise validation_error("Invalid policy")
 
+        scope = privacy_scope_consumer(context)
+        if scope is None:
+            raise validation_error("Missing consumer scope for privacy erasure")
+
         operation_id = str(uuid.uuid4())
         affected = []
         last_evaluated_key = None
@@ -717,13 +725,9 @@ class OrderService:
                 "completedAt": now_iso(),
             }
 
-        scope = privacy_scope_consumer(context)
-        if scope is not None:
-            in_scope = [entry for entry in affected if item_in_privacy_scope(entry, scope)]
-            excluded = len(affected) - len(in_scope)
-            affected = in_scope
-        else:
-            excluded = 0
+        in_scope = [entry for entry in affected if item_in_privacy_scope(entry, scope)]
+        excluded = len(affected) - len(in_scope)
+        affected = in_scope
         scope_limitations = (
             [f"{excluded} record(s) outside consumer scope were not touched"]
             if excluded

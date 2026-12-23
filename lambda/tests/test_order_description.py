@@ -22,6 +22,7 @@ PRIVACY_CONTEXT = {
     "privacy_inspect": True,
     "privacy_export": True,
     "privacy_erase": True,
+    "consumerId": "cognito:test#client",
     "internal_token": "test-secret",
 }
 IDENTITY = OrderIdentity(

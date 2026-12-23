@@ -320,6 +320,20 @@ class TestPrivacyScopeP02B(unittest.TestCase):
             privacy_scope_consumer({"consumer": "cognito:iss#client"}),
             "cognito:iss#client",
         )
+        self.assertEqual(
+            privacy_scope_consumer({
+                "consumerId": "cognito:iss#client",
+                "consumer": "cognito:iss#client",
+            }),
+            "cognito:iss#client",
+        )
+
+    def test_conflicting_scope_is_rejected(self):
+        from identity import privacy_scope_consumer
+        self.assertIsNone(privacy_scope_consumer({
+            "consumerId": "consumer-a",
+            "consumer": "consumer-b",
+        }))
 
     def test_no_scope_keeps_everything_visible(self):
         from identity import item_in_privacy_scope
