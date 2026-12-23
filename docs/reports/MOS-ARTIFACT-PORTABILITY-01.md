@@ -229,6 +229,11 @@ Owner Assertion, Ledger-Runtime, Retention/Erasure. Artefakte ausschließlich
      Report und Installer-Guide präzisiert.
   6. Cognito-Package-Tests als manuell/`PYTHONPATH=.`, nicht CI-gebunden dokumentiert;
      Docs-Commit nach Adressierung signiert erstellt.
+- **Votum Runde 2 (final):** **`APPROVE`** — alle Bedingungen geschlossen, keine
+  blockierenden Findings; ausdrücklich bestätigt: keine Abschwächung der
+  Artefaktintegritätsprüfung. Nicht-blockierender Hinweis: der Builder-Lauf
+  155/155 wurde in Runde 2 nicht unabhängig wiederholt (Commander-Evidenz);
+  Code/Artefakte seit `2df850b` unverändert, Doku-Only-Delta.
 - **Ergebnis:** keine offenen Code-/Blockerbedingungen; Review bestätigt unveränderte
   Artefaktintegrität und keine Testabschwächung.
 
