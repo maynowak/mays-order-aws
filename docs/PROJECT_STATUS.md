@@ -4,7 +4,7 @@
 > Nach jedem Checkpoint aktualisieren. Fachliche Entscheidungen liegen in den
 > jeweiligen Bereichs-Dokumenten (`requirements/`, `architecture/`, `api/`, …).
 
-## Aktueller Stand (zuletzt aktualisiert: 2026-12-22)
+## Aktueller Stand (zuletzt aktualisiert: 2026-12-23)
 
 ```text
 May's Orders — AWS Serverless Order Management System
@@ -18,12 +18,21 @@ Current Feature:
 MO-ORDER-DESCRIPTION-01 (F012) — additives optionales `orderDescription`
 
 Current Task:
-MO-ORDER-DESCRIPTION-01 — implementiert/getestet/verifiziert und in `main`
-integriert (Fast-Forward 12d8963, Review-Cherry-Pick 0ef73db, Evidence 0fc8972);
-kein Deployment. Zusätzlich WIKI-CONSISTENCY-01: `docs/wiki/` geprüft und
-menschenlesbar erweitert.
+MOS-PRIVACY-QUICK-WINS-01 (P1a, lokaler Branch `feature/mo-privacy-quick-wins-01`)
+— selektive Privacy-Konsolidierung auf Basis `8d1e836`: Log-Redaction (A),
+verpflichtender Consumer-Scope für Inspect/Export/Erase (B), reiner lokaler
+Retention-Rechner ohne Aktivierung (C); kein Push/PR/Merge/Deployment, keine
+AWS-/Terraform-Änderung, keine Retention-/Erasure-Aktivierung.
 
-Latest Checkpoint (2026-12-22):
+Latest Checkpoint (2026-12-23):
+MOS-PRIVACY-QUICK-WINS-01 — lokal verifiziert: Lambda 469 OK, Installer 790 OK
+(2 skipped), Module Builder 151 OK, Security 74 OK, `tests` 45 OK (5 skipped),
+Retention-Rechner 9/9, Workflow-Vertrag 10/10, Artefaktintegrität 8/8; Lambda-ZIP
+47.584 B / SHA-256 4edfbdd2…dee606a (kanonisch, zwei Builds identisch);
+Agent Transport unverändert HOLD; kein Push/Merge/Tag/AWS. Report:
+docs/reports/MOS-PRIVACY-QUICK-WINS-01.md.
+
+Vorheriger Checkpoint (2026-12-22):
 MOS-CODEQL-CONSOLIDATION-01 — CodeQL-Actions init/analyze/upload-sarif auf
 v4.39.7 (SHA 536ab0cf… ) konsolidiert; Dependabot-Gruppe `codeql-action`;
 10 Workflow-Vertragstests + 74 Security + 790 Installer-Tests lokal PASS;

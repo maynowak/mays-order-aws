@@ -4,6 +4,8 @@
 keine Änderung am Erasure-Consumer**.
 **Code:** `installer/core/order_erasure_ledger.py` · **Tests:** `installer/tests/test_order_erasure_ledger.py`
 **Bericht:** `docs/reports/MO-ORDER-ERASURE-LEDGER-P3E-01.md`
+**Aktualisierung (Ist-Stand):** `MOS-PRIVACY-QUICK-WINS-01` — Consumer-Scope für
+Inspect/Export/Erase ist verpflichtend; Ledger-Persistenz bleibt nicht implementiert.
 
 ---
 
@@ -17,7 +19,7 @@ Quelle: `lambda/src/order_service.py`, `lambda/src/identity.py`, Tests.
 | ANONYMIZE | `customer.name/email = ANONYMIZED`, entfernt `subjectId`, GSI2, `result`, `processingError`, `processingAttemptId`, GSI3 | Ja | Order bleibt mit `orderId`/Betrag; kein Nachweis |
 | RETAIN | zählt nur, keine Mutation | Ja | kein Nachweis; `RETAIN` ist **keine** Löschung |
 | Idempotenz | `ConditionalCheckFailedException` → `skippedRecords`, kein Fehler | Ja | keine Wiederholungs-/Resume-Logik für `failedRecords` |
-| Consumer-Isolation | optionaler `consumerId`-Scope filtert | Ja | ohne Scope deployment-weit; Legacy ohne `consumerId` wird nicht zugeordnet |
+| Consumer-Isolation | verpflichtender `consumerId`/`consumer`-Scope für Inspect/Export/Erase; fehlt er, fail-closed | Ja | ohne Scope abgelehnt (`MOS-PRIVACY-QUICK-WINS-01`); Legacy/fremde Consumer bleiben ausgeschlossen |
 | Subject-Identifikation | `subjectId`/JWT-`sub`, GSI2 | Ja | keine pseudonymisierte Ledger-Referenz |
 | Löschabschluss | Response `status=COMPLETED/PARTIALLY_COMPLETED/BLOCKED` | Ja | nicht persistent, nicht attestierbar |
 | Restore-Schutz | — | — | **MISSING** |
@@ -38,7 +40,9 @@ Quelle: `lambda/src/order_service.py`, `lambda/src/identity.py`, Tests.
   gewertet; das ist fachlich kein Fehler, aber auch kein Beleg für die Zielerreichung.
 - **Auth:** `privacy/erase` ist nur intern (direkter Lambda-Invoke), mit Projekt-,
   Berechtigungs- und `PRIVACY_INTERNAL_SECRET`-Prüfung. Der Consumer-Scope stammt aus
-  dem internen Auth-Kontext und ist optional.
+  dem internen Auth-Kontext und ist für Subject-Operationen (Inspect/Export/Erase)
+  verpflichtend; fehlt er, wird fail-closed abgelehnt (`MOS-PRIVACY-QUICK-WINS-01`).
+  Eine Owner-Assertion-Route ist nicht Teil des Vertrags.
 - **Ausgabe:** Die Antwort enthält `subjectId` und Zähler; sie darf nicht in Logs oder
   Ledger übernommen werden.
 

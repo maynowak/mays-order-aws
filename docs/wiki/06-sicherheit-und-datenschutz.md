@@ -13,6 +13,12 @@
   IAM-Rollen.
 - Zugriff wird nicht allein aus einem gültigen Login abgeleitet: Eigentümer-
   und Consumer-Kontext wird geprüft.
+- Privacy-Fehlerpfade protokollieren keine rohen Exception-Texte, Tokens oder
+  Order-Payloads; technische Korrelation (Order-/Message-ID, Exception-Klasse) bleibt
+  erhalten (`MOS-PRIVACY-QUICK-WINS-01`).
+- Interne Privacy-Aufrufe für Inspect/Export/Erase benötigen einen verbindlichen
+  Consumer-Scope; fehlt er, wird fail-closed abgelehnt. Owner-/Consumer-Isolation bleibt
+  erhalten; eine Owner-Assertion-Route gibt es nicht.
 - IAM folgt dem Least-Privilege-Prinzip und verwendet enge Ressourcen-ARNs.
 - Installer prüft Kontext, Plan, State, Terraform-Policy und Artefaktintegrität.
 - Die CI orchestriert CodeQL und den Dependency-Scan über `security.yml`;
@@ -34,6 +40,13 @@ Das Order-Modul enthält interne Funktionen für **Inspect**, **Export** und
 Fähigkeiten sind in Lambda- und Integrationstests dokumentiert. Es gibt daraus
 keinen Schluss auf eine öffentliche Datenschutz-API oder eine freigegebene
 Produktivbedienung.
+
+Inspect, Export und Erase/Anonymize verlangen seit `MOS-PRIVACY-QUICK-WINS-01` einen
+Consumer-Scope (`consumerId`/`consumer`) im internen Auth-Kontext; ohne Scope wird der
+Aufruf abgelehnt. Fremde Consumer und Legacy-Orders ohne `consumerId` bleiben
+ausgeschlossen. Logs in den Privacy-nahen Fehlerpfaden enthalten nur Exception-Klassen
+und Korrelations-IDs, keine rohen Exception-Texte. Ein Erasure-Ledger ist weiterhin
+nicht implementiert.
 
 Technische Funktionen können Betreiberpflichten unterstützen, bestimmen aber
 nicht automatisch:
@@ -76,6 +89,11 @@ bewusst deaktiviert. Produktions-Secrets, optionale KMS-/Secrets-Manager-
 Konfiguration und operative Aktivierung sind separate Freigabe-Gates. Die
 Entwicklung von Secret-Providern und Rotationsmechanik ist nicht mit der
 Freigabe ihres produktiven Betriebs gleichzusetzen.
+
+Seit `MOS-PRIVACY-QUICK-WINS-01` existiert mit `security/retention_policy.py` ein reiner
+lokaler Deadline-Rechner (explizite Regeln, deterministisch, `execution_authorized=false`,
+9 Tests). Er aktiviert keine Retention: keine Fristen, keine TTL, keine Löschung, keine
+AWS-Änderung; die Entscheidungen R-01…R-10 bleiben offen.
 
 **Produktions-Privacy und Produktionsdeployment sind BLOCKED/nicht erfolgt.**
 Keinen Secret-Wert zu Testzwecken in Doku, Chat, Logs oder CLI-History
@@ -131,6 +149,7 @@ Weitere Details finden sich in `docs/reports/MO‑GH‑SEC‑03‑SECURITY‑FIN
 - `docs/reports/MAYS-ORDERS-DSGVO-*.md`
 - `docs/reports/MO-RC4-P00-*.md`
 - `docs/reports/MO-ORDER-DESCRIPTION-01…05`
+- `docs/reports/MOS-PRIVACY-QUICK-WINS-01.md`
 - `docs/roadmap/ROADMAP.md`
 - `docs/RELEASE_NOTES.md`
 - [Dokumentationsportal](11-dokumentationsportal.md)

@@ -223,11 +223,15 @@ contract.
 | HMAC | HMAC-SHA256 over a versioned, length-prefixed envelope; 32-byte keys |
 | Rotation / revocation | One previous key in an explicit ≤24h window; fail-closed revocation; no automatic rotation |
 | Auditability | CloudTrail, CloudWatch logs and secret-safe error logging |
+| Privacy log redaction | Handler/worker/SQS error logs use exception class names and correlation IDs, not raw exception text |
+| Privacy consumer scope | Inspect/export/erase require internal `consumerId`/`consumer` scope; missing scope fails closed; foreign/legacy consumer data is excluded |
 | Least privilege | Exact ARNs and no wildcard Secrets/KMS permissions |
-| Retention | **Intentionally disabled** until Q-05/Q-06/Q-07/Q-14 are approved |
+| Retention | **Intentionally disabled** until Q-05/Q-06/Q-07/Q-14 are approved; `security/retention_policy.py` is a pure local calculator (`execution_authorized=false`) with no TTL, deletion or AWS effects |
 
 Privacy inspect/export/erase capabilities exist behind the project’s internal trust
-boundary. They are tested but not activated as a production privacy service.
+boundary. They are tested but not activated as a production privacy service. Subject
+privacy operations require a consumer scope; the local retention calculator does not
+authorize or activate deletion.
 
 **DSGVO-orientiert ist nicht DSGVO-konform.** The architecture supports data minimization,
 limited access and controlled processing, but legal basis, retention periods, deletion
