@@ -1,0 +1,3 @@
+# Canonical LF for Python source checkouts; ZIP evidence stays byte-exact.
+*.py text eol=lf
+*.zip binary
