@@ -87,8 +87,19 @@ phases:
       - echo "Rebuilding Lambda artifact deterministically and comparing with committed ZIP..."
       - cd lambda && python3 -c "import pathlib, build_zip; build_zip.build(pathlib.Path('/tmp/lambda-rebuild.zip'))" && cd ..
       - cmp lambda/dist/lambda.zip /tmp/lambda-rebuild.zip
+      - echo "Verifying committed Cognito backup artifact (fail-closed, before any rebuild)..."
+      - |
+        python3 -c "
+        from installer.core.artifact_integrity import verify_cognito_backup_zip
+        ok, msg = verify_cognito_backup_zip('lambda')
+        print(msg)
+        raise SystemExit(0 if ok else 1)
+        "
+      - echo "Rebuilding Cognito backup artifact deterministically and comparing with committed ZIP..."
+      - cd lambda && python3 -c "import pathlib, build_cognito_backup_zip; build_cognito_backup_zip.build(pathlib.Path('/tmp/cognito-rebuild.zip'))" && cd ..
+      - cmp lambda/dist/cognito_backup.zip /tmp/cognito-rebuild.zip
       - echo "Running packaging regression tests (artifact integrity)..."
-      - cd lambda && PYTHONPATH=src python3 -m unittest tests.test_build_zip && cd ..
+      - cd lambda && PYTHONPATH=src python3 -m unittest tests.test_build_zip tests.test_cognito_backup_zip && cd ..
       - python3 -m unittest installer.tests.test_artifact_integrity
       - python3 -m unittest module_builder.tests.test_module_builder.TestArtifactIntegrityGate
       - echo "Running installer validation..."

@@ -70,6 +70,7 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 | Orders-Service Module Contract | wiederverwendbares 7-Modul-Paket | [`MAYS-ORDERS-MODULE-CONTRACT-01.md`](../reports/MAYS-ORDERS-MODULE-CONTRACT-01.md) |
 | Module Integration & Test Guide | Test-/Integrationsleitfaden für Modulnutzer | [`MAYS_ORDERS_TERRAFORM_MODUL_INTEGRATION_TEST_GUIDE_2026-10-19.md`](../MAYS_ORDERS_TERRAFORM_MODUL_INTEGRATION_TEST_GUIDE_2026-10-19.md) |
 | Builder-CLI | `build`, `upgrade`, `presets` | [`module_builder/`](../../module_builder/) |
+| Artifact Packaging Contract | kanonischer Lambda-/Cognito-ZIP-Vertrag, LF, `ZIP_STORED`, Manifestbindung | [`ARTIFACT-PACKAGING-CONTRACT.md`](../contracts/ARTIFACT-PACKAGING-CONTRACT.md) |
 
 ## Security und Privacy
 
@@ -94,6 +95,7 @@ gelten `docs/PROJECT_STATUS.md` und `docs/roadmap/ROADMAP.md`.
 | [`MO-GH-SEC-02-CI-ORCHESTRATION.md`](../reports/MO-GH-SEC-02-CI-ORCHESTRATION.md) | CI-Orchestrierung, CodeQL-/SARIF-Vertrag und GitHub-Verifikationsplan |
 | [`MOS-CODEQL-CONSOLIDATION-01.md`](../reports/MOS-CODEQL-CONSOLIDATION-01.md) | CodeQL-Action-Konsolidierung v4.39.7, Dependabot-Gruppierung, lokale Gates |
 | [`MOS-PRIVACY-QUICK-WINS-01.md`](../reports/MOS-PRIVACY-QUICK-WINS-01.md) | Privacy-Log-Redaction, verpflichtender Consumer-Scope, lokaler Retention-Rechner ohne Aktivierung |
+| [`MOS-ARTIFACT-PORTABILITY-01.md`](../reports/MOS-ARTIFACT-PORTABILITY-01.md) | Kanonisches Lambda-/Cognito-Packaging, Integritätsprüfung, Portabilitätsmatrix |
 
 | [`MO-GH-SEC-03-SECURITY-FINDINGS-GATE.md`](../reports/MO-GH-SEC-03-SECURITY-FINDINGS-GATE.md) | Security Findings Gate Policy und Testfälle |
 

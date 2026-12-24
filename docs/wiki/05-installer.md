@@ -75,6 +75,13 @@ Execution Boundary (Workspace, State-Bindung, Manifest-/Checksummen-Integrität)
 verlangt ein Manifest. Details, Lücken und Entscheidungen:
 [`docs/contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md`](../contracts/INSTALLER-PLAN-AND-METADATA-CONTRACT.md).
 
+Für die ausgelieferten Lambda-/Cognito-ZIPs gilt zusätzlich der kanonische
+Packaging- und Integritätsvertrag
+[`ARTIFACT-PACKAGING-CONTRACT.md`](../contracts/ARTIFACT-PACKAGING-CONTRACT.md):
+LF-Normalisierung der Python-Quellen, deterministische Reihenfolge, feste
+Metadaten, `ZIP_STORED` und fail-closed Quell-/ZIP-Prüfung; Manifest-Hashes
+bleiben an die tatsächlichen Artefaktbytes gebunden.
+
 ## Namenskollisionen
 
 Der read-only `aws_project_collision`-Preflight sucht nach

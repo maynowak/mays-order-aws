@@ -35,8 +35,19 @@ class TestValidateBuildspecArtifactGate(unittest.TestCase):
         compare = self._index_of("cmp lambda/dist/lambda.zip")
         self.assertLess(rebuild, compare, "Vergleich muss nach dem Rebuild erfolgen")
 
+    def test_committed_cognito_artifact_is_verified_before_rebuild(self):
+        verify = self._index_of("verify_cognito_backup_zip('lambda')")
+        rebuild = self._index_of("build_cognito_backup_zip.build(")
+        self.assertLess(verify, rebuild, "Cognito-Artefakt muss VOR dem Rebuild geprueft werden")
+
+    def test_cognito_rebuild_is_compared_byte_identically(self):
+        rebuild = self._index_of("build_cognito_backup_zip.build(")
+        compare = self._index_of("cmp lambda/dist/cognito_backup.zip")
+        self.assertLess(rebuild, compare, "Cognito-Vergleich muss nach dem Rebuild erfolgen")
+
     def test_packaging_tests_are_executed(self):
         self._index_of("unittest tests.test_build_zip")
+        self._index_of("tests.test_cognito_backup_zip")
         self._index_of("installer.tests.test_artifact_integrity")
         self._index_of("module_builder.tests.test_module_builder.TestArtifactIntegrityGate")
 

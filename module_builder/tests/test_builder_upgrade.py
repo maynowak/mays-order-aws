@@ -6,6 +6,8 @@ Rein lokal: temporaere Verzeichnisse, keine AWS-/Terraform-Aufrufe.
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -295,7 +297,23 @@ class TestApply(unittest.TestCase):
     def test_symlink_rejected(self):
         outside = self.root / "outside"
         outside.mkdir()
-        (self.project / "link").symlink_to(outside, target_is_directory=True)
+        link = self.project / "link"
+        try:
+            link.symlink_to(outside, target_is_directory=True)
+        except OSError:
+            if os.name != "nt":
+                raise
+            # Directory junctions need no symlink privilege on Windows and
+            # exercise the same path-redirection security boundary.
+            result = subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(link), str(outside)],
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                timeout=15,
+            )
+            self.assertEqual(0, result.returncode, result.stderr or result.stdout)
+        self.assertTrue(
+            link.is_symlink() or getattr(link, "is_junction", lambda: False)()
+        )
         with self.assertRaises(BuilderUpgradeError):
             safe_target(self.project, "link/file.tf")
 

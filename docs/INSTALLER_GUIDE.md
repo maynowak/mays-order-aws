@@ -186,22 +186,45 @@ verweigern einen Plan, dessen Manifest nicht zum aktuellen Kontext passt.
 Der Offline-Dry-Run (`plan` ohne `--remote`) bleibt ein lokaler Simulationslauf **ohne**
 Aussage über den tatsächlichen AWS-Plan.
 
-## 9. Lambda-Artefaktintegrität
+## 9. Lambda- und Cognito-Backup-Artefaktintegrität
 
-Ein historischer Fehler entstand durch ein veraltetes `lambda/dist/lambda.zip`, obwohl der Quellcode bereits korrigiert war. Das **Staleness Gate** prüft deshalb das Paket gegen den Source vor der Planung.
+Ein historischer Fehler entstand durch ein veraltetes `lambda/dist/lambda.zip`, obwohl der Quellcode bereits korrigiert war. Das **Staleness Gate** der ValidationLayer prüft `lambda.zip` gegen den Source vor der Planung. `cognito_backup.zip` wird über `verify_cognito_backup_zip` im Builder (`complete`-Preset) und in der CI-Buildspec geprüft; beide ZIPs werden vor jedem Builder-Lauf byte-/quellbasiert verifiziert.
 
 ```bash
 cd lambda
 python3 build_zip.py
+python3 build_cognito_backup_zip.py
+cd ..
+python3 -m unittest installer.tests.test_artifact_integrity
 ```
 
-Der dokumentierte Release-Hash für `v0.5.0-rc.1` lautet:
+Beide Builder normalisieren Python-Quelltexte kanonisch auf LF (`CRLF`/lone `CR`
+→ `LF`), sortieren die Einträge deterministisch, setzen feste Zeitstempel
+(`1980-01-01`), Rechte (`0o644`) und `create_system=0` und verwenden
+`ZIP_STORED` für plattformübergreifend reproduzierbare Bytes. Details und
+Hash-/Manifest-Regeln: `docs/contracts/ARTIFACT-PACKAGING-CONTRACT.md`.
+
+Aktueller kanonischer Stand (Branch `feature/mo-artifact-portability-01`,
+2026-12-23):
+
+```text
+lambda/dist/lambda.zip          170688 bytes  sha256 3b725031d528dd1e31072a6c7fd367209a9f7485e9153e837a7a4f5957a283d2
+lambda/dist/cognito_backup.zip   12762 bytes  sha256 ddc814d44532db5bcf1cb6dcbd0eb0c9719e1c0ec3e8bc12aa07256a4026b434
+```
+
+Der historische Release-Hash für `v0.5.0-rc.1` (`lambda.zip`) lautet:
 
 ```text
 b1018a3bd03455ede329ffaa3c66ca8115c6077741c8aad5282ee5f5fbd00e2b
 ```
 
-Dieser Hash gilt für den dokumentierten Release Candidate, nicht für beliebige spätere Builds.
+Dieser Hash gilt für den dokumentierten Release Candidate, nicht für beliebige spätere Builds. Windows-Evidenz ist für den neuen Portabilitätsstand **NOT_RUN / PENDING_REMOTE_CI**; Linux und simulierte CRLF-/lone-CR-Checkouts sind verifiziert.
+
+**Terraform-Auswirkung:** Die neuen ZIP-Containerbytes ändern
+`source_code_hash = filebase64sha256(...)` in den Lambda-/Worker-/Cognito-
+Backup-Modulen. Ein späterer `terraform plan` zeigt deshalb einen Lambda-Code-
+Update-Hashdrift, obwohl der Python-Inhalt unverändert bleibt; kein Plan/Apply/
+Deploy ist Teil dieses Tasks.
 
 ## 9a. AWS-Namenskollisions-Check (`aws_project_collision`)
 

@@ -47,8 +47,9 @@ def _verify_lambda_artifact(source_root: Path) -> None:
     """Fail-closed artifact gate (MO-RC4-P02I-C1).
 
     Verwendet die kanonische Prüfung des Installers (eine Quelle der Wahrheit,
-    keine zweite Modul-Whitelist): das ZIP muss JEDES `src/*.py` byte-identisch
-    enthalten. Ein veraltetes/unvollstaendiges Artefakt bricht den Build ab.
+    keine zweite Modul-Whitelist): das ZIP muss JEDES `src/*.py` nach
+    kanonischer LF-Normalisierung byte-identisch enthalten. Ein veraltetes/
+    unvollstaendiges Artefakt bricht den Build ab.
     """
     try:
         from installer.core.artifact_integrity import verify_lambda_zip
@@ -61,6 +62,28 @@ def _verify_lambda_artifact(source_root: Path) -> None:
     if not ok:
         _fail(
             "Lambda-Artefakt ungueltig (fail-closed) - nichts wurde geschrieben: "
+            f"{message}"
+        )
+
+
+def _verify_cognito_backup_artifact(source_root: Path) -> None:
+    """Fail-closed gate for the Cognito backup ZIP (MOS-ARTIFACT-PORTABILITY-01).
+
+    Gleiche kanonische Installer-Prüfung wie für lambda.zip: Handler plus
+    cognito_backup/**.py müssen nach LF-Normalisierung byte-identisch und
+    vollständig enthalten sein.
+    """
+    try:
+        from installer.core.artifact_integrity import verify_cognito_backup_zip
+    except Exception as exc:  # pragma: no cover - defensive
+        _fail(
+            "Cognito-Backup-Artefaktpruefung nicht verfuegbar (fail-closed): "
+            f"{exc}. Installer-Paket muss importierbar sein."
+        )
+    ok, message = verify_cognito_backup_zip(source_root / "lambda")
+    if not ok:
+        _fail(
+            "Cognito-Backup-Artefakt ungueltig (fail-closed) - nichts wurde geschrieben: "
             f"{message}"
         )
 
@@ -625,7 +648,7 @@ def build(
                 "\nHinweis: Lambda-Artefakte fehlen — im Quell-Repo ausführen: "
                 "cd lambda && python3 build_zip.py (lambda.zip) bzw. "
                 "python3 build_cognito_backup_zip.py (cognito_backup.zip). "
-                "Beide Builds sind deterministisch aus der Repo-Quelle reproduzierbar."
+                "Beide Builds sind deterministisch/portabel aus der Repo-Quelle reproduzierbar."
             )
         _fail(
             "Erforderliche Quell-Bestandteile fehlen (fail-closed, nichts wurde "
@@ -634,6 +657,8 @@ def build(
 
     if "lambda/dist/lambda.zip" in artifacts:
         _verify_lambda_artifact(source_root)
+    if "lambda/dist/cognito_backup.zip" in artifacts:
+        _verify_cognito_backup_artifact(source_root)
 
     if target_dir.exists() and any(target_dir.iterdir()) and not force:
         _fail(

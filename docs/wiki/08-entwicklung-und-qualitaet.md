@@ -56,6 +56,7 @@ cd lambda
 python3 -m compileall -q src tests
 PYTHONPATH=src python3 -m unittest discover -s tests
 python3 build_zip.py
+python3 build_cognito_backup_zip.py
 
 # Installer: release-weite Suite (aktuell 691 Tests, 2 Skips)
 python3 -m unittest discover -s installer/tests
@@ -96,6 +97,29 @@ Artefaktintegrität 8/8; `lambda/dist/lambda.zip` 47.584 Bytes, SHA-256
 `4edfbdd2…dee606a`, zwei Builds identisch. Kein Packaging-Refactoring (`54828b1`
 nicht übernommen), keine Aktivierung von Retention/Erasure, kein Push/Deploy/AWS.
 Report: `docs/reports/MOS-PRIVACY-QUICK-WINS-01.md`.
+
+## Artifact Portability (MOS-ARTIFACT-PORTABILITY-01, 2026-12-23)
+
+Auf dem lokalen Branch `feature/mo-artifact-portability-01` (Basis `bd886c87`)
+wurde der kanonische Packaging-Vertrag für `lambda/dist/lambda.zip` und
+`lambda/dist/cognito_backup.zip` konsolidiert: LF-Normalisierung von
+Python-Quelltexten nur innerhalb des Archivs (`CRLF`/lone `CR` → `LF`;
+`.gitattributes` schützt `*.py` und markiert `*.zip` als binär),
+deterministische Reihenfolge, feste Zeitstempel/Rechte, `create_system=0` und
+`ZIP_STORED` für plattformunabhängige Bytes. `installer/core/artifact_integrity.py`
+prüft beide ZIPs nach kanonischer LF-Normalisierung fail-closed; der Builder
+verifiziert beide Artefakte, bindet Manifest-Hashes an die tatsächlichen Bytes
+und prüft beide Presets in leerer Staging-Umgebung mit Terraform-Validierung.
+Lokale Evidenz: Lambda 476 OK, Installer 802 OK (2 skipped), Module Builder
+155 OK, Security 74 OK, `tests` 45 OK (5 skipped), Cognito-Package 2/2,
+Workflow-Vertrag 10/10; `lambda.zip` 170.688 B / SHA-256
+`3b725031d528dd1e31072a6c7fd367209a9f7485e9153e837a7a4f5957a283d2`;
+`cognito_backup.zip` 12.762 B / SHA-256
+`ddc814d44532db5bcf1cb6dcbd0eb0c9719e1c0ec3e8bc12aa07256a4026b434`.
+Linux- und simulierte CRLF-/lone-CR-Checkouts sind verifiziert; echte
+Windows-Ausführung ist **NOT_RUN / PENDING_REMOTE_CI**. Kein Push/PR/Merge/
+Deployment/AWS. Report: `docs/reports/MOS-ARTIFACT-PORTABILITY-01.md`; Vertrag:
+`docs/contracts/ARTIFACT-PACKAGING-CONTRACT.md`.
 
 ## Security-CI-Orchestrierung (Feature-Branch MO-GH-SEC-02)
 

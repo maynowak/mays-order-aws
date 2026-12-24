@@ -29,3 +29,14 @@ builder run fails closed with `Lambda artifact stale, rebuild required`.
 - Integrity gate passes on the branch (`Lambda artifact current (13 modules)`).
 - Two rebuilds produce the same hash.
 - No runtime code changes; no manifest manipulation.
+
+## Update 2026-12-23 — MOS-ARTIFACT-PORTABILITY-01 (local branch only)
+
+Der generische kanonische Packaging-Vertrag für `lambda.zip` und
+`cognito_backup.zip` (LF-Normalisierung, `ZIP_STORED`, `create_system=0`,
+deterministische Reihenfolge/Metadaten, fail-closed Integritätsprüfung) ist auf
+dem lokalen Branch `feature/mo-artifact-portability-01` umgesetzt und dokumentiert
+(`docs/contracts/ARTIFACT-PACKAGING-CONTRACT.md`,
+`docs/reports/MOS-ARTIFACT-PORTABILITY-01.md`). Der DSGVO-Branch
+`feature/mo-dsgvo-final-verification-01` bleibt in diesem Task unverändert; dort
+ist weiterhin ein kanonischer Rebuild nach Freigabe erforderlich.

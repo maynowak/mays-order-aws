@@ -108,10 +108,12 @@ SHA-256 values and written files; repeated builds of the same input are byte-ide
 **Contract rules:** Orders is the authoritative builder source; generated consumer modules
 are regenerable artifacts. Variable-default transforms (project name, IAM boundary) are
 applied block-locally and fail closed on missing/ambiguous/multi-line defaults — neighbouring
-defaults such as the erasure-ledger HMAC stay untouched. Lambda ZIP integrity is a mandatory
-build gate (every `lambda/src/*.py` must be present byte-identically); stale or manipulated
-archives are rejected, and historical artifacts are never retro-fitted with manifests.
-Regenerate in empty staging via the canonical packaging process, then run
+defaults such as the erasure-ledger HMAC stay untouched. Lambda and Cognito backup ZIP integrity
+are mandatory build gates (every `lambda/src/*.py` / `cognito_backup_handler.py` + package module
+must be present byte-identically after canonical LF normalization); stale or manipulated archives
+are rejected, and historical artifacts are never retro-fitted with manifests.
+Regenerate in empty staging via the canonical packaging process (`cd lambda && python3 build_zip.py`
+and `python3 build_cognito_backup_zip.py`), then run
 `fmt -check` / `init -backend=false` / `validate`. Consumer pins are managed by the consumer team.
 The generated `module-builder.manifest.json` records file fingerprints and artifact
 hashes. Upgrade classification distinguishes safe updates from user-owned or modified
@@ -119,11 +121,23 @@ files. Existing `*.tfvars`, `.env*` files and user changes are not overwritten.
 
 ### Deterministic Artifacts
 
-- The Lambda ZIP is reproducible: **46,929 bytes** with SHA-256
-  `20f4bab5766529e3340273cfde3b35c601a389122759051f2aef801337b76377`.
+- Canonical contract: [`docs/contracts/ARTIFACT-PACKAGING-CONTRACT.md`](docs/contracts/ARTIFACT-PACKAGING-CONTRACT.md)
+  (LF-normalized Python sources inside the archive, sorted entries, fixed timestamp/permissions,
+  `create_system=0`, `ZIP_STORED` for host-independent bytes).
+- **Historical pre-task evidence:** The Lambda ZIP was documented at **46,929 bytes** with SHA-256
+  `20f4bab5766529e3340273cfde3b35c601a389122759051f2aef801337b76377` (earlier RC4/test baseline,
+  not the canonical task-branch artifact).
+- On local task branch `feature/mo-artifact-portability-01`: `lambda/dist/lambda.zip` **170,688 bytes**
+  SHA-256 `3b725031d528dd1e31072a6c7fd367209a9f7485e9153e837a7a4f5957a283d2`;
+  `lambda/dist/cognito_backup.zip` **12,762 bytes** SHA-256
+  `ddc814d44532db5bcf1cb6dcbd0eb0c9719e1c0ec3e8bc12aa07256a4026b434`.
 - The generated complete-project tree is deterministic apart from runtime manifest
-  metadata.
-- Artifact staleness and generated-project validation are checked before packaging.
+  metadata; artifact hashes bind to actual file bytes.
+- Artifact staleness, tampering/extra files and generated-project validation are checked
+  fail-closed; Windows execution is **NOT_RUN / PENDING_REMOTE_CI** (Linux + simulated CRLF verified).
+- **Terraform impact:** `source_code_hash = filebase64sha256(...)` for Lambda, SQS worker and
+  Cognito backup automation will show a hash-drift update on the next plan/apply because the ZIP
+  container bytes changed (Python content unchanged); no plan/apply/deploy was executed here.
 
 ## Installer
 
