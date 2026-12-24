@@ -3,9 +3,9 @@
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import zipfile
 from pathlib import Path
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -55,7 +55,7 @@ class TestCognitoBackupZip(unittest.TestCase):
             root = Path(tmp)
             globals_ = self._stage(root)
             target = root / "out.zip"
-            with mock.patch.multiple(build_cognito_backup_zip, **globals_):
+            with unittest.mock.patch.multiple(build_cognito_backup_zip, **globals_):
                 build_cognito_backup_zip.build(target)
                 second = root / "out2.zip"
                 build_cognito_backup_zip.build(second)
@@ -91,9 +91,9 @@ class TestCognitoBackupZip(unittest.TestCase):
             crlf = self._stage(crlf_root, crlf=True)
             lf_zip = root / "lf.zip"
             crlf_zip = root / "crlf.zip"
-            with mock.patch.multiple(build_cognito_backup_zip, **lf):
+            with unittest.mock.patch.multiple(build_cognito_backup_zip, **lf):
                 build_cognito_backup_zip.build(lf_zip)
-            with mock.patch.multiple(build_cognito_backup_zip, **crlf):
+            with unittest.mock.patch.multiple(build_cognito_backup_zip, **crlf):
                 build_cognito_backup_zip.build(crlf_zip)
             self.assertEqual(lf_zip.read_bytes(), crlf_zip.read_bytes())
             with zipfile.ZipFile(crlf_zip) as archive:

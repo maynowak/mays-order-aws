@@ -496,14 +496,19 @@ class TestGeneratedProject(unittest.TestCase):
         import subprocess
         import tempfile
         gate = self.target / "terraform" / "policy" / "validate-plan.py"
-        with tempfile.TemporaryDirectory(prefix="mays-policy-gate-") as temp_dir:
-            plan_path = Path(temp_dir) / "plan.json"
-            plan_path.write_text(json.dumps(plan), encoding="utf-8")
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".json", delete=False, encoding="utf-8"
+        ) as fh:
+            plan_path = Path(fh.name)
+            json.dump(plan, fh)
+        try:
             result = subprocess.run(
                 [sys.executable, str(gate), str(plan_path)],
                 capture_output=True, text=True, timeout=60,
             )
             return result.returncode, result.stdout + result.stderr
+        finally:
+            plan_path.unlink(missing_ok=True)
 
     @staticmethod
     def _plan(region: str = "eu-central-1", resource_type: str = "aws_dynamodb_table",
